@@ -1,0 +1,701 @@
+openapi: 3.0.3
+info:
+  title: DNC API
+  description: |
+    API for managing Do-Not-Contact (DNC) list records for a domain.
+
+    The DNC list contains phone numbers that should not be contacted during outbound campaigns.
+    This API provides CRUD operations to manage DNC records.
+  contact:
+    name: Five9 Support
+    url: https://community.five9.com/
+  license:
+    name: Five9
+  version: 2.0.0
+servers:
+- url: https://api.prod.us.five9.net
+  description: API endpoint for US production domains
+- url: https://api.alpha.us.five9.net
+  description: API base endpoint for US alpha domains
+- url: https://api.prod.ca.five9.net
+  description: API base endpoint for CA production domains
+- url: https://api.prod.eu.five9.net
+  description: API base endpoint for EU production domains
+- url: https://api.prod.in.five9.net
+  description: API base endpoint for India production domains
+- url: https://api.prod.uk.five9.net
+  description: API base endpoint for UK production domains
+tags:
+- name: dnc
+  description: Do-Not-Contact (DNC) list management
+paths:
+  /lists/v1/domains/{domainId}/dnc:
+    get:
+      tags:
+      - dnc
+      summary: Retrieve DNC records by time range
+      description: "Retrieves phone numbers added to the domain's DNC (Do Not Contact)\
+        \ list within the specified time range.\n\nResults are paginated using cursor-based\
+        \ pagination. Use the `pageCursor` from the response's \n`paging.next` field\
+        \ to retrieve subsequent pages.\n"
+      operationId: retrieveDncRecords
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: startTime
+        in: query
+        description: |
+          Start of the time range for filtering DNC records (inclusive).
+          Must be in ISO 8601 format with timezone (e.g., `2024-12-01T14:30:00Z` or `2024-12-01T14:30:00+00:00`).
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          format: date-time
+        example: 2024-12-01T00:00:00Z
+      - name: endTime
+        in: query
+        description: |
+          End of the time range for filtering DNC records (inclusive).
+          Must be in ISO 8601 format with timezone (e.g., `2024-12-01T16:00:00Z` or `2024-12-01T16:00:00+00:00`).
+          Must be greater than or equal to `startTime`.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          format: date-time
+        example: 2024-12-31T23:59:59Z
+      - name: pageSize
+        in: query
+        description: |
+          Number of records to return per page.
+          Minimum: 1, Maximum: 1000, Default: 300.
+        required: false
+        style: form
+        explode: true
+        schema:
+          maximum: 1000
+          minimum: 1
+          type: integer
+          default: 300
+        example: 100
+      - name: pageCursor
+        in: query
+        description: An arbitrary string that allows server to continue processing
+          of the query for the next page. API consumer does not need to understand
+          this value only that it must be returned to the server to retrieve the next
+          page.<br/>See <i>Paging.nextCursorPage</i>.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: MTAxNTExOTQ1MjAwNzI5NDE=
+      responses:
+        "200":
+          description: Successfully retrieved DNC records
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DncRecordsPage'
+        "400":
+          description: Indicates error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /lists/v1/domains/{domainId}/dnc:add:
+    post:
+      tags:
+      - dnc
+      summary: Add phone numbers to DNC list
+      description: "Adds numbers to the domain's DNC (Do Not Contact) list. During\
+        \ the restricted hours from 6:00AM to 11:00PM PT, a maximum of 5 numbers can\
+        \ be \nimported per request. Outside of restricted hours, a maximum of 100\
+        \ phone numbers can be imported per request.\n"
+      operationId: addDncRecords
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddDncRecordsRequest'
+        required: true
+      responses:
+        "200":
+          description: Successfully added phone numbers to DNC list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddDncRecordsResults'
+        "400":
+          description: Indicates error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /lists/v1/domains/{domainId}/dnc:remove:
+    post:
+      tags:
+      - dnc
+      summary: Remove DNC records
+      description: "Removes numbers to the domain's DNC (Do Not Contact) list. During\
+        \ the restricted hours from 6:00AM to 11:00PM PT, a maximum of 5 numbers can\
+        \ be imported per request. Outside of restricted hours, a maximum of 100 phone\
+        \ numbers can be removed per request."
+      operationId: removeDncRecords
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RemoveDncRecordsRequest'
+        required: true
+      responses:
+        "200":
+          description: Successfully removed phone numbers from the DNC list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RemoveDncRecordsResults'
+        "400":
+          description: Indicates error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /lists/v1/domains/{domainId}/dnc:remove-time-range:
+    post:
+      tags:
+      - dnc
+      summary: Remove DNC records by time range
+      description: |
+        Removes numbers from the DNC (Do Not Contact) list that were added within the specified time range.
+      operationId: removeDncRecordsByTimeRange
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RemoveDncRecordsTimeRangeRequest'
+        required: true
+      responses:
+        "200":
+          description: Successfully removed phone numbers from the DNC list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RemoveDncRecordsTimeRangeResults'
+        "400":
+          description: Indicates error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+components:
+  schemas:
+    DncRecord:
+      required:
+      - phoneNumber
+      type: object
+      properties:
+        phoneNumber:
+          type: string
+          description: The phone number in the DNC list
+          example: "1234567890"
+        addedAt:
+          type: string
+          description: "Timestamp when the phone number was added to the DNC list\
+            \ (ISO 8601 format, UTC)"
+          format: date-time
+          example: 2024-12-01T14:30:00Z
+      description: A single DNC (Do Not Contact) record
+    DncRecordsPage:
+      required:
+      - items
+      - paging
+      type: object
+      properties:
+        items:
+          type: array
+          description: List of DNC records for the current page
+          items:
+            $ref: '#/components/schemas/DncRecord'
+        paging:
+          $ref: '#/components/schemas/Paging'
+      description: Paginated response containing DNC records
+      example:
+        items:
+        - phoneNumber: "1234567890"
+          addedAt: 2024-12-01T14:30:00Z
+        - phoneNumber: "9876543210"
+          addedAt: 2024-12-01T15:00:00Z
+        paging:
+          pageLimit: 100
+          next: eyJuZXh0UGFnZUN1cnNvciI6IjEyMzQ1In0=
+    AddDncRecordsRequest:
+      required:
+      - phoneNumbers
+      type: object
+      properties:
+        phoneNumbers:
+          maxItems: 100
+          minItems: 1
+          type: array
+          description: List of phone numbers to add to the DNC list
+          items:
+            type: string
+            example: "+1234567890"
+      description: Request for adding phone numbers to DNC list
+    AddDncRecordsResults:
+      type: object
+      properties:
+        requestedNumbers:
+          type: integer
+          description: Total number of phone numbers requested to be added to the
+            DNC list
+          readOnly: true
+          example: 100
+        importedNumbers:
+          type: integer
+          description: Total number of phone numbers successfully added to the DNC
+            list. Duplicated numbers that were already on the DNC list will not be
+            added again and will not count towards this total.
+          readOnly: true
+          example: 95
+        invalidNumbers:
+          type: integer
+          description: Total number of phone numbers that were invalid and failed
+            to be added to the DNC list
+          readOnly: true
+          example: 5
+        validNumbers:
+          type: integer
+          description: Total number of phone numbers that were valid
+          readOnly: true
+          example: 98
+        fixedNumbers:
+          type: integer
+          description: "Total number of phone numbers that were automatically corrected\
+            \ (e.g., formatting issues)"
+          readOnly: true
+          example: 2
+      description: Response for adding phone numbers to DNC list
+    RemoveDncRecordsRequest:
+      required:
+      - phoneNumbers
+      type: object
+      properties:
+        phoneNumbers:
+          type: array
+          description: List of phone numbers to remove from the DNC list
+          items:
+            type: string
+            example: "+1234567890"
+      description: Request for removing phone numbers from the DNC list
+    RemoveDncRecordsTimeRangeRequest:
+      type: object
+      properties:
+        startTime:
+          type: string
+          description: |
+            Start of the time range for DNC records to remove.
+            Must be in RFC-3339 format with timezone (e.g., `2026-12-01T14:30:00Z`).
+          format: date-time
+        endTime:
+          type: string
+          description: |
+            End of the time range for DNC records to remove (inclusive).
+            Must be in RFC-3339 format with timezone (e.g., `2026-12-01T14:30:00Z`).
+            Must be greater than or equal to `startTime`.
+          format: date-time
+      description: "Request for removing phone numbers from the DNC list by time range.\
+        \ Either startTime, endTime, or both properties must be defined as part of\
+        \ the request."
+    RemoveDncRecordsResults:
+      type: object
+      properties:
+        requestedNumbers:
+          type: integer
+          description: Total number of phone numbers requested to be removed from
+            the DNC list
+          readOnly: true
+          example: 100
+        removedNumbers:
+          type: integer
+          description: Total number of phone numbers successfully removed from the
+            DNC list. Duplicated numbers that were are not count towards this total.
+          readOnly: true
+          example: 95
+        invalidNumbers:
+          type: integer
+          description: Total number of phone numbers that were invalid and failed
+            to be removed from the DNC list
+          readOnly: true
+          example: 5
+        validNumbers:
+          type: integer
+          description: Total number of phone numbers that were valid
+          readOnly: true
+          example: 98
+        fixedNumbers:
+          type: integer
+          description: "Total number of phone numbers that were automatically corrected\
+            \ (e.g., formatting issues)"
+          readOnly: true
+          example: 2
+      description: Response for removing phone numbers from DNC list
+    RemoveDncRecordsTimeRangeResults:
+      type: object
+      properties:
+        startTime:
+          type: string
+          description: Start of the time range for DNC records that were removed (inclusive).
+          format: date-time
+          readOnly: true
+          example: 2026-12-01T14:30:00Z
+        endTime:
+          type: string
+          description: End of the time range for DNC records that were removed (inclusive).
+          format: date-time
+          readOnly: true
+          example: 2026-12-31T23:59:59Z
+        removedNumbers:
+          type: integer
+          description: Total number of phone numbers successfully removed from the
+            DNC list within the specified time
+          readOnly: true
+      description: Response for removing phone numbers from DNC list by time range
+    HttpError:
+      required:
+      - traceId
+      type: object
+      properties:
+        traceId:
+          type: string
+          description: A tracing identifier to allow the message as received by a
+            client to be correlated with the error messages on the server.
+        details:
+          type: array
+          description: Additional details that indicates the cause of the error.
+          example: []
+          items:
+            $ref: '#/components/schemas/HttpErrorDetail'
+    HttpErrorDetail:
+      required:
+      - code
+      - message
+      type: object
+      properties:
+        code:
+          type: string
+          description: Error code associated to the error detail.
+        message:
+          type: string
+          description: Error message associated to the error detail.
+        path:
+          type: string
+          description: "Path to the path parameter, query parameter, request object\
+            \ or attribute that caused this error detail."
+        invalidValue:
+          type: string
+          description: The value of the item that caused the error.
+    Paging:
+      type: object
+      properties:
+        next:
+          type: string
+          description: "URI of the next page; if value is not included in response,\
+            \ this is the last page."
+        pageLimit:
+          type: integer
+          description: Page limit that was effectively used for this page.
+  responses:
+    BadRequest:
+      description: Indicates error in the client request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    Unauthorized:
+      description: Authentication error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    Forbidden:
+      description: The request could not be authorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    NotFound:
+      description: The specified resource was not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    TooManyRequests:
+      description: The server has received too many requests
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    ServerError:
+      description: An unexpected error has occurred and processing cannot continue
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    ServiceUnavailable:
+      description: "Service unavailable, retry the request only after `RetryAfter`\
+        \ if present"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+  parameters:
+    startTime:
+      name: startTime
+      in: query
+      description: |
+        Start of the time range for filtering DNC records (inclusive).
+        Must be in ISO 8601 format with timezone (e.g., `2024-12-01T14:30:00Z` or `2024-12-01T14:30:00+00:00`).
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        format: date-time
+      example: 2024-12-01T00:00:00Z
+    endTime:
+      name: endTime
+      in: query
+      description: |
+        End of the time range for filtering DNC records (inclusive).
+        Must be in ISO 8601 format with timezone (e.g., `2024-12-01T16:00:00Z` or `2024-12-01T16:00:00+00:00`).
+        Must be greater than or equal to `startTime`.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        format: date-time
+      example: 2024-12-31T23:59:59Z
+    pageSize:
+      name: pageSize
+      in: query
+      description: |
+        Number of records to return per page.
+        Minimum: 1, Maximum: 1000, Default: 300.
+      required: false
+      style: form
+      explode: true
+      schema:
+        maximum: 1000
+        minimum: 1
+        type: integer
+        default: 300
+      example: 100
+    DomainId:
+      name: domainId
+      in: path
+      description: Id of the domain
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+    PageCursor:
+      name: pageCursor
+      in: query
+      description: An arbitrary string that allows server to continue processing of
+        the query for the next page. API consumer does not need to understand this
+        value only that it must be returned to the server to retrieve the next page.<br/>See
+        <i>Paging.nextCursorPage</i>.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        example: MTAxNTExOTQ1MjAwNzI5NDE=

@@ -1,0 +1,1587 @@
+openapi: 3.0.3
+info:
+  title: Skills Service API
+  description: "Use the Skills Service API to manage user skills and skill definitions\
+    \ across your organization’s domains.  \n\nCapabilities include: \n\t* Retrieve\
+    \ and manage skill definitions \n\t* Assign and update user skills \n\nResource\
+    \ collections: \n\t* Skills: Manage global skills definitions\n\t* User skills:\
+    \ Manage user skill mappings\n"
+  contact:
+    name: Five9 Support
+    url: https://community.five9.com/
+  license:
+    name: Five9
+  version: 1.35.2
+servers:
+- url: https://api.prod.us.five9.net
+  description: API endpoint for US production domains
+- url: https://api.alpha.us.five9.net
+  description: API base endpoint for US alpha domains
+- url: https://api.prod.ca.five9.net
+  description: API base endpoint for CA production domains
+- url: https://api.prod.eu.five9.net
+  description: API base endpoint for EU production domains
+- url: https://api.prod.in.five9.net
+  description: API base endpoint for India production domains
+- url: https://api.prod.uk.five9.net
+  description: API base endpoint for UK production domains
+tags:
+- name: skills
+  description: Create and manage skill definitions for routing and permissions.
+- name: user-skills
+  description: "Assign, update, and query users’ skill levels."
+paths:
+  /skills/v1/domains/{domainId}/media-types: {}
+  /skills/v1/domains/{domainId}/skills:
+    get:
+      tags:
+      - skills
+      summary: Retrieve list of skills
+      description: Use this endpoint to return all skills in the domain.  You may
+        pass an optional list of skill IDs (not more than 50). The _pageLimit_ and
+        _pageCursor_ params are ignored in this case.
+      operationId: listSkills
+      parameters:
+      - name: domainId
+        in: path
+        description: "The domain identifier (max length: 50)"
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/DomainId'
+      - name: pageCursor
+        in: query
+        description: The page cursor
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The page limit (default 100)
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+        example: 75
+      - name: name
+        in: query
+        description: Exact match filter by skill name
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+        example: Insurance Claims
+      - name: skillId
+        in: query
+        description: "Filter by a list of skill IDs (max count: 50, max length: 36).\
+          \  \nIf used, other filter fields are ignored.  \n<br><i>Example </i>: 1,3,11\n"
+        required: false
+        style: form
+        explode: true
+        schema:
+          maxItems: 50
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillId'
+      - name: indiaTelecomCircleId
+        in: query
+        description: "Filter by a list of India Telecom Circle IDs (max count: 50,\
+          \ max length: 36).  \nIf used, other filter/sort fields are ignored.  \n\
+          <br><i>Example </i>: punjab,mumbai\n"
+        required: false
+        style: form
+        explode: true
+        schema:
+          maxItems: 50
+          type: array
+          items:
+            $ref: '#/components/schemas/IndiaTelecomCircleId'
+      - name: tagId
+        in: query
+        description: |
+          Filter by a list of tag IDs (max count: 10, max length: 36).
+          Allowed characters: [a-zA-Z0-9-].
+          Maximum ID length: 36.
+          If used, other filter/sort fields are ignored.
+        required: false
+        style: form
+        explode: true
+        schema:
+          maxItems: 10
+          type: array
+          items:
+            maxLength: 36
+            minLength: 1
+            pattern: "^[a-zA-Z0-9-]*$"
+            type: string
+            example: 5ae7ad92-6fb5-41e8-b9ab-22dad734a72e
+      - name: filter
+        in: query
+        description: "RSQL Query\n### Pointer syntax\n\nA pointer string has the pattern\
+          \ `<element>(.<element>)*` where `<element>` follows the pattern:\n\n* `attributeName`\
+          \ a named attribute\n* `attributeName[]` all elements of array at the named\
+          \ attribute\n* `attributeName[offset]` the element of the array at offset\
+          \ within the named attribute\n* `attributeName[:key]` the element of the\
+          \ map at key within the named attribute\n\n### Supported RSQL syntax\n\n\
+          | Expression                                              | Description\
+          \                                                                      \
+          \            |\n|---------------------------------------------------------|----------------------------------------------------------------------------------------------|\n\
+          | `pointer==value`                                        | The value at\
+          \ `pointer` equals `value`. For strings, pattern matching may be applied.\
+          \         |\n| `pointer!=value`                                        |\
+          \ The value at `pointer` does not equal `value`. For strings, pattern matching\
+          \ may be applied. |\n| `pointer>value` `pointer=gt=value`              \
+          \        | The value at `pointer` is greater than `value`              \
+          \                                 |\n| `pointer>=value` `pointer=ge=value`\
+          \                     | The value at `pointer` is greater or equal to `value`\
+          \                                        |\n| `pointer<value` `pointer=lt=value`\
+          \                      | The value at `pointer` is less than `value`   \
+          \                                               |\n| `pointer<=value` `pointer=le=value`\
+          \                     | The value at `pointer` is less or equal to `value`\
+          \                                           |\n| `pointer=in=(value1,value2,...)`\
+          \                        | The value at `pointer` matches at least one of\
+          \ the values in the list                        |  \n| `pointer=out=(value1,value2,...)`\
+          \                       | The value at `pointer` does not match any of the\
+          \ values in the list                          |\n| `pointer=isnull=value`\
+          \                                  | The value at `pointer` is used for\
+          \ a null comparison. See below for more details             |\n| `pointer=isempty=value`\
+          \                                 | The value at `pointer` is used to check\
+          \ whether an Array/Map/List is empty or not            |\n| `expression1\
+          \ or expression2` `expression1,expression2`  | `expression1` *OR* `expression2`\
+          \                                                             |\n| `expression1\
+          \ and expression2` `expression1;expression2` | `expression1` *AND* `expression2`\
+          \                                                            |\n\n### `=isnull=`\
+          \ evaluation rules\n\n| `value` | null value at `pointer` | non-null value\
+          \ at `pointer` |\n|---------|-------------------------|-----------------------------|\n\
+          | `true`  | true                    | false                       |\n| `1`\
+          \     | true                    | false                       |\n| `false`\
+          \ | false                   | true                        |\n| `0`     |\
+          \ false                   | true                        |\n\n\n### `==`\
+          \ and `!=` string matching rules\n\nWhen the attribute being referenced\
+          \ is a string then pattern matching can be\nused. The patterns for the matching\
+          \ are as follows:\n\n| Pattern   | Result                              \
+          \        |\n|-----------|---------------------------------------------|\n\
+          | `Five9`   | Performs a case-sensitive exact match       |\n| `*ve9`  \
+          \  | Performs a case-sensitive ends with match   |\n| `*ive*`   | Performs\
+          \ a case-sensitive contains match    |\n| `Fiv*`    | Performs a case-sensitive\
+          \ starts match      |\n| `^Five9`  | Performs a case-insensitive exact match\
+          \     |\n| `^*ve9`   | Performs a case-insensitive ends with match |\n|\
+          \ `^*ive*`  | Performs a case-insensitive contains match  |\n| `^Fiv*` \
+          \  | Performs a case-insensitive starts match    |\n\n### Examples\n\nIn\
+          \ these examples:\n* `company.name` is `Five9`\n\nThen these filters results\
+          \ in:\n\n| Filter                 | Outcome |\n|------------------------|---------|\n\
+          | `company.name==Five9`  | true    |\n| `company.name==FIVE9`  | false \
+          \  |\n| `company.name==*ve9`   | true    |\n| `company.name==*VE9`   | false\
+          \   |  \n| `company.name==Fiv*`   | true    |\n| `company.name==FIV*`  \
+          \ | false   |\n| `company.name==*ive*`  | true    |\n| `company.name==*IVE*`\
+          \  | false   |\n| `company.name==^Five9` | true    |\n| `company.name==^FIVE9`\
+          \ | true    |\n| `company.name==^*ve9`  | true    |\n| `company.name==^*VE9`\
+          \  | true    |\n| `company.name==^Fiv*`  | true    |\n| `company.name==^FIV*`\
+          \  | true    |\n| `company.name==^*ive*` | true    |\n| `company.name==^*IVE*`\
+          \ | true    |\n"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: sort
+        in: query
+        description: |
+          Sort syntax is a single attribute on which to sort.  Fields `description` and `serviceLevel` are not supported.
+
+          | Sort string | Description                                         |
+          |-------------|-----------------------------------------------------|
+          | `pointer`   | Sorts on the value at `pointer` in ascending order  |
+          | `+pointer`  | Sorts on the value at `pointer` in ascending order  |
+          | `-pointer`  | Sorts on the value at `pointer` in descending order |
+
+          **Note**: `pointer` with the format `attributeName[]` is not supported for sorting,
+          all other `pointer` formats are supported.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+        example: name
+      responses:
+        "200":
+          description: Skills list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillsList'
+        "400":
+          description: Indicates error in the request caused by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+    post:
+      tags:
+      - skills
+      summary: Create a new skill
+      description: Add a new skill to your domain.
+      operationId: createSkill
+      parameters:
+      - name: domainId
+        in: path
+        description: "The domain identifier (max length: 50)"
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/DomainId'
+      requestBody:
+        description: Skill to add
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillCreationRequest'
+        required: true
+      responses:
+        "201":
+          description: Skill created
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Skill'
+        "400":
+          description: Indicates error in the request caused by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "409":
+          description: Item already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+  /skills/v1/domains/{domainId}/skills/{skillId}:
+    get:
+      tags:
+      - skills
+      summary: Retrieve a skill by ID
+      description: Returns the details of a specific skill using its identifier.
+      operationId: getSkill
+      parameters:
+      - name: domainId
+        in: path
+        description: "The domain identifier (max length: 50)"
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/DomainId'
+      - name: skillId
+        in: path
+        description: |
+          The skill identifier.
+          Allowed characters: [a-zA-Z0-9-].
+          Maximum length: 36.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/SkillId'
+      responses:
+        "200":
+          description: Skill
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Skill'
+        "400":
+          description: Indicates error in the request caused by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+    put:
+      tags:
+      - skills
+      summary: Update a skill by ID
+      description: Replace an existing skill’s properties.
+      operationId: updateSkill
+      parameters:
+      - name: domainId
+        in: path
+        description: "The domain identifier (max length: 50)"
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/DomainId'
+      - name: skillId
+        in: path
+        description: |
+          The skill identifier.
+          Allowed characters: [a-zA-Z0-9-].
+          Maximum length: 36.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/SkillId'
+      - name: If-Match
+        in: header
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillUpdatedRequest'
+        required: true
+      responses:
+        "200":
+          description: Indicates that the skill has been updated successfully
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Skill'
+        "400":
+          description: Indicates error in the request caused by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "409":
+          description: Item already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "412":
+          description: Precondition failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+    delete:
+      tags:
+      - skills
+      summary: Delete a skill by ID
+      description: Permanently delete the specified skill.
+      operationId: deleteSkill
+      parameters:
+      - name: domainId
+        in: path
+        description: "The domain identifier (max length: 50)"
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/DomainId'
+      - name: skillId
+        in: path
+        description: |
+          The skill identifier.
+          Allowed characters: [a-zA-Z0-9-].
+          Maximum length: 36.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/SkillId'
+      - name: If-Match
+        in: header
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Indicates that the skill has been deleted successfully
+        "400":
+          description: Indicates error in the request caused by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "412":
+          description: Precondition failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+  /skills/v1/domains/{domainId}/skills/{skillId}/tags: {}
+  /skills/v1/domains/{domainId}/skills/{skillId}/tags/{tagId}: {}
+  /skills/v1/domains/{domainId}/skills/{skillId}/messages: {}
+  /skills/v1/domains/{domainId}/skills/{skillId}/messages/{messageId}: {}
+  /skills/v1/domains/{domainId}/skills/{skillId}/users: {}
+  /skills/v1/domains/{domainId}/users/{userUID}/media-types: {}
+  /skills/v1/domains/{domainId}/users/{userUID}/media-types/{mediaTypeId}: {}
+  /skills/v1/domains/{domainId}/users/{userUID}/skills:
+    get:
+      tags:
+      - user-skills
+      summary: Get skills assigned to a user
+      description: Retrieve all skills assigned to a user. You can filter by telecom
+        circle or skill IDs.
+      operationId: listUserSkills
+      parameters:
+      - name: domainId
+        in: path
+        description: "The domain identifier (max length: 50)"
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: userUID
+        in: path
+        description: The user identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: W3TTNOR6XAO3THUKTPOFU7OBLDEDB6PX
+      - name: pageCursor
+        in: query
+        description: The page cursor
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The page limit (default 100)
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+          example: 75
+      - name: indiaTelecomCircleId
+        in: query
+        description: Filter by an India Telecom Circle ID
+        required: false
+        style: form
+        explode: true
+        schema:
+          $ref: '#/components/schemas/IndiaTelecomCircleId'
+      - name: skillId
+        in: query
+        description: "Filter by a list of skill IDs (max count: 50, max length: 36).\
+          \  \n<br><i>Example </i>: 1,3,11\n"
+        required: false
+        style: form
+        explode: true
+        schema:
+          maxItems: 50
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillId'
+      responses:
+        "200":
+          description: User Skills list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserSkillsList'
+        "400":
+          description: Indicates error in the request caused by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+  /skills/v1/domains/{domainId}/users/{userUID}/skills/{skillId}:
+    get:
+      tags:
+      - user-skills
+      summary: "Get the properties of a skill, as related to a user"
+      description: Get the user's skill level
+      operationId: getUserSkill
+      parameters:
+      - name: domainId
+        in: path
+        description: "The domain identifier (max length: 50)"
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: userUID
+        in: path
+        description: The user identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: W3TTNOR6XAO3THUKTPOFU7OBLDEDB6PX
+      - name: skillId
+        in: path
+        description: |
+          The skill identifier.
+          Allowed characters: [a-zA-Z0-9-].
+          Maximum length: 36.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      responses:
+        "200":
+          description: Indicates that the user skill assignment has been retrieved
+            successfully
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserSkill'
+        "400":
+          description: Indicates error in the request caused by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+    put:
+      tags:
+      - user-skills
+      summary: Update properties of skills that have related users
+      description: Updates a user's skill level
+      operationId: updateUserToSkill
+      parameters:
+      - name: domainId
+        in: path
+        description: "The domain identifier (max length: 50)"
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: userUID
+        in: path
+        description: The user identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: W3TTNOR6XAO3THUKTPOFU7OBLDEDB6PX
+      - name: skillId
+        in: path
+        description: |
+          The skill identifier.
+          Allowed characters: [a-zA-Z0-9-].
+          Maximum length: 36.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      - name: If-Match
+        in: header
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserSkillRequest'
+        required: true
+      responses:
+        "200":
+          description: Indicates that the user skill assignment has been updated successfully
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserSkill'
+        "400":
+          description: Indicates error in the request caused by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "409":
+          description: Item already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "412":
+          description: Precondition failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+    post:
+      tags:
+      - user-skills
+      summary: Add a user to a skill
+      description: Creates a relationship between a user and a skill
+      operationId: addUserToSkill
+      parameters:
+      - name: domainId
+        in: path
+        description: "The domain identifier (max length: 50)"
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: userUID
+        in: path
+        description: The user identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: W3TTNOR6XAO3THUKTPOFU7OBLDEDB6PX
+      - name: skillId
+        in: path
+        description: |
+          The skill identifier.
+          Allowed characters: [a-zA-Z0-9-].
+          Maximum length: 36.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserSkillRequest'
+        required: true
+      responses:
+        "201":
+          description: Indicates that the user skill assignment has been created successfully
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserSkill'
+        "400":
+          description: Indicates error in the request caused by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "409":
+          description: Item already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+    delete:
+      tags:
+      - user-skills
+      summary: Remove a user from a skill
+      description: Delete the relationship between a user and a skill. This does not
+        delete the skill itself.
+      operationId: removeUserFromSkill
+      parameters:
+      - name: domainId
+        in: path
+        description: "The domain identifier (max length: 50)"
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: userUID
+        in: path
+        description: The user identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: W3TTNOR6XAO3THUKTPOFU7OBLDEDB6PX
+      - name: skillId
+        in: path
+        description: |
+          The skill identifier.
+          Allowed characters: [a-zA-Z0-9-].
+          Maximum length: 36.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      - name: If-Match
+        in: header
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Indicates that the user was removed from the skill successfully
+        "400":
+          description: Indicates error in the request caused by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "412":
+          description: Precondition failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+  /skills/v1/domains/{domainId}/user-profiles/{userProfileId}/skills: {}
+  /skills/v1/domains/{domainId}/user-profiles/{userProfileId}/skills/{skillId}: {}
+  /skills/v1/domains/{domainId}/user-profiles/{userProfileId}/media-types: {}
+  /skills/v1/domains/{domainId}/user-profiles/{userProfileId}/media-types/{mediaTypeId}: {}
+  /skills/v1/domains/{domainId}/state-settings: {}
+  /skills/v1/domains/{domainId}/skill-settings: {}
+  /skills/v1/domains/{domainId}/campaigns/{campaignId}/worksheet: {}
+components:
+  schemas:
+    SkillsList:
+      required:
+      - items
+      - partialResults
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Skill'
+        paging:
+          $ref: '#/components/schemas/Paging'
+        partialResults:
+          type: array
+          items:
+            $ref: '#/components/schemas/PartialResult'
+    Skill:
+      type: object
+      properties:
+        skillId:
+          type: string
+          description: |
+            The skill identifier.
+            Allowed characters: [a-zA-Z0-9-].
+            Maximum length: 36.
+          example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+        name:
+          maxLength: 250
+          minLength: 1
+          type: string
+          description: |
+            The name of the skill
+            (Format: Latin character set, plus characters: $.-@ and spaces)
+          example: Insurance Claims
+        description:
+          maxLength: 250
+          minLength: 0
+          type: string
+          description: The description
+          example: A skill for Claims Adjusters
+        routeVoiceMails:
+          type: boolean
+          description: Indicates whether to route voicemails for this skill
+          default: false
+        indiaTelecomCircleId:
+          $ref: '#/components/schemas/IndiaTelecomCircleId'
+        hasUsers:
+          type: boolean
+          description: Indicates whether the skill has any users assigned
+        serviceLevel:
+          $ref: '#/components/schemas/Skill_serviceLevel'
+        useTags:
+          $ref: '#/components/schemas/UseTags'
+        assignmentSources:
+          type: array
+          description: |
+            The sources of the skill assignments.
+            Allowed value for <i>rel</i> is: 'set'.
+          readOnly: true
+          items:
+            $ref: '#/components/schemas/AssociationSourceLink'
+        uri:
+          type: string
+          description: Location of the resource
+          example: /skills/v1/domains/123456/skills/22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+        createdOn:
+          type: string
+          description: (Not Implemented) Date created (formatted per RFC-3339)
+          format: date-time
+          readOnly: true
+        createdBy:
+          type: string
+          description: (Not Implemented) ID of the user who created the resource
+          readOnly: true
+          example: "870000000001074"
+        lastModifiedOn:
+          type: string
+          description: (Not Implemented) Date modified (formatted per RFC-3339)
+          format: date-time
+          readOnly: true
+        lastModifiedBy:
+          type: string
+          description: (Not Implemented) ID of the user who modified the resource
+          readOnly: true
+          example: "870000000001074"
+    SkillUpdatedRequest:
+      type: object
+      properties:
+        name:
+          maxLength: 250
+          minLength: 1
+          type: string
+          description: |
+            The name of the skill
+            (Allowed characters: [a-zA-Z0-9@$.-])
+          example: Insurance Claims
+        description:
+          maxLength: 250
+          minLength: 0
+          type: string
+          description: Description of the skill
+          example: A skill for Claims Adjusters
+        routeVoiceMails:
+          type: boolean
+          description: Indicates whether to route voicemails for this skill
+        indiaTelecomCircleId:
+          $ref: '#/components/schemas/IndiaTelecomCircleId'
+        serviceLevel:
+          $ref: '#/components/schemas/Skill_serviceLevel'
+        useTags:
+          $ref: '#/components/schemas/UseTags'
+    SkillCreationRequest:
+      required:
+      - name
+      type: object
+      properties:
+        name:
+          maxLength: 250
+          minLength: 1
+          type: string
+          description: The name of the skill
+          example: Insurance Claims
+        description:
+          maxLength: 250
+          minLength: 0
+          type: string
+          description: The description
+          example: A skill for Claims Adjusters
+        routeVoiceMails:
+          type: boolean
+          description: Indicates whether to route voicemails for this skill
+        indiaTelecomCircleId:
+          $ref: '#/components/schemas/IndiaTelecomCircleId'
+        serviceLevel:
+          $ref: '#/components/schemas/Skill_serviceLevel'
+        useTags:
+          $ref: '#/components/schemas/UseTags'
+    UserSkillsList:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserSkill'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    UserSkill:
+      required:
+      - level
+      - skill
+      - uri
+      - user
+      type: object
+      properties:
+        skill:
+          $ref: '#/components/schemas/UserSkill_skill'
+        user:
+          $ref: '#/components/schemas/UserSkill_user'
+        level:
+          type: integer
+          description: Skill level of the user assigned to the skill
+          format: int32
+          readOnly: true
+          example: 7
+        uri:
+          type: string
+          description: Location of the user-skill association resource
+          readOnly: true
+          example: /skills/v1/domains/131786/users/W3TTNOR6XAO3THUKTPOFU7OBLDEDB6PX/skills/22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+        links:
+          type: array
+          description: |
+            List of sources of the user-skill association.
+            Allowed values for <i>rel</i> are: 'direct', 'circle', or 'set'.
+          items:
+            $ref: '#/components/schemas/AssociationSourceLink'
+        createdOn:
+          type: string
+          description: (Not Implemented) Date created (formatted per RFC-3339)
+          format: date-time
+          readOnly: true
+        createdBy:
+          type: string
+          description: (Not Implemented) ID of the user who created the resource
+          readOnly: true
+          example: "870000000001074"
+        lastModifiedOn:
+          type: string
+          description: (Not Implemented) Date modified (formatted per RFC-3339)
+          format: date-time
+          readOnly: true
+        lastModifiedBy:
+          type: string
+          description: (Not Implemented) ID of the user who modified the resource
+          readOnly: true
+          example: "870000000001074"
+    UserSkillRequest:
+      required:
+      - level
+      type: object
+      properties:
+        level:
+          maximum: 10
+          minimum: 1
+          type: integer
+          description: Skill level of the user assigned the skill
+          format: int32
+          example: 7
+    Paging:
+      type: object
+      properties:
+        pageLimit:
+          type: integer
+          description: "The pageLimit used, the pageLimit may be smaller than requested\
+            \ because of a system imposed limit."
+          format: int32
+          example: 75
+        next:
+          type: string
+          description: The system-generated URI to retrieve the next page of items
+          example: /skills/v1/domains/1/skills?pageCursor=AQEADvF_74uzm_RspRkCJ4dfurDAnrRVAF6rzS4Rln8tLwlkNqnsV-Wi8TXYSsMHGis8&pageLimit=75
+    HttpError:
+      required:
+      - traceId
+      type: object
+      properties:
+        traceId:
+          type: string
+          description: A tracing identifier to allow the message as received by a
+            client to be correlated with the error messages on the server.
+          example: eb05d2383a0185189535c70f18259855
+        details:
+          type: array
+          description: Additional details that indicates the cause of the error.
+          items:
+            $ref: '#/components/schemas/HttpErrorDetail'
+    HttpErrorDetail:
+      required:
+      - code
+      - message
+      type: object
+      properties:
+        code:
+          type: string
+          description: Error code associated to the error detail.
+          example: Skills--00000000
+        message:
+          type: string
+          description: Error message associated to the error detail.
+          example: Description of this error
+        path:
+          type: string
+          description: "Path to the path parameter, query parameter, request object\
+            \ or attribute that caused this error detail."
+          example: path.domainId or query.sort or $.name
+        invalidValue:
+          type: string
+          description: The value of the item that caused the error.
+          example: Some invalid value
+    DomainId:
+      maxLength: 50
+      minLength: 1
+      type: string
+      description: "The domain identifier (max length: 50)"
+      example: "123456"
+    SkillId:
+      maxLength: 36
+      minLength: 1
+      pattern: "^[a-zA-Z0-9-]*$"
+      type: string
+      description: |
+        The skill identifier.
+        Allowed characters: [a-zA-Z0-9-].
+        Maximum length: 36.
+      example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+    IndiaTelecomCircleId:
+      maxLength: 36
+      minLength: 0
+      pattern: "^$|^[a-zA-Z0-9%_-]*$"
+      type: string
+      description: |
+        India Calling Circle identifier.
+        Allowed characters: [a-zA-Z0-9%_-] and empty string.
+        Maximum length: 36.
+      example: mumbai
+    PartialResult:
+      type: string
+      description: |
+        Indicates that not all of the stored data is available.
+        The possible values are 0 or more of the following:
+          * 'TIMEOUT' - Results are reduced due to query timeout
+          * 'TOO_MANY' - Results are reduced due to query upper limit
+          * 'RESOURCE_TAGS' - Results are filtered by resource tags
+      readOnly: true
+      example: RESOURCE_TAGS
+    UseTags:
+      type: array
+      description: |
+        The resource's allowed tags are:
+        * `SYSTEM_MANAGED` - the resource is system managed
+      items:
+        type: string
+    AssociationSourceLink:
+      type: object
+      properties:
+        id:
+          type: string
+          description: The unique identifier of the linked resource
+          readOnly: true
+          example: 5ae7ad92-6fb5-41e8-b9ab-22dad734a72e
+        rel:
+          type: string
+          description: |
+            The relationship of the linked resource.
+          readOnly: true
+          example: circle
+        uri:
+          type: string
+          description: Location of the linked resource
+          readOnly: true
+          example: /circles/v1/domains/1/circles/6628bc4d-1858-4dd0-a5c4-afed7c7c702f
+    Skill_serviceLevel:
+      type: object
+      properties:
+        overrideGlobal:
+          type: boolean
+          description: "If enabled, the fields 'speedOfAnswerSec' and 'minTimeOfResponseSec'\
+            \ override the domain KPI setting."
+          example: true
+        speedOfAnswerSec:
+          maximum: 2147483
+          minimum: 0
+          type: integer
+          description: "Speed of answer threshold, in seconds. Overrides global KPI\
+            \ values. It is required if 'overrideGlobal' field is enabled."
+          format: int32
+          example: 30
+        minTimeOfResponseSec:
+          maximum: 2147483
+          minimum: 0
+          type: integer
+          description: "Minimum time to answer, after which a call is considered valid.\
+            \ Overrides global KPI values. It is required if 'overrideGlobal' field\
+            \ is enabled."
+          format: int32
+          example: 60
+      description: Service level attributes of the skill
+    UserSkill_skill:
+      required:
+      - skillId
+      - uri
+      type: object
+      properties:
+        skillId:
+          type: string
+          description: Skill identifier of the skill assigned to the user
+          readOnly: true
+          example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+        uri:
+          type: string
+          description: Location of the skill resource
+          readOnly: true
+          example: /skills/v1/domains/123456/skills/22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      readOnly: true
+    UserSkill_user:
+      required:
+      - uri
+      - userUID
+      type: object
+      properties:
+        userUID:
+          type: string
+          description: User identifier of the user assigned to the skill
+          readOnly: true
+          example: W3TTNOR6XAO3THUKTPOFU7OBLDEDB6PX
+        uri:
+          type: string
+          description: Location of the user resource
+          readOnly: true
+          example: /users/v1/domains/123456/users/W3TTNOR6XAO3THUKTPOFU7OBLDEDB6PX
+      readOnly: true
+  responses:
+    PreconditionFailed:
+      description: Precondition failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    ServiceUnavailable:
+      description: "Service unavailable, retry the request only after `RetryAfter`\
+        \ if present"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+  parameters:
+    ifMatch:
+      name: If-Match
+      in: header
+      required: false
+      style: simple
+      explode: false
+      schema:
+        type: string
+  headers:
+    ETag:
+      required: false
+      style: simple
+      explode: false
+      schema:
+        type: string

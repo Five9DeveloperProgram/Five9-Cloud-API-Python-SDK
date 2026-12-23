@@ -1,0 +1,638 @@
+openapi: 3.0.3
+info:
+  title: Campaign Profiles API
+  description: "The Campaign Profiles API allows you to configure and manage campaign\
+    \ dialing behavior. It provides endpoints to \nretrieve and update dialing schedules\
+    \ and ASAP dialing rules associated with campaign profiles.\n"
+  contact:
+    name: Five9 Support
+    url: https://community.five9.com/
+  license:
+    name: Five9
+  version: 1.38.1
+  x-five9-release-stage: beta
+servers:
+- url: https://api.prod.us.five9.net
+  description: API endpoint for US production domains
+- url: https://api.alpha.us.five9.net
+  description: API base endpoint for US alpha domains
+- url: https://api.prod.ca.five9.net
+  description: API base endpoint for CA production domains
+- url: https://api.prod.eu.five9.net
+  description: API base endpoint for EU production domains
+- url: https://api.prod.in.five9.net
+  description: API base endpoint for India production domains
+- url: https://api.prod.uk.five9.net
+  description: API base endpoint for UK production domains
+tags:
+- name: campaign-profiles
+  description: Endpoints to manage campaign profiles.
+- name: campaign-profiles-dial-schedule
+  description: Endpoints to manage dialing schedules for campaign profiles.
+- name: campaign-profiles-dial-asap
+  description: Endpoints to configure ASAP dialing for campaign profiles.
+paths:
+  /lists/v1/domains/{domainId}/campaign-profiles/{campaignProfileId}/dial-schedule:
+    get:
+      tags:
+      - campaign-profiles
+      - campaign-profiles-dial-schedule
+      summary: Get dialing schedule
+      description: Return the dialing schedule configuration for a campaign profile.
+      operationId: retrieveDialSchedule
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: campaignProfileId
+        in: path
+        description: Id of the campaign profile
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Returns dialing schedule data
+          headers:
+            schema:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DialSchedule'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    put:
+      tags:
+      - campaign-profiles
+      - campaign-profiles-dial-schedule
+      summary: Update dialing schedule
+      description: Update dialing schedule for a campaign profile.
+      operationId: updateDialSchedule
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: campaignProfileId
+        in: path
+        description: Id of the campaign profile
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        description: "The request header that is used to make a conditional requests\
+          \ to update or delete the resource. <br />The 'If-Match' request header\
+          \ value(s) must match the conditional 'ETag' value, obtained from the GET\
+          \ response to the resource. <br/>To force an unconditional update/delete,\
+          \ do NOT set the 'If-Match' header in the request or set it to the wildcard\
+          \ value (*) without quotes. <br />NOTE: The 'If-Match' request header values\
+          \ must be wrapped in quotes, except for the special asterisk (*) wildcard\
+          \ value that can be used to match any resource. <br/>NOTE: The weak entity-tags\
+          \ are NOT allowed in the 'If-Match' request header by this API implementation,\
+          \ since they will never be matched.<br/>"
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          default: '*'
+        examples:
+          single-value:
+            description: "A single value to match against, wrapped in quotes."
+            value: "If-Match: \"gyc13a654329c89090ef5b2c3930249c76ca92d62d\""
+          multiple-values:
+            description: "Multiple values to match against, each wrapped in quotes."
+            value: "If-Match: \"17ab83\", \"54ed81\", \"7872vd\""
+          wildcard:
+            description: "The asterisk is a special value that can be used to match\
+              \ any resource. <br />NOTE: Must NOT be wrapped in quotes."
+            value: "If-Match: *"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DialSchedule'
+      responses:
+        "200":
+          description: Returns the updated dialing schedule data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DialSchedule'
+        "400":
+          description: Indicates error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    x-five9-release-stage: beta
+  /lists/v1/domains/{domainId}/campaign-profiles/{campaignProfileId}/dial-asap:
+    get:
+      tags:
+      - campaign-profiles
+      - campaign-profiles-dial-asap
+      summary: Dialing ASAP
+      description: Returns a dialing ASAP settings of campaign profile.
+      operationId: retrieveDialASAP
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: campaignProfileId
+        in: path
+        description: Id of the campaign profile
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Returns dialing ASAP settings
+          headers:
+            schema:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DialASAP'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    put:
+      tags:
+      - campaign-profiles
+      - campaign-profiles-dial-asap
+      summary: Update dialing schedule of campaign profile
+      description: Update dialing schedule of campaign profile
+      operationId: updateDialASAP
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: campaignProfileId
+        in: path
+        description: Id of the campaign profile
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        description: "The request header that is used to make a conditional requests\
+          \ to update or delete the resource. <br />The 'If-Match' request header\
+          \ value(s) must match the conditional 'ETag' value, obtained from the GET\
+          \ response to the resource. <br/>To force an unconditional update/delete,\
+          \ do NOT set the 'If-Match' header in the request or set it to the wildcard\
+          \ value (*) without quotes. <br />NOTE: The 'If-Match' request header values\
+          \ must be wrapped in quotes, except for the special asterisk (*) wildcard\
+          \ value that can be used to match any resource. <br/>NOTE: The weak entity-tags\
+          \ are NOT allowed in the 'If-Match' request header by this API implementation,\
+          \ since they will never be matched.<br/>"
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          default: '*'
+        examples:
+          single-value:
+            description: "A single value to match against, wrapped in quotes."
+            value: "If-Match: \"gyc13a654329c89090ef5b2c3930249c76ca92d62d\""
+          multiple-values:
+            description: "Multiple values to match against, each wrapped in quotes."
+            value: "If-Match: \"17ab83\", \"54ed81\", \"7872vd\""
+          wildcard:
+            description: "The asterisk is a special value that can be used to match\
+              \ any resource. <br />NOTE: Must NOT be wrapped in quotes."
+            value: "If-Match: *"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DialASAP'
+      responses:
+        "200":
+          description: Returns updated dialing ASAP settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DialASAP'
+        "400":
+          description: Indicates error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    x-five9-release-stage: beta
+components:
+  schemas:
+    DialSchedule:
+      required:
+      - dialScheduleArray
+      type: object
+      properties:
+        domain:
+          $ref: '#/components/schemas/DomainRef'
+        campaignProfile:
+          $ref: '#/components/schemas/CampaignProfileRef'
+        dialScheduleArray:
+          minItems: 1
+          type: array
+          items:
+            $ref: '#/components/schemas/DialScheduleForNumber'
+      description: Dialing Schedule of campaign profile
+    DialScheduleForNumber:
+      required:
+      - number
+      - startDialTime
+      - stopDialTime
+      type: object
+      properties:
+        number:
+          pattern: ^(number1|number2|number3)$
+          type: string
+          description: |
+            The number field that the dialing schedule applies for.
+            Acceptable values are: [number1], [number2], [number3].
+          example: number1
+        startDialTime:
+          $ref: '#/components/schemas/TimeOfDay'
+        stopDialTime:
+          $ref: '#/components/schemas/TimeOfDay'
+      description: a dialing schedule for a contact number
+    DialASAP:
+      required:
+      - listOrder
+      - maxDialAttempts
+      - maxTimeout
+      type: object
+      properties:
+        domain:
+          $ref: '#/components/schemas/DomainRef'
+        campaignProfile:
+          $ref: '#/components/schemas/CampaignProfileRef'
+        maxTimeout:
+          type: string
+          description: |
+            The timeout period after which the time-sensitive ASAP list records are removed from the ASAP queue in RFC 3339 format.
+            Max timeout can be configured for up to 7 days.
+          format: duration
+          nullable: false
+          example: P1DT12H30M20S
+        listOrder:
+          pattern: ^(LIFO|FIFO|CONTACT_RECORD_FIELDS)$
+          type: string
+          description: |
+            The list order for the new ASAP records.
+              FIFO (first in, first out)
+              LIFO (last in, first out) - Select this order if your last lead has the best chance of closing business.
+              CONTACT_RECORD_FIELDS - Select this order if you want to use campaign.
+              Acceptable values are: [LIFO], [FIFO], [CONTACT_RECORD_FIELDS].
+          example: LIFO
+        maxDialAttempts:
+          maximum: 127
+          minimum: 0
+          type: integer
+          description: "The number of dial attempts for an ASAP record, after which\
+            \ it loses \nthe ASAP flag and gains regular priority.\n"
+          nullable: false
+          example: 60
+      description: Dialing ASAP settings of campaign profile
+    CampaignProfileRef:
+      type: object
+      properties:
+        campaignProfileId:
+          type: string
+        uri:
+          $ref: '#/components/schemas/ResourceURI'
+      description: ID and URI of campaign profile
+      readOnly: true
+    DomainRef:
+      type: object
+      properties:
+        domainId:
+          maxLength: 36
+          minLength: 1
+          pattern: "^[0-9A-Za-z_-]{1,36}$"
+          type: string
+          description: Unique domain ID.
+        uri:
+          $ref: '#/components/schemas/ResourceURI'
+      description: ID and URI of domain
+      readOnly: true
+    ResourceURI:
+      type: string
+      description: Unique resource URI.
+      format: uri
+    TimeOfDay:
+      pattern: "^([01][0-9]|2[0-3]):([0-5][0-9])$"
+      type: string
+      description: A moment in time provided in the format HH:mm Ex 13:32 for 1:32
+        PM
+      example: 13:32
+    HttpError:
+      required:
+      - traceId
+      type: object
+      properties:
+        traceId:
+          type: string
+          description: A tracing identifier to allow the message as received by a
+            client to be correlated with the error messages on the server.
+        details:
+          type: array
+          description: Additional details that indicates the cause of the error.
+          example: []
+          items:
+            $ref: '#/components/schemas/HttpErrorDetail'
+    HttpErrorDetail:
+      required:
+      - code
+      - message
+      type: object
+      properties:
+        code:
+          type: string
+          description: Error code associated to the error detail.
+        message:
+          type: string
+          description: Error message associated to the error detail.
+        path:
+          type: string
+          description: "Path to the path parameter, query parameter, request object\
+            \ or attribute that caused this error detail."
+        invalidValue:
+          type: string
+          description: The value of the item that caused the error.
+  responses:
+    BadRequest:
+      description: Indicates error in the client request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    Unauthorized:
+      description: Authentication error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    NotFound:
+      description: The specified resource was not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    Forbidden:
+      description: The request could not be authorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    TooManyRequests:
+      description: The server has received too many requests
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    ServerError:
+      description: An unexpected error has occurred and processing cannot continue
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    ServiceUnavailable:
+      description: "Service unavailable, retry the request only after `RetryAfter`\
+        \ if present"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+  parameters:
+    CampaignProfileIdPathParameter:
+      name: campaignProfileId
+      in: path
+      description: Id of the campaign profile
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+    DomainId:
+      name: domainId
+      in: path
+      description: Id of the domain
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+    If-Match:
+      name: If-Match
+      in: header
+      description: "The request header that is used to make a conditional requests\
+        \ to update or delete the resource. <br />The 'If-Match' request header value(s)\
+        \ must match the conditional 'ETag' value, obtained from the GET response\
+        \ to the resource. <br/>To force an unconditional update/delete, do NOT set\
+        \ the 'If-Match' header in the request or set it to the wildcard value (*)\
+        \ without quotes. <br />NOTE: The 'If-Match' request header values must be\
+        \ wrapped in quotes, except for the special asterisk (*) wildcard value that\
+        \ can be used to match any resource. <br/>NOTE: The weak entity-tags are NOT\
+        \ allowed in the 'If-Match' request header by this API implementation, since\
+        \ they will never be matched.<br/>"
+      required: false
+      style: simple
+      explode: false
+      schema:
+        type: string
+        default: '*'
+      examples:
+        single-value:
+          description: "A single value to match against, wrapped in quotes."
+          value: "If-Match: \"gyc13a654329c89090ef5b2c3930249c76ca92d62d\""
+        multiple-values:
+          description: "Multiple values to match against, each wrapped in quotes."
+          value: "If-Match: \"17ab83\", \"54ed81\", \"7872vd\""
+        wildcard:
+          description: "The asterisk is a special value that can be used to match\
+            \ any resource. <br />NOTE: Must NOT be wrapped in quotes."
+          value: "If-Match: *"
+  headers:
+    ETag:
+      description: The ETag (or entity tag) HTTP response header is an identifier
+        for a specific version of a resource.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string

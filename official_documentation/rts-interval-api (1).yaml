@@ -1,0 +1,2408 @@
+openapi: 3.0.3
+info:
+  title: Real Time Interval Statistics API
+  description: "Use the Real Time Interval Statistics API to retrieve live interval\
+    \ statistics for domains, agents, and campaigns. Track and evaluate performance\
+    \ using real-time data across specific time frames such as the last 15 minutes,\
+    \ the current day, or a shift duration."
+  contact:
+    name: Five9 Support
+    url: https://community.five9.com/
+  license:
+    name: Five9
+  version: 2.3.5
+servers:
+- url: https://api.prod.us.five9.net
+  description: API endpoint for US production domains
+- url: https://api.alpha.us.five9.net
+  description: API base endpoint for US alpha domains
+- url: https://api.prod.ca.five9.net
+  description: API base endpoint for CA production domains
+- url: https://api.prod.eu.five9.net
+  description: API base endpoint for EU production domains
+- url: https://api.prod.in.five9.net
+  description: API base endpoint for India production domains
+- url: https://api.prod.uk.five9.net
+  description: API base endpoint for UK production domains
+tags:
+- name: interval-stats
+  description: "Endpoint for retrieving real-time interval statistics and metadata.\
+    \ These endpoints provide real-time insights into overall statistics, agent efficiency,\
+    \ campaign results, ACD metrics, and queue performance for your domains."
+paths:
+  /interval-stats/v1/domains/{domainId}/statistics:
+    get:
+      tags:
+      - interval-stats
+      summary: Retrieve statistics and metadata
+      description: |-
+        Release stage: Beta
+        Fetch detailed statistics for various interaction types within a specified domain and time interval. This includes metrics for inbound and outbound calls, chats, emails, and more.
+      operationId: getStatisticsMetadata
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      responses:
+        "200":
+          description: Retrieve metadata for statistics.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionMetadata'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+      deprecated: false
+      x-five9-release-stage: beta
+  /interval-stats/v1/domains/{domainId}/statistics/agent-statistics:
+    get:
+      tags:
+      - interval-stats
+      summary: Retrieve agent statistics
+      description: |-
+        Release stage: Beta
+        Fetch detailed interval-based statistics for agent(s) within a specified filter or domain. Includes metrics such as total calls handled, chat responses, productivity scores, and more.
+      operationId: getAgentStatistics
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: mediaTypes
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          description: Comma separated media types for media type specific metrics
+          example: "VOICE,CHAT,EMAIL"
+      - name: filters
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          description: Comma separated agent/campaign/skill Ids supported by the statistic
+            type
+      - name: timeZone
+        in: query
+        description: Time zone
+        required: false
+        style: form
+        explode: false
+        schema:
+          type: string
+          default: UTC
+      - name: timePeriod
+        in: query
+        description: |-
+          Supported intervals are LAST_15_MINUTES,
+          LAST_30_MINUTES,
+          LAST_60_MINUTES,
+          LAST_24_HOURS,
+          DAY,
+          WEEK, MONTH,
+          SHIFT
+        required: false
+        style: form
+        explode: false
+        schema:
+          type: string
+        examples:
+          last_15_minutes:
+            summary: Last 15 minutes
+            value: LAST_15_MINUTES
+          last_30_minutes:
+            summary: Last 30 minutes
+            value: LAST_30_MINUTES
+          last_60_minutes:
+            summary: Last 60 minutes
+            value: LAST_60_MINUTES
+          last_24_hours:
+            summary: Last 24 hours
+            value: LAST_24_HOURS
+          day:
+            summary: Current Day (from Midnight)
+            value: DAY
+          week:
+            summary: Current week (from Sunday at midnight)
+            value: WEEK
+          month:
+            summary: Current Month (from 1st at 12 am)
+            value: MONTH
+          shift:
+            summary: Current Shift (working hours within current day)
+            value: SHIFT
+      - name: shiftStartHour
+        in: query
+        description: Start hour of the time range for SHIFT time period
+        required: false
+        style: form
+        explode: false
+        schema:
+          maximum: 23
+          minimum: 0
+          type: integer
+        example: 8
+      - name: shiftStartMinute
+        in: query
+        description: Start minute of the time range for SHIFT time period
+        required: false
+        style: form
+        explode: false
+        schema:
+          maximum: 59
+          minimum: 0
+          type: integer
+        example: 0
+      - name: shiftDuration
+        in: query
+        description: Length of the time range in minutes for SHIFT time period
+        required: false
+        style: form
+        explode: false
+        schema:
+          maximum: 1440
+          minimum: 1
+          type: integer
+        example: 480
+      - name: pageLimit
+        in: query
+        description: The page limit. Maximum of 100 and may return less than requested
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+        example: 50
+      - name: pageCursor
+        in: query
+        description: The page cursor to retrieve the particular page of results.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: eyJxdWVyeURpZ2VzdCI6MCwicGFnZU9mZnNldCI6MSwiZGJDdXJzb3IiOiIifQ
+      - name: intervalStartTime
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          format: date-time
+      - name: intervalEndTime
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          format: date-time
+      - name: searchByMetrics
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          format: comma-seperated
+          example: "totalCallsAbandoned,totalCallsHandled"
+      - name: agentGroups
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          description: Comma separated agent group ids.
+          format: comma-seperated
+          example: "600000000004111,600000000004852,81"
+      - name: dispositionIds
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          description: Comma separated disposition ids.
+          format: comma-seperated
+          example: "0,-27,3"
+      - name: sort
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          description: Field to sort the result order (use '-' to indicate descending
+            order)
+      - name: filter
+        in: query
+        description: |
+          Filter using RSQL syntax.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Retrieve agent statistics.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentStatisticsResponse'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+      deprecated: false
+      x-five9-release-stage: beta
+  /interval-stats/v1/domains/{domainId}/statistics/campaign-statistics:
+    get:
+      tags:
+      - interval-stats
+      summary: Retrieve campaign statistics
+      description: |
+        Retrieve campaign statistics (interval) for the campaign type requested. The data includes all campaigns assigned to the given domain or filtered campaigns, providing metrics on success rates, call volumes, and more.
+      operationId: getCampaignStatistics
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: campaignType
+        in: query
+        required: true
+        style: form
+        explode: true
+        schema:
+          type: string
+          description: "Campaign Type, can be INBOUND/OUTBOUND/AUTODIAL."
+          example: INBOUND
+      - name: mediaTypes
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          description: Comma separated media types for media type specific metrics
+          example: "VOICE,CHAT,EMAIL"
+      - name: filters
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          description: Comma separated agent/campaign/skill Ids supported by the statistic
+            type
+      - name: dispositionIds
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          description: Comma separated disposition ids.
+          format: comma-seperated
+          example: "0,-27,3"
+      - name: timeZone
+        in: query
+        description: Time zone
+        required: false
+        style: form
+        explode: false
+        schema:
+          type: string
+          default: UTC
+      - name: timePeriod
+        in: query
+        description: |-
+          Supported intervals are LAST_15_MINUTES,
+          LAST_30_MINUTES,
+          LAST_60_MINUTES,
+          LAST_24_HOURS,
+          DAY,
+          WEEK, MONTH,
+          SHIFT
+        required: false
+        style: form
+        explode: false
+        schema:
+          type: string
+        examples:
+          last_15_minutes:
+            summary: Last 15 minutes
+            value: LAST_15_MINUTES
+          last_30_minutes:
+            summary: Last 30 minutes
+            value: LAST_30_MINUTES
+          last_60_minutes:
+            summary: Last 60 minutes
+            value: LAST_60_MINUTES
+          last_24_hours:
+            summary: Last 24 hours
+            value: LAST_24_HOURS
+          day:
+            summary: Current Day (from Midnight)
+            value: DAY
+          week:
+            summary: Current week (from Sunday at midnight)
+            value: WEEK
+          month:
+            summary: Current Month (from 1st at 12 am)
+            value: MONTH
+          shift:
+            summary: Current Shift (working hours within current day)
+            value: SHIFT
+      - name: shiftStartHour
+        in: query
+        description: Start hour of the time range for SHIFT time period
+        required: false
+        style: form
+        explode: false
+        schema:
+          maximum: 23
+          minimum: 0
+          type: integer
+        example: 8
+      - name: shiftStartMinute
+        in: query
+        description: Start minute of the time range for SHIFT time period
+        required: false
+        style: form
+        explode: false
+        schema:
+          maximum: 59
+          minimum: 0
+          type: integer
+        example: 0
+      - name: shiftDuration
+        in: query
+        description: Length of the time range in minutes for SHIFT time period
+        required: false
+        style: form
+        explode: false
+        schema:
+          maximum: 1440
+          minimum: 1
+          type: integer
+        example: 480
+      - name: pageLimit
+        in: query
+        description: The page limit. Maximum of 100 and may return less than requested
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+        example: 50
+      - name: pageCursor
+        in: query
+        description: The page cursor to retrieve the particular page of results.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: eyJxdWVyeURpZ2VzdCI6MCwicGFnZU9mZnNldCI6MSwiZGJDdXJzb3IiOiIifQ
+      - name: intervalStartTime
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          format: date-time
+      - name: intervalEndTime
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          format: date-time
+      - name: searchByMetrics
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          format: comma-seperated
+          example: "totalCallsAbandoned,totalCallsHandled"
+      - name: sort
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          description: Field to sort the result order (use '-' to indicate descending
+            order)
+      - name: filter
+        in: query
+        description: |
+          Filter using RSQL syntax.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Retrieve campaign statistics.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignStatisticsResponse'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+      deprecated: false
+  /interval-stats/v1/domains/{domainId}/statistics/acd-statistics:
+    get:
+      tags:
+      - interval-stats
+      summary: Retrieve ACD statistics
+      description: |-
+        Release stage: Beta
+        Retrieve ACD statistics (interval) for the skills specified in the filters or all the skills assigned to the given domain. This includes metrics such as call distribution, queue performance, and routing efficiency.
+      operationId: getAcdStatistics
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: mediaTypes
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          description: Comma separated media types for media type specific metrics
+          example: "VOICE,CHAT,EMAIL"
+      - name: filters
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          description: Comma separated agent/campaign/skill Ids supported by the statistic
+            type
+      - name: timeZone
+        in: query
+        description: Time zone
+        required: false
+        style: form
+        explode: false
+        schema:
+          type: string
+          default: UTC
+      - name: timePeriod
+        in: query
+        description: |-
+          Supported intervals are LAST_15_MINUTES,
+          LAST_30_MINUTES,
+          LAST_60_MINUTES,
+          LAST_24_HOURS,
+          DAY,
+          WEEK, MONTH,
+          SHIFT
+        required: false
+        style: form
+        explode: false
+        schema:
+          type: string
+        examples:
+          last_15_minutes:
+            summary: Last 15 minutes
+            value: LAST_15_MINUTES
+          last_30_minutes:
+            summary: Last 30 minutes
+            value: LAST_30_MINUTES
+          last_60_minutes:
+            summary: Last 60 minutes
+            value: LAST_60_MINUTES
+          last_24_hours:
+            summary: Last 24 hours
+            value: LAST_24_HOURS
+          day:
+            summary: Current Day (from Midnight)
+            value: DAY
+          week:
+            summary: Current week (from Sunday at midnight)
+            value: WEEK
+          month:
+            summary: Current Month (from 1st at 12 am)
+            value: MONTH
+          shift:
+            summary: Current Shift (working hours within current day)
+            value: SHIFT
+      - name: shiftStartHour
+        in: query
+        description: Start hour of the time range for SHIFT time period
+        required: false
+        style: form
+        explode: false
+        schema:
+          maximum: 23
+          minimum: 0
+          type: integer
+        example: 8
+      - name: shiftStartMinute
+        in: query
+        description: Start minute of the time range for SHIFT time period
+        required: false
+        style: form
+        explode: false
+        schema:
+          maximum: 59
+          minimum: 0
+          type: integer
+        example: 0
+      - name: shiftDuration
+        in: query
+        description: Length of the time range in minutes for SHIFT time period
+        required: false
+        style: form
+        explode: false
+        schema:
+          maximum: 1440
+          minimum: 1
+          type: integer
+        example: 480
+      - name: pageLimit
+        in: query
+        description: The page limit. Maximum of 100 and may return less than requested
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+        example: 50
+      - name: pageCursor
+        in: query
+        description: The page cursor to retrieve the particular page of results.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: eyJxdWVyeURpZ2VzdCI6MCwicGFnZU9mZnNldCI6MSwiZGJDdXJzb3IiOiIifQ
+      - name: intervalStartTime
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          format: date-time
+      - name: intervalEndTime
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          format: date-time
+      - name: searchByMetrics
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          format: comma-seperated
+          example: "totalCallsAbandoned,totalCallsHandled"
+      - name: sort
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          description: Field to sort the result order (use '-' to indicate descending
+            order)
+      - name: filter
+        in: query
+        description: |
+          Filter using RSQL syntax.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Retrieve all the ACD statistics.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcdStatisticsResponse'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+      deprecated: false
+      x-five9-release-stage: beta
+components:
+  schemas:
+    SubscriptionMetadata:
+      type: array
+      description: Metadata for each subscription statistics type
+      items:
+        $ref: '#/components/schemas/MetadataSchema'
+    MetadataSchema:
+      type: object
+      properties:
+        statisticsType:
+          type: string
+          description: The name of the statistics type.
+        statisticsClass:
+          type: string
+          description: Defines whether the statistic is 'snapshot' (real-time) or
+            'interval' (historical).
+        fields:
+          type: array
+          description: Supported list of fields.
+          items:
+            $ref: '#/components/schemas/FieldSchema'
+        filters:
+          type: array
+          description: Supported filters
+          items:
+            $ref: '#/components/schemas/FilterSchema'
+        aggregations:
+          type: array
+          description: Supported aggregations
+          items:
+            $ref: '#/components/schemas/AggregationSchema'
+        defaultAggregation:
+          $ref: '#/components/schemas/AggregationSchema'
+    FieldSchema:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Name of the field or metric.
+        title:
+          type: string
+          description: Title of the field/metric name.
+        type:
+          type: string
+          description: Data type of the field/metric.
+        format:
+          type: string
+          description: Format of the field/metric.
+        displayFormat:
+          type: string
+          description: Display format of the field/metric.
+        description:
+          type: string
+          description: The description of the field/metric.
+    FilterSchema:
+      type: object
+      properties:
+        field:
+          type: string
+          description: The field eligible for filtering.
+        description:
+          type: string
+          description: The description of the field on which to filter
+    AggregationSchema:
+      type: object
+      properties:
+        field:
+          type: string
+          description: The field eligible for grouping.
+        description:
+          type: string
+          description: The description of the field on which to group by.
+        extraFields:
+          type: array
+          description: Additional aggregation fields.
+          items:
+            $ref: '#/components/schemas/AggregationExtraFieldSchema'
+      description: Defines the aggregation applied to specified statistic type.
+    AggregationExtraFieldSchema:
+      type: object
+      properties:
+        field:
+          type: string
+          description: The additional aggregation field.
+        description:
+          type: string
+          description: The description of the additional aggregation field.
+      description: Additional aggregation field included in statistic data for the
+        specified statistic type.
+    PageDetails:
+      type: object
+      properties:
+        next:
+          type: string
+          description: The URL of next page
+        limit:
+          minimum: 1
+          type: integer
+          description: The maximum result size.
+      description: The object containing pagination details.
+    AcdStatisticsResponse:
+      type: object
+      properties:
+        domainId:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AcdStatistics'
+        paging:
+          $ref: '#/components/schemas/PageDetails'
+      description: Response containing interval statistics supported under ACD statistics.
+    AgentStatisticsResponse:
+      type: object
+      properties:
+        domainId:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentStatistics'
+        paging:
+          $ref: '#/components/schemas/PageDetails'
+      description: Response containing interval statistics supported under agent statistics.
+    CampaignStatisticsResponse:
+      type: object
+      properties:
+        domainId:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/CampaignStatistics'
+        paging:
+          $ref: '#/components/schemas/PageDetails'
+      description: Response containing interval statistics supported under campaign
+        statistics.
+    AcdStatistics:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Skill Id.
+        abandonChatRate:
+          type: number
+          description: Percentage of chats abandoned in queue over all chats.
+          format: double
+        abandonRate:
+          type: number
+          description: Percentage of calls abandoned in queue over all calls.
+          format: double
+        averageAbandonTime:
+          type: integer
+          description: Avg. time between time call entered queue and the time call
+            was abandoned by customer for inbound calls in queue.
+          format: int64
+        averageActiveTalkTime:
+          type: integer
+          description: "Avg. time the caller spent talking to an agent, not including\
+            \ conference, hold, consult, or park time."
+          format: int64
+        averageAfterChatWorkTime:
+          type: integer
+          description: Avg. duration agent spent performing after chat-tasks.
+          format: int64
+        averageAfterProactiveChatWorkTime:
+          type: integer
+          description: Avg. duration agent spent performing after proactive chat-tasks.
+          format: int64
+        averageAfterPreviewChatWorkTime:
+          type: integer
+          description: Avg. duration agent spent performing after preview chat-tasks.
+          format: int64
+        averageAfterSmsWorkTime:
+          type: integer
+          description: Avg. duration agent spent performing after sms-tasks.
+          format: int64
+        averageAfterSocialWorkTime:
+          type: integer
+          description: Avg. duration agent spent performing after social-tasks.
+          format: int64
+        averageAfterVideoWorkTime:
+          type: integer
+          description: Avg. duration agent spent performing after video-tasks.
+          format: int64
+        averageAfterCallWorkTime:
+          type: integer
+          description: Avg. time spent on after call work for a voice interaction
+            by an agent.
+          format: int64
+        averageCallTime:
+          type: integer
+          description: Avg. duration of active communication for voice interactions
+            with a customer.
+          format: int64
+        averageChatTime:
+          type: integer
+          description: Avg. duration of active communication for chat interactions
+            with a customer.
+          format: int64
+        averageEmailTime:
+          type: integer
+          description: Avg. duration of active communication for email interactions
+            with a customer.
+          format: int64
+        averageFirstResponseTimeForChat:
+          type: integer
+          description: Avg. duration between a chat entering queue until the first
+            agent response.
+          format: int64
+        averageFirstResponseTimeForEmail:
+          type: integer
+          description: Avg. duration between an email entering queue until the first
+            agent response.
+          format: int64
+        averageFirstResponseTimeProactiveChat:
+          type: integer
+          description: Avg. duration between a proactive chat entering queue until
+            the first agent response.
+          format: int64
+        averageFirstResponseTimePreviewChat:
+          type: integer
+          description: Avg. duration between a preview chat entering queue until the
+            first agent response.
+          format: int64
+        averageFirstResponseTimeSmsChat:
+          type: integer
+          description: Avg. duration between a sms chat entering queue until the first
+            agent response.
+          format: int64
+        averageFirstResponseTimeVideoChat:
+          type: integer
+          description: Avg. duration between a video chat entering queue until the
+            first agent response.
+          format: int64
+        averageFirstResponseTimeSocialChat:
+          type: integer
+          description: Avg. duration between a social chat entering queue until the
+            first agent response.
+          format: int64
+        averageHandleTime:
+          type: integer
+          description: Avg. handle time for all the voice interactions handled by
+            agents.
+          format: int64
+        averageHandleTimeForChat:
+          type: integer
+          description: Avg. handle time of all chat interactions handled by agents.
+          format: int64
+        averageHandleTimeForEmail:
+          type: integer
+          description: Avg. handle time of all email interactions handled by agents.
+          format: int64
+        averageQcbWaitTime:
+          type: integer
+          description: Avg. wait time before Queue Callbacks Requested.
+          format: int64
+        averageQueueTimeForChat:
+          type: integer
+          description: Avg. chat queue time for all chats that queued in a skill.
+          format: int64
+        averageQueueTimeForEmail:
+          type: integer
+          description: Avg. queue time for all emails that queued in a skill.
+          format: int64
+        averageQueueTime:
+          type: integer
+          description: Avg. time a voice interaction waited in queue before being
+            answered by an agent or abandoned.
+          format: int64
+        averageSpeedOfAnswer:
+          type: integer
+          description: Avg. time the caller waits in queue before being connected
+            to an agent or abandoned.
+          format: int64
+        averageTalkTime:
+          type: integer
+          description: "Avg. time the caller spent talking to an agent. Includes Hold,\
+            \ Park and Consult time, doesn't include After Call Work time."
+          format: int64
+        callsInServiceLevel:
+          type: integer
+          description: Count of calls connected to an agent that met the Service Level
+            (speed of answer less than or eq to threshold).
+        callsOutOfServiceLevel:
+          type: integer
+          description: Count of calls connected to an agent that did not met the Service
+            Level (speed of answer is greater than threshold).
+        inboundAbandonRate:
+          type: number
+          description: Percentage of inbound calls abandoned in queue over all inbound
+            calls.
+          format: double
+        inboundCallsAbandoned:
+          type: integer
+          description: Count of calls abandoned in IVR or in queue.
+        inboundCallsAnswered:
+          type: integer
+          description: "Count of calls the agent answered by skill. If a call hits\
+            \ the same skill multiple times and is answered by an agent, the counter\
+            \ is incremented."
+        inboundCallsAnsweredPercentage:
+          type: number
+          description: "Percentage of Inbound calls answered. Calculated as follows:\
+            \ Total number of inbound calls answered divided by the inbound calls\
+            \ offered."
+          format: double
+        inboundCallsOffered:
+          type: integer
+          description: "Count of calls offered by skill. If a call hits the same skills\
+            \ multiple times, the counter is incremented."
+        longestQueueTime:
+          type: integer
+          description: "Longest duration a call spent in queue, until the call is\
+            \ accepted by agent."
+          format: int64
+        longestQueueTimeForChat:
+          type: integer
+          description: Longest queue duration of a chat when AID is enabled.
+          format: int64
+        longestQueueTimeForEmail:
+          type: integer
+          description: Longest queue duration of an email when AID is enabled.
+          format: int64
+        longestQueueTimeForPreviewChat:
+          type: integer
+          description: Longest queue duration among all preview chats.
+          format: int64
+        longestQueueTimeForProactiveChat:
+          type: integer
+          description: Longest queue duration among all proactive chats.
+          format: int64
+        outboundCallsAbandoned:
+          type: integer
+          description: Count of outbound calls abandoned in IVR or in queue.
+        outboundAbandonRate:
+          type: number
+          description: Percentage of outbound calls abandoned in queue over all outbound
+            calls.
+          format: double
+        serviceLevelPercentage:
+          type: number
+          description: "Percentage of calls in service Level. Calculated as follows:\
+            \ Total number of Calls in Service Level divided by (Calls Answered inSLA\
+            \ + Calls Answered outSLA + Abandoned Calls)."
+          format: double
+        speedOfAnswerMinTimeSec:
+          type: integer
+          description: The Speed of Answer minimum time in seconds.
+          format: int64
+        speedOfAnswerSec:
+          type: integer
+          description: The Speed of Answer threshold (sec).
+          format: int64
+        totalCallsCount:
+          type: integer
+          description: Count of calls received for skill specified in the id.
+        totalCallsHandled:
+          type: integer
+          description: Count of calls connected to an agent.
+        totalCasesHandled:
+          type: integer
+          description: Count of all case interactions handled.
+        totalChatsAbandoned:
+          type: integer
+          description: Count of abandoned chat interactions.
+        totalChatsClosed:
+          type: integer
+          description: Count of all closed chat interactions.
+        totalChatsHandled:
+          type: integer
+          description: Count of all chat interactions handled.
+        totalEmailsClosed:
+          type: integer
+          description: Count of closed email interactions.
+        totalEmailsHandled:
+          type: integer
+          description: Count of all email interactions handled.
+        totalEmailsParked:
+          type: integer
+          description: Count of email interactions that were parked.
+        totalPreviewChatsClosed:
+          type: integer
+          description: Count of closed preview chat interactions.
+        totalProactiveChatsClosed:
+          type: integer
+          description: Count of closed proactive chat interaction.
+        totalSmsClosed:
+          type: integer
+          description: Count of closed sms chat interactions.
+        totalTextInteractionsClosed:
+          type: integer
+          description: Count of all the closed text interactions.
+      description: Interval metrics aggregated by skill Ids for ACD statistics.
+    CampaignStatistics:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Campaign Id
+        abandonCallRate:
+          type: number
+          description: "Rate of calls abandoned while waiting in queue beyond min\
+            \ threshold time. Calculation as follows: Total Count of calls abandoned\
+            \ divided by total integer of calls"
+          format: double
+        averageAbandonTime:
+          type: integer
+          description: Avg. time between time call entered queue and the time call
+            was abandoned by customer for inbound calls in queue.
+          format: int64
+        averageActiveTalkTime:
+          type: integer
+          description: "Avg. time the caller spent talking to an agent, not including\
+            \ conference, hold, consult, or park time."
+          format: int64
+        averageAfterCallWorkTime:
+          type: integer
+          description: Avg. time spent on After Call Work for a voice interaction
+            by an agent.
+          format: int64
+        averageAfterChatWorkTime:
+          type: integer
+          description: Avg. duration agent spent performing after chat-tasks.
+          format: int64
+        averageAfterProactiveChatWorkTime:
+          type: integer
+          description: Avg. duration agent spent performing after proactive chat-tasks.
+          format: int64
+        averageAfterPreviewChatWorkTime:
+          type: integer
+          description: Avg. duration agent spent performing after preview chat-tasks.
+          format: int64
+        averageAfterSmsWorkTime:
+          type: integer
+          description: Avg. duration agent spent performing after sms-tasks.
+          format: int64
+        averageAfterSocialWorkTime:
+          type: integer
+          description: Avg. duration agent spent performing after social-tasks.
+          format: int64
+        averageAfterVideoWorkTime:
+          type: integer
+          description: Avg. duration agent spent performing after video-tasks.
+          format: int64
+        averageCallTime:
+          type: integer
+          description: "Avg. time for answered calls, duration between call entering\
+            \ IVR and call ended by an agent."
+          format: int64
+        averageFirstResponseTimeForChat:
+          type: integer
+          description: Avg. duration between a chat entering queue until the first
+            agent response.
+          format: int64
+        averageFirstResponseTimeForEmail:
+          type: integer
+          description: Avg. duration between an email entering queue until the first
+            agent response.
+          format: int64
+        averageFirstResponseTimeForSocial:
+          type: integer
+          description: Avg. duration between a social chat entering queue until the
+            first agent response.
+          format: int64
+        averageFirstResponseTimeForPreviewChat:
+          type: integer
+          description: Avg. duration between a preview chat entering queue until the
+            first agent response.
+          format: int64
+        averageFirstResponseTimeForProactiveChat:
+          type: integer
+          description: Avg. duration between a proactive chat entering queue until
+            the first agent response.
+          format: int64
+        averageFirstResponseTimeForSmsChat:
+          type: integer
+          description: Avg. duration between a sms chat entering queue until the first
+            agent response.
+          format: int64
+        averageFirstResponseTimeForVideoChat:
+          type: integer
+          description: Avg. duration between a video chat entering queue until the
+            first agent response.
+          format: int64
+        averageHandleTime:
+          type: integer
+          description: Avg. handle time for all the voice interactions handled by
+            agents.
+          format: int64
+        averageHandleTimeForCase:
+          type: integer
+          description: Avg. handle time for all the case interactions handled by agents.
+          format: int64
+        averageHandleTimeForChat:
+          type: integer
+          description: Avg. handle time for all the chat interactions handled by agents.
+          format: int64
+        averageHandleTimeForEmail:
+          type: integer
+          description: Avg. handle time for all the email interactions handled by
+            agents.
+          format: int64
+        averageHandleTimeForVoicemail:
+          type: integer
+          description: Avg. handle time for all the voicemail interactions handled
+            by agents.
+          format: int64
+        averageHandleTimeForPreviewChat:
+          type: integer
+          description: Avg. handle time for all the preview chat interactions handled
+            by agents.
+          format: int64
+        averageHandleTimeForProactiveChat:
+          type: integer
+          description: Avg. handle time for all the proactive chat interactions handled
+            by agents.
+          format: int64
+        averageHandleTimeForSocial:
+          type: integer
+          description: Avg. handle time for all the social interactions handled by
+            agents.
+          format: int64
+        averageHandleTimeForSmsChat:
+          type: integer
+          description: Avg. handle time for all the sms interactions handled by agents.
+          format: int64
+        averageHandleTimeRPC:
+          type: integer
+          description: Avg. handle time for all the right party connects (RPC) voice
+            interactions handled by agents with final resolution.
+          format: int64
+        averageHoldTime:
+          type: integer
+          description: Avg. time an voice interaction was on hold.
+          format: int64
+        averageQcbWaitTime:
+          type: integer
+          description: Avg. Wait Time before Queue Callback requested.
+          format: int64
+        averageQueueWaitTime:
+          type: integer
+          description: Avg. time a voice interactions waited in queue before being
+            answered by an agent or abandoned.
+          format: int64
+        averageQueueWaitTimeForCase:
+          type: integer
+          description: Avg. duration a case waited in queue before being answered
+            by an agent.
+          format: int64
+        averageQueueWaitTimeForChat:
+          type: integer
+          description: Avg. time a chat interaction waited in queue before being answered
+            by an agent.
+          format: int64
+        averageQueueWaitTimeForEmail:
+          type: integer
+          description: Avg. time an email interaction waited in queue before being
+            answered by an agent.
+          format: int64
+        averageQueueWaitTimeForProactiveChat:
+          type: integer
+          description: Avg. time a proactive chat interaction waited in queue before
+            being answered by an agent.
+          format: int64
+        averageQueueWaitTimeForPreviewChat:
+          type: integer
+          description: Avg. time a preview chat interaction waited in queue before
+            being answered by an agent.
+          format: int64
+        averageQueueWaitTimeForSocialChat:
+          type: integer
+          description: Avg. time a social chat interaction waited in queue before
+            being answered by an agent.
+          format: int64
+        averageQueueWaitTimeForSmsChat:
+          type: integer
+          description: Avg. time a sms chat interaction waited in queue before being
+            answered by an agent.
+          format: int64
+        averageQueueWaitTimeForVideoChat:
+          type: integer
+          description: Avg. time a video chat interaction waited in queue before being
+            answered by an agent.
+          format: int64
+        averageQueueWaitTimeForVoicemail:
+          type: integer
+          description: Avg. time a voicemail interaction waited in queue before being
+            answered by an agent or abandoned.
+          format: int64
+        averageServiceLevel:
+          type: integer
+          description: "Avg. calls in Service Level. Calculation: Service calls in\
+            \ Service Level divided by [(Total Calls Answered + Total Calls Abandoned\
+            \ after in queue > min threshold) - Short Abandons]."
+          format: int64
+        averageSpeedOfAnswer:
+          type: integer
+          description: Avg. time the caller waits in queue before being connected
+            to an agent or abandoned.
+          format: int64
+        averageTalkTime:
+          type: integer
+          description: "Avg. time the caller spent talking to an agent. Includes Hold,\
+            \ Park and Consult time but doesn't include After Call Work time."
+          format: int64
+        averageVideoTimeForChat:
+          type: integer
+          description: Avg. video time when the interaction is started from a chat.
+          format: int64
+        blindTransfer:
+          type: integer
+          description: Count of calls that were blind transferred.
+        callsAbandoned:
+          type: integer
+          description: Count of calls disconnected while waiting in queue beyond min
+            time threshold.
+        callsConnected:
+          type: integer
+          description: Count of calls picked up by IVR or answered by the customer.
+        callsInServiceLevel:
+          type: integer
+          description: Count of calls connected to an agent that met the Service Level
+            (Speed of Answer less than or equal to threshold).
+        callsOutOfServiceLevel:
+          type: integer
+          description: Count of calls connected to an agent that did not meet the
+            Service Level (Speed of Answer greater than threshold).
+        consults:
+          type: integer
+          description: Count of calls where an agent consulted with another agent.
+        firstCallResolution:
+          type: number
+          description: Percentage of calls assigned a disposition with first call
+            resolution flag vs. total calls.
+          format: double
+        totalCallsCompletedInIVR:
+          type: integer
+          description: Count of calls that were completed in IVR.
+        ivrContainmentRate:
+          type: number
+          description: Successful completion in IVR divided by Total Calls.
+          format: double
+        longestAbandonTime:
+          type: integer
+          description: Longest time a caller waited for their call to be answered
+            before disconnecting.
+          format: int64
+        longestHoldTime:
+          type: integer
+          description: Longest Hold time for voice interaction.
+          format: int64
+        longestParkTime:
+          type: integer
+          description: Longest Park time for voice interaction.
+          format: int64
+        longestQueueWaitTime:
+          type: integer
+          description: Longest time a call spent in queue(s) until accepted by agent.
+          format: int64
+        longestTimeInIvr:
+          type: integer
+          description: Longest. time spent in IVR.
+          format: int64
+        qcbProcessed:
+          type: integer
+          description: Count of calls for which QCB was processed.
+        qcbRequested:
+          type: integer
+          description: Count of calls for which QCB was registered.
+        rejectedCallsCount:
+          type: integer
+          description: Count of all the calls that were rejected.
+        serviceLevelQueue:
+          type: number
+          description: Percentage of calls with queue time at or under specified Speed
+            of Answer
+          format: double
+        shortAbandons:
+          type: integer
+          description: Count of calls disconnected while waiting in queue within min.
+            time threshold.
+        totalCallsCount:
+          type: integer
+          description: Count of calls received for campaign specified in the id.
+        totalCallsCountRPC:
+          type: integer
+          description: Count of right party connects (RPC) calls received for the
+            campaign specified in the id.
+        totalCallsHandled:
+          type: integer
+          description: Count of calls connected to an agent.
+        totalCasesHandled:
+          type: integer
+          description: Count of all case interactions handled.
+        totalChatsAbandoned:
+          type: integer
+          description: Count of abandoned chat interactions.
+        totalChatsClosed:
+          type: integer
+          description: Count of all closed chat interactions.
+        totalChatsHandled:
+          type: integer
+          description: Count of all chat interactions handled.
+        totalEmailsClosed:
+          type: integer
+          description: Count of closed email interactions.
+        totalEmailsHandled:
+          type: integer
+          description: Count of all email interactions handled.
+        totalProactiveChatsAbandoned:
+          type: integer
+          description: Count of abandoned proactive chat interactions.
+        totalEmailsParked:
+          type: integer
+          description: Count of email interactions that were parked.
+        totalProactiveChatsClosed:
+          type: integer
+          description: Count of closed proactive chat interactions.
+        totalPreviewChatsClosed:
+          type: integer
+          description: Count of closed preview chat interactions.
+        totalSmsClosed:
+          type: integer
+          description: Count of closed sms chat interactions.
+        totalSocialsClosed:
+          type: integer
+          description: Count of closed social chat interactions.
+        totalSocialsHandled:
+          type: integer
+          description: Count of social chat interactions handled.
+        totalTransfers:
+          type: integer
+          description: Count of calls that were transferred.
+        totalVideosClosed:
+          type: integer
+          description: Count of closed video chat interactions.
+        totalVideosHandled:
+          type: integer
+          description: Count of video chat interactions handled.
+        totalVivrSessionsCount:
+          type: integer
+          description: Count of total calls that contain phone and Web-initiated Visual
+            IVR sessions.
+        warmTransfers:
+          type: integer
+          description: Count of calls that were warm transferred.
+      description: Interval metrics aggregated by campaign Ids for campaign statistics.
+    AgentStatistics:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier for the agent (UID).
+        averageActiveTalkTime:
+          type: integer
+          description: "Avg. time the caller spent talking to an agent, not including\
+            \ conference, hold, consult, or park time."
+          format: int64
+        averageAfterCallWorkTime:
+          type: integer
+          description: Avg. time spent on after call work for a voice interaction
+            by an agent.
+          format: int64
+        averageAfterChatWorkTime:
+          type: integer
+          description: Avg. duration agent spent performing after chat-tasks.
+          format: int64
+        averageAfterProactiveChatWorkTime:
+          type: integer
+          description: Avg. duration agent spent performing after proactive chat tasks.
+          format: int64
+        averageAfterPreviewChatWorkTime:
+          type: integer
+          description: Avg. duration agent spent performing after preview chat tasks.
+          format: int64
+        averageAfterSmsWorkTime:
+          type: integer
+          description: Avg. duration agent spent performing after SMS tasks.
+          format: int64
+        averageAfterSocialWorkTime:
+          type: integer
+          description: Avg. duration agent spent performing after social tasks.
+          format: int64
+        averageAfterVideoWorkTime:
+          type: integer
+          description: Avg. duration agent spent performing after video tasks.
+          format: int64
+        averageChatInteractionTime:
+          type: integer
+          description: Avg. duration of active communication for chat interactions
+            with a customer.
+          format: int64
+        averageChatTime:
+          type: integer
+          description: "Avg. time spent by the agent on chat. Does not include Hold\
+            \ Time, After Work Time or Available Time."
+          format: int64
+        averageEmailTime:
+          type: integer
+          description: Avg. duration of active communication for email interactions
+            with a customer.
+          format: int64
+        averageCallTime:
+          type: integer
+          description: "Avg. time for answered calls, duration between call entering\
+            \ IVR and call ended by an agent."
+          format: int64
+        averageHandleTime:
+          type: integer
+          description: Avg. handle time for all the voice interactions handled by
+            agents.
+          format: int64
+        averageHandleTimeForCase:
+          type: integer
+          description: Avg. handle time for all the case interactions handled by agents.
+          format: int64
+        averageHandleTimeForChat:
+          type: integer
+          description: Avg. handle time for all the chat interactions handled by agents.
+          format: int64
+        averageHandleTimeForSmsChat:
+          type: integer
+          description: Avg. Handle Time for all the sms chat interactions handled
+            by agents.
+          format: int64
+        averageHandleTimeForSocial:
+          type: integer
+          description: Avg. Handle Time for all the social interactions handled by
+            agents.
+          format: int64
+        averageHandleTimeForEmail:
+          type: integer
+          description: Avg. Handle Time for all the email interactions handled by
+            agents.
+          format: int64
+        averageHandleTimeForPreviewChat:
+          type: integer
+          description: Avg. Handle Time for all the preview chat interactions handled
+            by agents.
+          format: int64
+        averageHandleTimeForProactiveChat:
+          type: integer
+          description: Avg. Handle Time for all the proactive interactions handled
+            by agents.
+          format: int64
+        averageHandleTimeForVideo:
+          type: integer
+          description: Avg. Handle Time for all the video interactions handled by
+            agents.
+          format: int64
+        averageHoldTime:
+          type: integer
+          description: Avg. time an voice interaction was on hold.
+          format: int64
+        averageInternalCallTime:
+          type: integer
+          description: Avg. call time from the time internal call gets connected till
+            ended.
+          format: int64
+        averageNotReadyTime:
+          type: integer
+          description: Avg. time the agent was on NotReady state during the interval.
+          format: int64
+        averagePreviewTime:
+          type: integer
+          description: Avg. time preview time for the agent.
+          format: int64
+        averageReadyTime:
+          type: integer
+          description: Avg. time the agent was on Ready state during the interval.
+          format: int64
+        averageReadyTimeForVoicemail:
+          type: integer
+          description: Avg. time the agent was on Ready state for voicemail during
+            the interval.
+          format: int64
+        averageResponseTimeForChat:
+          type: integer
+          description: "Avg. response time for chat interactions by agent, measured\
+            \ from when the agent accepts the response until they respond."
+          format: int64
+        averageResponseTimeForEmail:
+          type: integer
+          description: "Avg. response time for email interactions by agent, measured\
+            \ from when the agent accepts the response until they respond."
+          format: int64
+        averageResponseTimeForProactiveChat:
+          type: integer
+          description: "Avg. response time for proactive chat interactions by agent,\
+            \ measured from when the agent accepts the response until they respond."
+          format: int64
+        averageResponseTimeForPreviewChat:
+          type: integer
+          description: "Avg. response time for preview chat interactions by agent,\
+            \ measured from when the agent accepts until they respond."
+          format: int64
+        averageResponseTimeForSmsChat:
+          type: integer
+          description: "Avg. response time for SMS interactions by agent, measured\
+            \ from when the agent accepts until they respond."
+          format: int64
+        averageResponseTimeForSocialChat:
+          type: integer
+          description: "Avg. response time for social chat interactions by agent,\
+            \ measured from when the agent accepts the response until they respond."
+          format: int64
+        averageResponseTimeForVideoChat:
+          type: integer
+          description: "Avg. response time for video chat interactions by agent, measured\
+            \ from when the agent accepts the response until they respond."
+          format: int64
+        averageTalkTime:
+          type: integer
+          description: "Avg. time the caller spent talking to an agent. Includes hold,\
+            \ park and consult time but doesn't include after call work time."
+          format: int64
+        averageVoicemailProcessingTime:
+          type: integer
+          description: Avg. time spend by an agent to process voicemail.
+          format: int64
+        firstCallResolution:
+          type: number
+          description: Percentage of calls assigned a disposition with first call
+            resolution flag vs. total calls.
+          format: double
+        inboundCallsCount:
+          type: integer
+          description: Count of inbound calls processed by agent.
+        internalCallsCount:
+          type: integer
+          description: Count of all Internal calls processed by agent.
+        longestAssignedTimeForCase:
+          type: integer
+          description: Longest interaction time (case time) for closed email interaction.
+          format: int64
+        longestAssignedTimeForChat:
+          type: integer
+          description: Longest interaction time (chat time) for closed chats.
+          format: int64
+        longestAssignedTimeForEmail:
+          type: integer
+          description: Longest interaction time (email time) for closed email interaction.
+          format: int64
+        longestAssignedTimeForSocial:
+          type: integer
+          description: Longest interaction time (social time) for closed email interaction.
+          format: int64
+        longestAssignedTimeForPreviewChat:
+          type: integer
+          description: Longest interaction time (preview chat time) for closed email
+            interaction.
+          format: int64
+        longestAssignedTimeForProactiveChat:
+          type: integer
+          description: Longest interaction time (proactive chat time) for closed email
+            interaction.
+          format: int64
+        longestAssignedTimeForSms:
+          type: integer
+          description: Longest interaction time (sms time) for closed email interaction.
+          format: int64
+        longestAssignedTimeForVideo:
+          type: integer
+          description: Longest interaction time (video time) for closed chats.
+          format: int64
+        longestAssignedTimeForParkedEmail:
+          type: integer
+          description: Longest interaction time (parked email time) for closed parked
+            email interaction.
+          format: int64
+        occupancyRate:
+          type: number
+          description: Percentage of time the agent was engaged in productive call
+            related activities over total time they are logged into the system.
+          format: double
+        previewCallsCount:
+          type: integer
+          description: Count of preview calls processed by agent.
+        processedVoicemailCount:
+          type: integer
+          description: Count of voicemails processed by agent.
+        totalActiveTalkTime:
+          type: integer
+          description: "Total time spent by the agent (on the phone) for all calls.\
+            \ Does not include Hold Time, After Call Work Time, Aux Time (Not Ready\
+            \ Time), or Available Time."
+          format: int64
+        totalAfterCallWorkTime:
+          type: integer
+          description: Total time spent on After Call Work for voice interactions
+            by an agent.
+          format: int64
+        totalAfterChatWorkTime:
+          type: integer
+          description: Total time spent on After Chat Work by an agent.
+          format: int64
+        totalCallsAbandoned:
+          type: integer
+          description: Count of calls abandoned after being queued or directed to
+            the agent.
+        totalCallsCount:
+          type: integer
+          description: Count of calls received for agent specified in the id.
+        totalCallsHandled:
+          type: integer
+          description: Count of calls connected to an agent.
+        totalCallsWithoutInternalCount:
+          type: integer
+          description: Count of all calls without Internal calls processed by an agent.
+        totalCaseAssigned:
+          type: integer
+          description: Count of case interactions that were assigned to an agent.
+        totalCasesHandled:
+          type: integer
+          description: Count of all case interactions handled.
+        totalChatsAbandoned:
+          type: integer
+          description: Count of abandoned chat interactions.
+        totalChatsAssigned:
+          type: integer
+          description: "Count of chats that were assigned to an agent by AID, in cherry\
+            \ pick mode, via transfer, consult, or conference."
+        totalChatsAssignedInAIDMode:
+          type: integer
+          description: Count of chats that were assigned to an agent by the AID mode.
+        totalChatsAssignedInCherryPickMode:
+          type: integer
+          description: Count of chats that were assigned to an agent by the cherry
+            pick mode.
+        totalChatsClosed:
+          type: integer
+          description: Count of all closed chat interactions.
+        totalChatsHandled:
+          type: integer
+          description: Count of all chat interactions handled by an agent.
+        totalChatsHandleTime:
+          type: integer
+          description: Total time spent for all chat interactions handled by an agent.
+          format: int64
+        totalChatInteractionTime:
+          type: integer
+          description: Total duration of active communication for chat interactions
+            by an agent.
+          format: int64
+        totalChatsRejected:
+          type: integer
+          description: Count of chats rejected after being queued or directed to the
+            agent.
+        totalChatTime:
+          type: integer
+          description: "Total time spent by the agent on chat. Does not include Hold\
+            \ Time, After Work Time or Available Time."
+          format: int64
+        totalChatsTransferredByAgent:
+          type: integer
+          description: Count of chats transferred by an agent to another agent or
+            queue.
+        totalChatsTransferredToOtherAgents:
+          type: integer
+          description: Count of chat interactions transferred by an agent to another
+            agent.
+        totalChatsTransferredToQueue:
+          type: integer
+          description: Count of chat interactions transferred by an agent to a queue.
+        totalConsultTime:
+          type: integer
+          description: Total time spent for consultation by an agent
+          format: int64
+        totalEmailInteractionTime:
+          type: integer
+          description: Total duration of active communication for email interactions
+            by an agent.
+          format: int64
+        totalEmailsAssigned:
+          type: integer
+          description: "Count of emails that were assigned to an agent by AID, in\
+            \ cherry pick mode, or via a transfer."
+        totalEmailsAssignedInAIDMode:
+          type: integer
+          description: Count of emails that were assigned by AID.
+        totalEmailsAssignedInCherryPickMode:
+          type: integer
+          description: Count of emails that got assigned to an agent in cherry pick
+            mode.
+        totalEmailsClosed:
+          type: integer
+          description: Count of closed email interactions
+        totalEmailsHandled:
+          type: integer
+          description: Total number of emails handled by the agent.
+        totalEmailsParked:
+          type: integer
+          description: Count of email interactions that were parked.
+        totalEmailsTransferredByAgent:
+          type: integer
+          description: Count of emails transferred by an agent to another agent or
+            queue.
+        totalEmailsTransferredToOtherAgents:
+          type: integer
+          description: Count of email interactions transferred by an agent to another
+            agent.
+        totalEmailsTransferredToQueue:
+          type: integer
+          description: Count of emails interactions transferred by an agent to a queue.
+        totalHandleTimeForEmail:
+          type: integer
+          description: Total duration of active communication for email  by an agent.
+        totalHoldCalls:
+          type: integer
+          description: Count of calls placed on hold by an agent.
+          format: int64
+        totalHoldTime:
+          type: integer
+          description: Total time spent on hold for voice interactions by an agent.
+          format: int64
+        totalInboundActiveTalkTime:
+          type: integer
+          description: "Total time spent by the agent (on the phone) for inbound calls.\
+            \ Does not include Hold Time, After Call Work Time, Aux Time, or Available\
+            \ Time."
+          format: int64
+        totalInboundAfterCallWorkTime:
+          type: integer
+          description: Total time spent on after call work for inbound voice interactions
+            by an agent.
+          format: int64
+        totalInboundCallsHandled:
+          type: integer
+          description: Count of inbound calls handled by agent.
+        totalInboundConsultTime:
+          type: integer
+          description: Total time spent for consultation provided by an agent
+          format: int64
+        totalInboundHoldTime:
+          type: integer
+          description: Total time spent on hold for inbound voice interactions by
+            an agent.
+          format: int64
+        totalInboundParkTimeForCalls:
+          type: integer
+          description: Total parked time spent by the agent (on the phone) for all
+            inbound calls.
+          format: int64
+        totalInternalCalls:
+          type: integer
+          description: Count of internal calls an agent placed or received.
+        totalLoginTime:
+          type: integer
+          description: Total agent login time during interval.
+          format: int64
+        totalManualCalls:
+          type: integer
+          description: Count of calls manually dialed by the agent from the list of
+            contacts.
+        totalNotReadyTime:
+          type: integer
+          description: Total time the agent was on NotReady state during the interval.
+          format: int64
+        totalNotReadyTimeForChat:
+          type: integer
+          description: Total time the agent was on NotReady state for the chat during
+            the interval.
+          format: int64
+        totalNumberOfNotReady:
+          type: integer
+          description: Number of switches to 'NotReady' state taken during selected
+            time period.
+        totalOccupancyTime:
+          type: integer
+          description: The total duration the agent spent engaged in activities related
+            to productive calls.
+          format: int64
+        totalOutboundActiveTalkTime:
+          type: integer
+          description: "Total time spent by the agent (on the phone) for outbound\
+            \ calls. Does not include Hold Time, After Call Work Time, Aux Time, or\
+            \ Available Time."
+          format: int64
+        totalOutboundAfterCallWorkTime:
+          type: integer
+          description: Total time spent on After Call Work for outbound voice interactions
+            by an agent.
+          format: int64
+        totalOutboundCalls:
+          type: integer
+          description: Count of outbound calls that we connected and where the agent
+            spoke with a live person.
+        totalOutboundCallsHandled:
+          type: integer
+          description: Count of outbound calls handled by agent.
+        totalOutboundConsultTime:
+          type: integer
+          description: Total time spent for consultation initiated by an agent
+          format: int64
+        totalOutboundHoldTime:
+          type: integer
+          description: Total time spent on hold for inbound voice interactions by
+            an agent.
+          format: int64
+        totalOutboundParkTimeForCalls:
+          type: integer
+          description: Total parked time spent by the agent (on the phone) for all
+            outbound calls.
+          format: int64
+        totalParkTimeForCalls:
+          type: integer
+          description: Total parked time spent by the agent (on the phone) for all
+            calls.
+          format: int64
+        totalPreviewCallsClosed:
+          type: integer
+          description: Count of closed preview call interactions
+        totalPreviewChatsAssigned:
+          type: integer
+          description: Count of preview chats that were assigned to an agent.
+        totalProactiveChatsAssigned:
+          type: integer
+          description: Count of proactive chats that were assigned to an agent.
+        totalReadyTime:
+          type: integer
+          description: Total time the agent was on Ready state during the interval.
+          format: int64
+        totalReadyTimeForChat:
+          type: integer
+          description: Total time the agent was in the Ready state for the chat during
+            the interval.
+          format: int64
+        totalSocialChatsAssigned:
+          type: integer
+          description: Count of social interactions that were assigned to an agent.
+        totalSmsChatsAssigned:
+          type: integer
+          description: Count of SMS interactions that were assigned to an agent.
+        totalSmsClosed:
+          type: integer
+          description: Count of closed SMS interactions.
+        totalPreviewChatsClosed:
+          type: integer
+          description: Count of closed preview chat interactions.
+        totalProactiveChatsClosed:
+          type: integer
+          description: Count of closed proactive chat interaction.
+        totalPreviewTime:
+          type: integer
+          description: Total time spent previewing records for the time range selected.
+          format: int64
+        totalTextInteractionsAssigned:
+          type: integer
+          description: "Count of all the closed text interactions (case, chat, preview\
+            \ chat, proactive chat, email, social, and video) that were assigned to\
+            \ an agent by AID or cherry pick modes."
+        totalTextInteractionsAssignedInAIDMode:
+          type: integer
+          description: "Count of all the closed text interactions (case, chat, preview\
+            \ chat, proactive chat, email, social, and video) that were assigned to\
+            \ an agent by AID mode."
+        totalTextInteractionsAssignedInCherryPickMode:
+          type: integer
+          description: "Count of all the closed text interactions (case, chat, preview\
+            \ chat, proactive chat, email, social, and video) that were assigned to\
+            \ an agent by cherry pick mode."
+        totalTextInteractionsClosed:
+          type: integer
+          description: Count of all the closed text interactions
+        totalTextInteractionsTransferredByAgent:
+          type: integer
+          description: Count of all the text interactions transferred by an agent
+            to another agent or queue.
+        totalTextInteractionsTransferredToOtherAgents:
+          type: integer
+          description: Count of all the text interactions transferred by an agent
+            to another agent.
+        totalTextInteractionsTransferredToQueue:
+          type: integer
+          description: Count of all the text interactions transferred by an agent
+            to a queue.
+        totalVideoChatsAssigned:
+          type: integer
+          description: "Count of video chats that were assigned to an agent by AID,\
+            \ in cherry pick mode, via transfer, consult, or conference."
+        totalVoicemailProcessingTime:
+          type: integer
+          description: Total time spent processing voicemails by the agent.
+          format: int64
+        totalVideosAssigned:
+          type: integer
+          description: Count of videos that were assigned to an agent.
+      description: Interval metrics aggregated by agent Ids for agent statistics.
+    TraceableHttpError:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+        details:
+          type: array
+          items:
+            $ref: '#/components/schemas/HttpErrorDetail'
+        message:
+          type: string
+        traceId:
+          type: string
+    HttpErrorDetail:
+      type: object
+      properties:
+        code:
+          type: string
+        localizedMessage:
+          type: string
+        message:
+          type: string
+  responses:
+    BadRequest:
+      description: Indicates error in the request caused by client.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TraceableHttpError'
+    Forbidden:
+      description: Access is denied.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TraceableHttpError'
+    InternalServerError:
+      description: Indicates error on server side.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TraceableHttpError'
+    NotFound:
+      description: The specified resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TraceableHttpError'
+    Unauthorized:
+      description: Authentication error.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TraceableHttpError'
+    TooManyRequests:
+      description: "Too many requests, retry the request only after `RetryAfter` if\
+        \ present"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TraceableHttpError'
+    ServiceUnavailable:
+      description: "Service unavailable, retry the request only after `RetryAfter`\
+        \ if present"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TraceableHttpError'
+  parameters:
+    domainId:
+      name: domainId
+      in: path
+      description: Unique ID of the domain.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        minLength: 1
+        type: string
+        example: "123456"
+    filters:
+      name: filters
+      in: query
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        description: Comma separated agent/campaign/skill Ids supported by the statistic
+          type
+    timeZone:
+      name: timeZone
+      in: query
+      description: Time zone
+      required: false
+      style: form
+      explode: false
+      schema:
+        type: string
+        default: UTC
+    timePeriod:
+      name: timePeriod
+      in: query
+      description: |-
+        Supported intervals are LAST_15_MINUTES,
+        LAST_30_MINUTES,
+        LAST_60_MINUTES,
+        LAST_24_HOURS,
+        DAY,
+        WEEK, MONTH,
+        SHIFT
+      required: false
+      style: form
+      explode: false
+      schema:
+        type: string
+      examples:
+        last_15_minutes:
+          summary: Last 15 minutes
+          value: LAST_15_MINUTES
+        last_30_minutes:
+          summary: Last 30 minutes
+          value: LAST_30_MINUTES
+        last_60_minutes:
+          summary: Last 60 minutes
+          value: LAST_60_MINUTES
+        last_24_hours:
+          summary: Last 24 hours
+          value: LAST_24_HOURS
+        day:
+          summary: Current Day (from Midnight)
+          value: DAY
+        week:
+          summary: Current week (from Sunday at midnight)
+          value: WEEK
+        month:
+          summary: Current Month (from 1st at 12 am)
+          value: MONTH
+        shift:
+          summary: Current Shift (working hours within current day)
+          value: SHIFT
+    shiftStartHour:
+      name: shiftStartHour
+      in: query
+      description: Start hour of the time range for SHIFT time period
+      required: false
+      style: form
+      explode: false
+      schema:
+        maximum: 23
+        minimum: 0
+        type: integer
+      example: 8
+    shiftStartMinutes:
+      name: shiftStartMinute
+      in: query
+      description: Start minute of the time range for SHIFT time period
+      required: false
+      style: form
+      explode: false
+      schema:
+        maximum: 59
+        minimum: 0
+        type: integer
+      example: 0
+    shiftDuration:
+      name: shiftDuration
+      in: query
+      description: Length of the time range in minutes for SHIFT time period
+      required: false
+      style: form
+      explode: false
+      schema:
+        maximum: 1440
+        minimum: 1
+        type: integer
+      example: 480
+    pageLimit:
+      name: pageLimit
+      in: query
+      description: The page limit. Maximum of 100 and may return less than requested
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: integer
+        format: int32
+      example: 50
+    pageCursor:
+      name: pageCursor
+      in: query
+      description: The page cursor to retrieve the particular page of results.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        example: eyJxdWVyeURpZ2VzdCI6MCwicGFnZU9mZnNldCI6MSwiZGJDdXJzb3IiOiIifQ
+    mediaTypes:
+      name: mediaTypes
+      in: query
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        description: Comma separated media types for media type specific metrics
+        example: "VOICE,CHAT,EMAIL"
+    campaignType:
+      name: campaignType
+      in: query
+      required: true
+      style: form
+      explode: true
+      schema:
+        type: string
+        description: "Campaign Type, can be INBOUND/OUTBOUND/AUTODIAL."
+        example: INBOUND
+    dispositionIds:
+      name: dispositionIds
+      in: query
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        description: Comma separated disposition ids.
+        format: comma-seperated
+        example: "0,-27,3"
+    intervalStartTime:
+      name: intervalStartTime
+      in: query
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        format: date-time
+    intervalEndTime:
+      name: intervalEndTime
+      in: query
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        format: date-time
+    searchByMetrics:
+      name: searchByMetrics
+      in: query
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        format: comma-seperated
+        example: "totalCallsAbandoned,totalCallsHandled"
+    agentGroups:
+      name: agentGroups
+      in: query
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        description: Comma separated agent group ids.
+        format: comma-seperated
+        example: "600000000004111,600000000004852,81"
+    sort:
+      name: sort
+      in: query
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        description: Field to sort the result order (use '-' to indicate descending
+          order)
+    filter:
+      name: filter
+      in: query
+      description: |
+        Filter using RSQL syntax.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+  headers: {}

@@ -1,0 +1,2675 @@
+openapi: 3.0.3
+info:
+  title: Open Messaging API
+  description: "**Note: Use of this API requires a license, and incurs consumption-based\
+    \ charges. For pricing and purchasing information, contact your Five9 representative.**\n\
+    \n## Overview\nFive9 Open Messaging API provides a flexible and consistent framework\
+    \ for integrating custom messaging channels into the Five9 Intelligent CX Platform.\
+    \ Many organizations have already invested in homegrown or third-party digital\
+    \ engagement applications that Five9 does not natively support. As a result, agents\
+    \ are forced to work across multiple systems, creating fragmented customer journeys,\
+    \ siloed reporting, and inefficient administration.\nWith Open Messaging API,\
+    \ organizations can preserve their existing investments while unifying customer\
+    \ engagement workflows within Five9. All messaging interactions plug into the\
+    \ same intelligent orchestration layer, including routing, AI-powered capabilities,\
+    \ reporting, business hours, skills, chat profiles, and redaction rules.\nWhen\
+    \ a customer sends a message, the API processes and routes it to your system based\
+    \ on your delivery profile. The API supports text, images, documents, and other\
+    \ rich media, allowing you to deliver engaging conversations. You can also subscribe\
+    \ to event notifications such as message delivery, read receipts, and conversation\
+    \ termination events.\n\n## Prerequisites for Using Open Messaging\nTo use Open\
+    \ Messaging, you must: <br/>\n1 Use API Access Control to securely access the\
+    \ Open Messaging API. See [Configuring API Access Control](https://documentation.five9.com/bundle/admin-console/page/admin-console/api-access-control/api-access-control.htm).\
+    \ <br/>\n2 Create a delivery profile in Admin Console (to define where and how\
+    \ messages are sent and received). See [Open Messaging](https://documentation.five9.com/bundle/admin-console/page/admin-console/open-messaging/open-messaging-intro.htm)\
+    \  \n"
+  contact:
+    email: cases@five9.com
+  version: 1.10.1
+servers:
+- url: https://api.prod.us.five9.net
+  description: API endpoint for US production domains
+- url: https://api.alpha.us.five9.net
+  description: API base endpoint for US alpha domains
+- url: https://api.prod.ca.five9.net
+  description: API base endpoint for CA production domains
+- url: https://api.prod.eu.five9.net
+  description: API base endpoint for EU production domains
+- url: https://api.prod.in.five9.net
+  description: API base endpoint for India production domains
+- url: https://api.prod.uk.five9.net
+  description: API base endpoint for UK production domains
+security:
+- bearerAuth: []
+tags:
+- name: chats
+  description: "Use these endpoints to create and manage chats, including retrieving\
+    \ details, listing sessions, sending typing indicators, and terminating chats."
+- name: messages
+  description: "Use these endpoints to send, list, retrieve, update, delete, and acknowledge\
+    \ messages in a chat."
+- name: attachments
+  description: "Use these endpoints to create attachments, list and inspect attachments,\
+    \ and obtain short-lived download links."
+paths:
+  /messaging-service/v1/domains/{domainId}/delivery-profiles/{deliveryProfileId}/chats:
+    post:
+      tags:
+      - chats
+      summary: Create a new chat
+      description: "Creates a chat using the specified delivery profile. Obtain delivery\
+        \ profile IDs from the delivery messaging service endpoint. (/messaging-delivery/v1/domains/{domainId}/delivery-profiles)"
+      operationId: createChat
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: deliveryProfileId
+        in: path
+        description: Id of the delivery profile
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      requestBody:
+        description: The details of the chat to be created
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatDetailsRequest'
+        required: true
+      responses:
+        "201":
+          description: The details of the newly created chat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatDetailsResponse'
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    x-five9-release-stage: ca
+  /messaging-service/v1/domains/{domainId}/chats/{chatId}:
+    get:
+      tags:
+      - chats
+      summary: Retrieve chat details
+      description: "Returns the chat’s current state, participants, and related links\
+        \ for the given chatId."
+      operationId: retrieveChatDetails
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: chatId
+        in: path
+        description: Id of the chat
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      responses:
+        "200":
+          description: The details of the retrieved chat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatDetailsResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    x-five9-release-stage: ca
+  /messaging-service/v1/domains/{domainId}/chats/{chatId}/sessions:
+    get:
+      tags:
+      - chats
+      summary: Retrieve chat interaction history
+      description: "Returns the chat’s interaction history, including session metadata\
+        \ and timestamps."
+      operationId: getChatSessions
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: chatId
+        in: path
+        description: Id of the chat
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: pageLimit
+        in: query
+        description: The number of items to return as requested by the service consumer
+          for each page.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+      - name: pageCursor
+        in: query
+        description: "This is an arbitrary string that allows the server to continue\
+          \ processing of the query for the next page. If absent, the first page will\
+          \ be returned"
+        required: false
+        style: form
+        explode: true
+        schema:
+          minLength: 1
+          type: string
+      responses:
+        "200":
+          description: Retrieved chat(s) for the id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSessionResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+  /messaging-service/v1/domains/{domainId}/chats/{chatId}:typing:
+    post:
+      tags:
+      - chats
+      summary: Show typing indicator
+      description: Shows a typing indicator in the chat on behalf of a participant.
+        Returns 204 No Content on success.
+      operationId: showTyping
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: chatId
+        in: path
+        description: Id of the chat
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      requestBody:
+        description: The request details of chat typing
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatTypingRequest'
+        required: true
+      responses:
+        "204":
+          description: Successfully showing type indicator for the chat
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    x-five9-release-stage: ca
+  /messaging-service/v1/domains/{domainId}/chats/{chatId}:terminate:
+    post:
+      tags:
+      - chats
+      summary: Terminate chat
+      description: Closes the chat and prevents new messages. Returns 204 No Content
+        on success.
+      operationId: terminateChat
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: chatId
+        in: path
+        description: Id of the chat
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      requestBody:
+        description: The request details of chat terminate
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatTerminateRequest'
+        required: true
+      responses:
+        "204":
+          description: Successfully terminated the chat
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    x-five9-release-stage: ca
+  /messaging-service/v1/domains/{domainId}/chats/{chatId}/messages:
+    get:
+      tags:
+      - messages
+      summary: List all messages in a chat
+      description: Returns all the messages for the chat with cursor based paging.
+        The pageLimit is 100 elements.
+      operationId: listChatMessages
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: chatId
+        in: path
+        description: Id of the chat
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: pageLimit
+        in: query
+        description: The number of items to return as requested by the service consumer
+          for each page.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+      - name: pageCursor
+        in: query
+        description: "This is an arbitrary string that allows the server to continue\
+          \ processing of the query for the next page. If absent, the first page will\
+          \ be returned"
+        required: false
+        style: form
+        explode: true
+        schema:
+          minLength: 1
+          type: string
+      responses:
+        "200":
+          description: The list of the chat messages
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListChatMessagesResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    post:
+      tags:
+      - messages
+      summary: Add a message to a chat
+      description: "Adds a message to an open chat. Includes text, optional attachments,\
+        \ and an optional rich payload. If the chat is closed, the API returns an\
+        \ error."
+      operationId: addChatMessage
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: chatId
+        in: path
+        description: Id of the chat
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      requestBody:
+        description: The message to be added
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatMessageRequest'
+        required: true
+      responses:
+        "201":
+          description: Successfully added the message to the open chat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessageResponse'
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    x-five9-release-stage: ca
+  /messaging-service/v1/domains/{domainId}/chats/{chatId}/messages/{messageId}:
+    get:
+      tags:
+      - messages
+      summary: Retrieve a chat message
+      description: "Returns details for the specified message, including delivery\
+        \ status, payload metadata, and attachments."
+      operationId: retrieveChatMessage
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: chatId
+        in: path
+        description: Id of the chat
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: messageId
+        in: path
+        description: Id of the message
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      responses:
+        "200":
+          description: The retrieved chat message
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessageResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    put:
+      tags:
+      - messages
+      summary: Update message in an open chat
+      description: "Updates a message in an open chat. Provides the full, updated\
+        \ message body. If the chat is terminated, the API returns an error."
+      operationId: updateChatMessage
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: chatId
+        in: path
+        description: Id of the chat
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: messageId
+        in: path
+        description: Id of the message
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      requestBody:
+        description: The updated chat message
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatMessageRequest'
+        required: true
+      responses:
+        "200":
+          description: The message was updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessageResponse'
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    delete:
+      tags:
+      - messages
+      summary: Delete message from an open chat
+      description: Deletes the specified message from an open chat. Returns 204 No
+        Content on success; deleting in a closed chat fails.
+      operationId: deleteChatMessage
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: chatId
+        in: path
+        description: Id of the chat
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: messageId
+        in: path
+        description: Id of the message
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      responses:
+        "204":
+          description: Successfully deleted the chat
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    x-five9-release-stage: ca
+  /messaging-service/v1/domains/{domainId}/chats/{chatId}/messages/{messageId}:acknowledge-sent:
+    post:
+      tags:
+      - messages
+      summary: Acknowledge message sent
+      description: Marks the agent’s message as sent on the client side. Returns no
+        content. Indicates that the message was acknowledged as sent.
+      operationId: acknowledgeSentChatMessage
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: chatId
+        in: path
+        description: Id of the chat
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: messageId
+        in: path
+        description: Id of the message
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      requestBody:
+        description: The request details of acknowledge sent
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcknowledgeSentRequest'
+        required: true
+      responses:
+        "204":
+          description: Successfully acknowledge the chat message has been sent
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    x-five9-release-stage: ca
+  /messaging-service/v1/domains/{domainId}/chats/{chatId}/messages/{messageId}:acknowledge-delivered:
+    post:
+      tags:
+      - messages
+      summary: Acknowledge message delivered
+      description: Marks the agent’s message as delivered on the client side. Returns
+        204 No Content on success.
+      operationId: acknowledgeDeliveredChatMessage
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: chatId
+        in: path
+        description: Id of the chat
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: messageId
+        in: path
+        description: Id of the message
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      requestBody:
+        description: The request details of acknowledge delivered
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcknowledgeDeliverRequest'
+        required: true
+      responses:
+        "204":
+          description: Successfully acknowledge the chat has been delivered
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    x-five9-release-stage: ca
+  /messaging-service/v1/domains/{domainId}/chats/{chatId}/messages/{messageId}:acknowledge-read:
+    post:
+      tags:
+      - messages
+      summary: Acknowledge message read
+      description: Marks the agent’s message as read on the client side. Returns 204
+        No Content on success.
+      operationId: acknowledgeReadChatMessage
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: chatId
+        in: path
+        description: Id of the chat
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: messageId
+        in: path
+        description: Id of the message
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      requestBody:
+        description: The request details of acknowledge read
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcknowledgeReadRequest'
+        required: true
+      responses:
+        "204":
+          description: Successfully acknowledge the chat message has been read
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    x-five9-release-stage: ca
+  /messaging-service/v1/domains/{domainId}/chats/{chatId}/messages/{messageId}:acknowledge-failed:
+    post:
+      tags:
+      - messages
+      summary: Acknowledge message failed
+      description: Marks the agent’s message as failed on the client side. Returns
+        204 No Content on success.
+      operationId: acknowledgeFailedChatMessage
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: chatId
+        in: path
+        description: Id of the chat
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: messageId
+        in: path
+        description: Id of the message
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      requestBody:
+        description: The request details of acknowledge failure
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcknowledgeFailureRequest'
+        required: true
+      responses:
+        "204":
+          description: Successfully acknowledge the chat message has encounter a failure
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    x-five9-release-stage: ca
+  /messaging-service/v1/domains/{domainId}/chats/{chatId}/attachments:
+    get:
+      tags:
+      - attachments
+      summary: List attachments
+      description: List attachments for a chat. Use filter (RSQL) to search by externalId.
+        Results include paging metadata via pageLimit and pageCursor.
+      operationId: getAttachments
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: chatId
+        in: path
+        description: Id of the chat
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: pageLimit
+        in: query
+        description: The number of items to return as requested by the service consumer
+          for each page.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+      - name: pageCursor
+        in: query
+        description: "This is an arbitrary string that allows the server to continue\
+          \ processing of the query for the next page. If absent, the first page will\
+          \ be returned"
+        required: false
+        style: form
+        explode: true
+        schema:
+          minLength: 1
+          type: string
+      - name: filter
+        in: query
+        description: |
+          RSQL filter. Attachments can be listed by one of the following properties: externalId. Only the equality comparison
+          operator and single non-grouped comparison is supported for these searches.
+        required: false
+        style: form
+        explode: true
+        schema:
+          minLength: 1
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListAttachmentResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    post:
+      tags:
+      - attachments
+      summary: Create chat attachment
+      description: Create an attachment for a chat and obtain a signed uploadUrl.
+        The operation is idempotent by externalId. Use the returned link to upload
+        the file.
+      operationId: createChatAttachment
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: chatId
+        in: path
+        description: Id of the chat
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      requestBody:
+        description: Chat attachment data
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateChatAttachmentRequest'
+        required: true
+      responses:
+        "201":
+          description: Created chat attachment data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttachmentUploadResponse'
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    x-five9-release-stage: ca
+  /messaging-service/v1/domains/{domainId}/chats/{chatId}/chat-extensions:
+    get:
+      tags:
+      - chats
+      summary: Retrieve chat extensions
+      description: Get extensions associated with an existing chat. Extensions are
+        used to provide additional information about the chat.
+      operationId: retrieveChatExtensions
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: chatId
+        in: path
+        description: Id of the chat
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      responses:
+        "200":
+          description: Successfully retrieved chat extensions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatExtensionResponse'
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+  /messaging-service/v1/domains/{domainId}/chats/{chatId}/attachments/{attachmentId}:
+    get:
+      tags:
+      - attachments
+      summary: Retrieve attachment
+      description: "Return attachment metadata, including status, file name, size,\
+        \ and MIME type, for the specified attachmentId."
+      operationId: getAttachmentDetails
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: chatId
+        in: path
+        description: Id of the chat
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: attachmentId
+        in: path
+        description: Id of the attachment
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+        example: 2a2565e8-d8c3-40cd-bb11-6394aaf3bce5
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttachmentResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    x-five9-release-stage: ca
+  /messaging-service/v1/domains/{domainId}/chats/{chatId}/attachments/{attachmentId}/uris:
+    get:
+      tags:
+      - attachments
+      summary: Get attachment download link
+      description: "Return a short-lived downloadUri for the attachment, or an uploadUri\
+        \ if content is not yet available. Use the expireAt field to refresh links\
+        \ as needed."
+      operationId: getDownloadLink
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: chatId
+        in: path
+        description: Id of the chat
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: attachmentId
+        in: path
+        description: Id of the attachment
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+        example: 2a2565e8-d8c3-40cd-bb11-6394aaf3bce5
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttachmentDownloadInfo'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    x-five9-release-stage: ca
+components:
+  schemas:
+    ChatDetailsRequest:
+      required:
+      - attributes
+      - campaignSource
+      - channel
+      - contactSource
+      type: object
+      properties:
+        channel:
+          maxLength: 19
+          minLength: 1
+          type: string
+          description: |
+            The channel of the chat (can be one of the following: GENERIC, SMS, RCS, FACEBOOK, TWITTER, WHATSAPP, WECHAT, QQ_MOBILE, APPLE_BUSINESS_CHAT, SKYPE, SNAPCHAT, VIBER, LINE, TELEGRAM, KAKAO)
+        campaignSource:
+          $ref: '#/components/schemas/CampaignSource'
+        contactSource:
+          $ref: '#/components/schemas/ContactSource'
+        chatHistoryMessages:
+          maxItems: 100
+          minItems: 0
+          type: array
+          description: The list of history chat messages
+          items:
+            $ref: '#/components/schemas/ChatHistoryMessageRequest'
+        attributes:
+          maxItems: 100
+          minItems: 0
+          type: array
+          description: |
+            An optional list of attributes about the chat.
+          example:
+          - attributeName: Subject
+            attributeValue: Open Messaging API
+          - attributeName: Question
+            attributeValue: How to contact an agent?
+          items:
+            $ref: '#/components/schemas/ChatAttribute'
+      description: The details of the chat request
+    ChatAttribute:
+      required:
+      - attributeName
+      - attributeValue
+      type: object
+      properties:
+        attributeName:
+          maxLength: 36
+          minLength: 1
+          type: string
+          description: |
+            The name of the attribute for a chat object (e.g., 'Subject').
+          example: Subject
+        attributeValue:
+          maxLength: 256
+          minLength: 1
+          type: string
+          description: |
+            The value associated with the attribute (e.g., 'Open Messaging API').
+          example: Open Messaging API
+      description: |
+        A key-value pair representing an attribute of a chat.
+    CampaignSource:
+      type: object
+      properties:
+        campaignId:
+          maxLength: 36
+          minLength: 1
+          type: string
+          description: Id of the campaign associated with the chat being created.
+            Ignored if campaignName defined
+        campaignName:
+          maxLength: 255
+          minLength: 1
+          type: string
+          description: Name of the campaign associated with the chat being created.
+            This property takes priority over campaignId value
+        campaignHandle:
+          maxLength: 40
+          minLength: 1
+          type: string
+          description: Handle of the campaign associated with the chat being created.
+      description: "Information used to lookup the campaign to be associated to the\
+        \ chat, the order of lookup is by campaignId, campaignName, and then campaignHandle"
+    ChatDetailsResponse:
+      required:
+      - chatId
+      - deliveryProfile
+      - status
+      type: object
+      properties:
+        chatId:
+          maxLength: 36
+          minLength: 1
+          type: string
+          description: Id of the chat
+        uri:
+          maxLength: 2056
+          minLength: 1
+          type: string
+          description: URI of the chat
+          example: /messaging-service/v1/domains/1234/chats/2df6df36-ba85-45b9-ad95-jgntosit981n
+        domain:
+          $ref: '#/components/schemas/DomainLink'
+        deliveryProfile:
+          $ref: '#/components/schemas/DeliveryProfileLink'
+        interactionId:
+          maxLength: 36
+          minLength: 1
+          type: string
+          description: Id of the interaction
+        status:
+          maxLength: 10
+          minLength: 1
+          type: string
+          description: "Status of the chat - NOTSTARTED, OPEN, and CLOSED"
+          example: OPEN
+        participants:
+          type: array
+          description: List of participants of the chat.
+          items:
+            $ref: '#/components/schemas/ChatParticipantResponse'
+      description: The details of chat
+    ChatSessionResponse:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          minItems: 1
+          type: array
+          description: List of sessions
+          items:
+            $ref: '#/components/schemas/ChatSession'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    ChatSession:
+      required:
+      - chatSessionId
+      type: object
+      properties:
+        chatSessionId:
+          type: string
+          description: session id
+          example: 1d20b406-db75-4afa-8b70-370aab089776
+        uri:
+          maxLength: 2056
+          minLength: 1
+          type: string
+          description: URI of the chat
+          example: /messaging-service/v1/domains/1234/chats/2df6df36-ba85-45b9-ad95-jgntosit981n/sessions
+      description: |
+        Properties of an existing chat
+    DomainLink:
+      type: object
+      properties:
+        domainId:
+          maxLength: 36
+          minLength: 1
+          type: string
+          description: The id of the given domain
+          example: "1234567890"
+        uri:
+          maxLength: 2056
+          minLength: 1
+          type: string
+          description: The uri for the given domain.
+          example: /domains/v1/domains/1234567890
+      description: Reference on domain object
+    DeliveryProfileLink:
+      type: object
+      properties:
+        deliveryProfileId:
+          maxLength: 36
+          minLength: 1
+          type: string
+          description: The id of the given delivery profile
+          example: 2df6df36-ba85-45b9-ad95-jgntosit981n
+        uri:
+          maxLength: 2056
+          minLength: 1
+          type: string
+          description: The uri for the given delivery profile.
+          example: /messaging-delivery/v1/domains/1234567890/delivery-profiles/2df6df36-ba85-45b9-ad95-jgntosit981n
+      description: Reference on delivery profile object
+    ChatLink:
+      type: object
+      properties:
+        chatId:
+          maxLength: 36
+          minLength: 1
+          type: string
+          description: The id of the given chat
+          example: 2df6df36-ba85-45b9-ad95-jgntosit981n
+        uri:
+          maxLength: 2056
+          minLength: 1
+          type: string
+          description: The uri for the given chat
+          example: /messaging-delivery/v1/domains/1234567890/delivery-profiles/2df6df36-ba85-45b9-ad95-jgntosit981n
+      description: Reference on chat object
+    ContactSource:
+      required:
+      - clientHandle
+      type: object
+      properties:
+        clientHandle:
+          maxLength: 40
+          minLength: 1
+          type: string
+          description: "The unique identifier for the user in the channel. For channels\
+            \ like SMS or WhatsApp, \nit is the phone number used by the customer\
+            \ to contact Five9.\n"
+          example: "+19251112223"
+        clientHandleType:
+          maxLength: 15
+          minLength: 1
+          type: string
+          description: |
+            Type of the value used as the identifier. Possible values are:
+            - "CHANNEL_DEFAULT"
+            - "CONTACT_ID"
+            - etc.
+        attributes:
+          maxLength: 100
+          minLength: 1
+          type: array
+          description: |
+            An optional list of known attributes about the end-user. This can be used for creating new contacts
+            or merging existing contacts.
+          example:
+          - attributeName: email
+            attributeValue: john.doe@example.com
+          - attributeName: phone
+            attributeValue: "+1234567890"
+          items:
+            $ref: '#/components/schemas/ContactAttribute'
+      description: |
+        Information about the user. This information may be incomplete or inaccurate, ordered by clientHandle and contactId.
+    ContactAttribute:
+      required:
+      - attributeName
+      - attributeValue
+      type: object
+      properties:
+        attributeName:
+          maxLength: 36
+          minLength: 1
+          type: string
+          description: |
+            The name of the attribute for a contact object (can be one of the following: "firstName", "lastName", "email", "phoneNumber1", "phoneNumber2", "phoneNumber3", "street", "city", "state", "zip", "company", "socialAccountHandle", "socialAccountName", "socialAccountImageUrl", "socialAccountProfileUrl").
+          example: firstname
+        attributeValue:
+          maxLength: 256
+          minLength: 1
+          type: string
+          description: |
+            The value associated with the attribute (e.g., 'John Doe').
+          example: John
+      description: |
+        A key-value pair representing an attribute of a contact.
+    ListChatMessagesResponse:
+      required:
+      - chatMessages
+      type: object
+      properties:
+        chatMessages:
+          maxItems: 100
+          minItems: 1
+          type: array
+          description: List of messages
+          items:
+            $ref: '#/components/schemas/ChatMessageResponse'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    ListAttachmentResponse:
+      required:
+      - attachments
+      - chat
+      - domain
+      type: object
+      properties:
+        attachments:
+          maxItems: 25
+          minItems: 0
+          type: array
+          description: List of attachments
+          items:
+            $ref: '#/components/schemas/ChatAttachmentBase'
+        domain:
+          $ref: '#/components/schemas/DomainLink'
+        chat:
+          $ref: '#/components/schemas/ChatLink'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    ChatHistoryMessageRequest:
+      required:
+      - source
+      - text
+      - timestamp
+      - type
+      type: object
+      properties:
+        source:
+          $ref: '#/components/schemas/ChatParticipantRequest'
+        type:
+          maxLength: 8
+          minLength: 1
+          type: string
+          description: Type of the message
+          example: TEXT
+        timestamp:
+          type: string
+          description: Time when message was created
+          format: date-time
+          example: 2024-05-29T01:28:31.931Z
+        text:
+          maxLength: 4096
+          type: string
+          description: "The text of the chat message. The limit of 4KB is for Whatsapp\
+            \ free form message. It can be lowered for channels | which lower maximum\
+            \ limit. The overall size of message that include text, attachment ids,\
+            \ and rich payload should not exceed 1MB"
+        attachments:
+          maxItems: 100
+          minItems: 0
+          type: array
+          description: Message attachments
+          items:
+            $ref: '#/components/schemas/ChatHistoryAttachment'
+        externalId:
+          maxLength: 40
+          minLength: 1
+          type: string
+          description: External id of the message (if applicable)
+      description: The details of chat message request
+    ChatMessageRequest:
+      required:
+      - text
+      - timestamp
+      - type
+      type: object
+      properties:
+        type:
+          maxLength: 8
+          minLength: 1
+          type: string
+          description: |
+            Type of the message (can be one of the following: TEXT, RICHTEXT)
+        timestamp:
+          type: string
+          description: Time when message was created
+          format: date-time
+          example: 2024-05-29T01:28:31.931Z
+        text:
+          maxLength: 4096
+          type: string
+          description: "The text of the chat message. The limit of 4KB is for Whatsapp\
+            \ free form message. It can be lowered for channels | which lower maximum\
+            \ limit. The overall size of message that include text, attachment ids,\
+            \ and rich payload should not exceed 1MB"
+        attachments:
+          maxItems: 25
+          minItems: 0
+          type: array
+          description: Message attachments
+          items:
+            $ref: '#/components/schemas/ChatMessageAttachment'
+        payload:
+          type: object
+          additionalProperties:
+            type: object
+          description: |
+            Rich controls payload, structure is specific to source type.
+            | Source type | Latest payload schema                                                |
+            | ----------- | -------------------------------------------------------------------- |
+            | AGENT       | https://cdn.prod.us.five9.net/messaging/api/stable/schema-agent.json |
+            | SYSTEM      | https://cdn.prod.us.five9.net/messaging/api/stable/schema-agent.json |
+            | USER        | https://cdn.prod.us.five9.net/messaging/api/stable/schema-client.json|
+            | CHATBOT     | https://cdn.prod.us.five9.net/messaging/api/stable/schema-agent.json |
+        externalId:
+          maxLength: 40
+          minLength: 1
+          type: string
+          description: External id of the message (if applicable)
+        sourceParticipantId:
+          maxLength: 36
+          type: string
+          description: Participant id of the chat message
+      description: The details of chat message request
+    ChatMessageResponse:
+      required:
+      - externalId
+      - messageId
+      - source
+      - status
+      - text
+      - timestamp
+      type: object
+      properties:
+        messageId:
+          maxLength: 36
+          minLength: 1
+          type: string
+          description: The id of the message
+        uri:
+          maxLength: 2056
+          minLength: 1
+          type: string
+          description: URI of the message
+          example: /messaging-service/v1/domains/1234/chats/2df6df36-ba85-45b9-ad95-jgntosit981n/messages/2df6df36-ba85-45b9-ad95-bhto78tg25by
+        domain:
+          $ref: '#/components/schemas/DomainLink'
+        chat:
+          $ref: '#/components/schemas/ChatLink'
+        status:
+          maxLength: 8
+          minLength: 1
+          type: string
+          description: "Status of the chat message - DELIVERED, SENT, FAILED, READ,\
+            \ DELETED"
+          example: OPEN
+        timestamp:
+          type: string
+          description: Time when message was created
+          format: date-time
+          example: 2024-05-29T01:28:31.931Z
+        source:
+          $ref: '#/components/schemas/ChatMessageParticipantResponse'
+        text:
+          maxLength: 4096
+          type: string
+          description: "The text of the chat message. The limit of 4KB is for Whatsapp\
+            \ free form message. It can be lowered for channels | which lower maximum\
+            \ limit. The overall size of message that include text, attachment ids,\
+            \ and rich payload should not exceed 1MB"
+        attachments:
+          maxItems: 25
+          minItems: 0
+          type: array
+          description: Message attachments
+          items:
+            $ref: '#/components/schemas/ChatAttachment'
+        translations:
+          maxItems: 100
+          minItems: 0
+          type: array
+          description: Message translations
+          items:
+            $ref: '#/components/schemas/ChatMessageTranslation'
+        payloadSchema:
+          $ref: '#/components/schemas/ChatMessageResponse_payloadSchema'
+        payload:
+          type: object
+          additionalProperties:
+            type: object
+          description: |
+            Rich controls payload, structure is specific to source type.
+            | Source type | Latest payload schema                                                |
+            | ----------- | -------------------------------------------------------------------- |
+            | AGENT       | https://cdn.prod.us.five9.net/messaging/api/stable/schema-agent.json |
+            | SYSTEM      | https://cdn.prod.us.five9.net/messaging/api/stable/schema-agent.json |
+            | USER        | https://cdn.prod.us.five9.net/messaging/api/stable/schema-client.json|
+            | CHATBOT     | https://cdn.prod.us.five9.net/messaging/api/stable/schema-agent.json |
+        externalId:
+          maxLength: 40
+          minLength: 1
+          type: string
+          description: External id of the message (if applicable)
+        addedParticipants:
+          maxItems: 100
+          minItems: 0
+          type: array
+          description: Added conversation participants
+          items:
+            $ref: '#/components/schemas/ChatMessageParticipantResponse'
+        removedParticipants:
+          maxItems: 100
+          minItems: 0
+          type: array
+          description: Removed conversation participants
+          items:
+            $ref: '#/components/schemas/ChatMessageParticipantResponse'
+      description: The details of chat message
+    ChatParticipantActor:
+      type: object
+      properties:
+        actorId:
+          maxLength: 36
+          minLength: 1
+          type: string
+          description: User UID
+        displayName:
+          maxLength: 512
+          minLength: 1
+          type: string
+          description: User display name
+      description: "Agent/chatbot information, applicable only to messages originating\
+        \ from `AGENT`, `SYSTEM` or `CHATBOT` source types"
+    ChatParticipantRequest:
+      required:
+      - type
+      type: object
+      properties:
+        type:
+          maxLength: 7
+          minLength: 1
+          type: string
+          description: |
+            Message source type (can be one of the following: `AGENT`, `SYSTEM`, `USER` or `CHATBOT`)
+        actor:
+          $ref: '#/components/schemas/ChatParticipantActor'
+      description: The details of chat participant
+    ChatParticipantResponse:
+      required:
+      - type
+      type: object
+      properties:
+        participantId:
+          maxLength: 36
+          minLength: 1
+          type: string
+          description: Participant id
+        uri:
+          maxLength: 2056
+          minLength: 1
+          type: string
+          description: URI of the participant
+          example: /messaging-service/v1/system/domains/1234/chats/2df6df36-ba85-45b9-ad95-jgntosit981n/participants/2df6df36-bh98-45b9-ad95-jgntositmk84
+        domain:
+          $ref: '#/components/schemas/DomainLink'
+        type:
+          maxLength: 7
+          minLength: 1
+          type: string
+          description: |
+            Message source type (can be one of the following: `AGENT`, `SYSTEM`, `USER` or `CHATBOT`)
+        actor:
+          $ref: '#/components/schemas/ChatParticipantActor'
+      description: Chat participant source
+    ChatMessageParticipantResponse:
+      required:
+      - type
+      type: object
+      properties:
+        participantId:
+          maxLength: 36
+          minLength: 1
+          type: string
+          description: Participant id
+        uri:
+          maxLength: 2056
+          minLength: 1
+          type: string
+          description: URI of the participant
+          example: /messaging-service/v1/system/domains/1234/chats/2df6df36-ba85-45b9-ad95-jgntosit981n/participants/2df6df36-bh98-45b9-ad95-jgntositmk84
+        type:
+          maxLength: 7
+          type: string
+          description: |
+            Message source type (can be one of the following: `AGENT`, `SYSTEM`, `USER` or `CHATBOT`)
+        actor:
+          $ref: '#/components/schemas/ChatParticipantActor'
+      description: Chat Message participant source
+    ChatExtensionResponse:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          minItems: 1
+          type: array
+          description: List of chat extensions
+          items:
+            $ref: '#/components/schemas/ChatExtension'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    ChatExtension:
+      required:
+      - chat
+      - chatExtensionId
+      - domain
+      - infoBarTextDetails
+      - timestamp
+      - uri
+      type: object
+      properties:
+        chatExtensionId:
+          maxLength: 64
+          minLength: 1
+          type: string
+          description: The id of the chat extension
+        uri:
+          maxLength: 2056
+          minLength: 1
+          type: string
+          description: URI of the chat extension
+          example: /messaging-service/v1/domains/1234/chats/2df6df36-ba85-45b9-ad95-981n/chat-extensions
+        domain:
+          $ref: '#/components/schemas/DomainLink'
+        chat:
+          $ref: '#/components/schemas/ChatLink'
+        timestamp:
+          type: string
+          description: Time when chat extension was created
+          format: date-time
+          example: 2025-06-17T01:28:31.931Z
+        infoBarTextDetails:
+          $ref: '#/components/schemas/ChatExtension_infoBarTextDetails'
+      description: The details of chat extension
+    ChatHistoryAttachment:
+      type: object
+      properties:
+        externalId:
+          maxLength: 64
+          minLength: 8
+          type: string
+          description: "Id of the attachment in external system, have to be unique\
+            \ in the scope of containing chat"
+          example: 1655334809039 or a753ab14-6ade-4aed-a198-5860d926ab17
+        name:
+          maxLength: 256
+          minLength: 1
+          type: string
+          description: Name of the attachment
+          example: cat.jpeg
+      description: Chat history attachment
+    ChatAttachment:
+      type: object
+      properties:
+        attachmentId:
+          maxLength: 36
+          minLength: 1
+          type: string
+          description: Attachment id
+        uri:
+          maxLength: 2056
+          minLength: 1
+          type: string
+          description: URI associated to a particular attachment of a given chat and
+            domain
+          example: "/v1/domains/{domainId}/chats/{chatId}/attachments/fe96b3a6-790b-4dbd-964b-3ad5b601c72a"
+      description: Chat message attachment
+    ChatMessageAttachment:
+      type: object
+      properties:
+        attachmentId:
+          maxLength: 36
+          minLength: 1
+          type: string
+          description: Attachment id
+      description: Chat message attachment
+    ChatMessageTranslation:
+      required:
+      - sourceLanguage
+      - targetLanguage
+      - text
+      - translatorType
+      type: object
+      properties:
+        sourceLanguage:
+          maxLength: 8
+          minLength: 1
+          type: string
+          description: The language text is translated from
+        targetLanguage:
+          maxLength: 8
+          minLength: 1
+          type: string
+          description: The language text is translated to
+        text:
+          maxLength: 256
+          minLength: 1
+          type: string
+          description: Translated text
+        translatorType:
+          maxLength: 128
+          minLength: 1
+          type: string
+          description: "Type of translation engine, e.g. \"GOOGLE\""
+      description: Chat message translation
+    ChatTypingRequest:
+      type: object
+      properties:
+        sourceParticipantId:
+          maxLength: 36
+          type: string
+          description: Participant id of the chat message
+      description: The request detail to indicate typing
+    ChatTerminateRequest:
+      type: object
+      properties:
+        sourceParticipantId:
+          maxLength: 36
+          type: string
+          description: Participant id of the chat message
+      description: The request detail to terminate chat
+    AcknowledgeSentRequest:
+      type: object
+      description: The request detail to acknowledge a message is sent
+    AcknowledgeDeliverRequest:
+      type: object
+      description: The request detail to acknowledge a message is delivered
+    AcknowledgeReadRequest:
+      type: object
+      description: The request detail to acknowledge a message is read
+    AcknowledgeFailureRequest:
+      type: object
+      description: The request detail to acknowledge a message has failed
+    AttachmentUploadResponse:
+      required:
+      - attachmentId
+      - chat
+      - domain
+      - expireAt
+      - externalId
+      - name
+      - uploadUrl
+      - uri
+      type: object
+      properties:
+        attachmentId:
+          maxLength: 36
+          minLength: 1
+          type: string
+          description: Attachment id
+          example: fe96b3a6-790b-4dbd-964b-3ad5b601c72a
+        name:
+          maxLength: 256
+          minLength: 1
+          type: string
+          description: Attachment name
+          example: my-attachment.zip
+        externalId:
+          maxLength: 64
+          minLength: 8
+          type: string
+          description: "Id of the attachment in external system, have to be unique\
+            \ in the scope of containing chat"
+          example: 1655334809039 or a753ab14-6ade-4aed-a198-5860d926ab17
+        uploadUrl:
+          maxLength: 2048
+          type: string
+          description: |
+            Short-lived signed URL that can be used to upload attachment content.
+
+            To upload attachment, client should issue plain PUT request to the returned URL without specifying
+            any credentials or cookies and including attachment content into request body.
+          format: url
+          example: https://storage.googleapis.com/upload-samples/cat.jpeg?x-goog-signature=<...>&x-goog-algorithm=GOOG4-RSA-SHA256&x-goog-credential=<...>&x-goog-date=20220615T230024Z&x-goog-expires=300&x-goog-signedheaders=host
+        expireAt:
+          minLength: 1
+          type: string
+          description: Attachment signed URL expiration time.
+          format: date-time
+        uri:
+          maxLength: 2056
+          minLength: 1
+          type: string
+          description: URI associated to a particular attachment of a given chat and
+            domain
+          example: "/v1/domains/{domainId}/chats/{chatId}/attachments/fe96b3a6-790b-4dbd-964b-3ad5b601c72a"
+        domain:
+          $ref: '#/components/schemas/DomainLink'
+        chat:
+          $ref: '#/components/schemas/ChatLink'
+    CreateChatAttachmentRequest:
+      required:
+      - externalId
+      - name
+      type: object
+      properties:
+        externalId:
+          maxLength: 64
+          minLength: 8
+          type: string
+          description: "Id of the attachment in external system, have to be unique\
+            \ in the scope of containing chat"
+          example: 1655334809039 or a753ab14-6ade-4aed-a198-5860d926ab17
+        name:
+          maxLength: 256
+          minLength: 1
+          type: string
+          description: Attachment name
+          example: cat.jpeg
+      description: Request to create attachment
+    HTTPError:
+      required:
+      - traceId
+      type: object
+      properties:
+        traceId:
+          maxLength: 36
+          minLength: 1
+          type: string
+          description: A tracing identifier to allow the message as received by a
+            client to be correlated with the error messages on the server.
+        details:
+          type: array
+          description: Additional details that indicates the cause of the error.
+          items:
+            $ref: '#/components/schemas/HTTPErrorDetail'
+    HTTPErrorDetail:
+      required:
+      - code
+      - message
+      type: object
+      properties:
+        code:
+          maxLength: 16
+          minLength: 1
+          type: string
+          description: Error code associated to the error detail.
+        message:
+          maxLength: 2056
+          minLength: 1
+          type: string
+          description: Error message associated to the error detail.
+        path:
+          maxLength: 2056
+          minLength: 1
+          type: string
+          description: "Path to the path parameter, query parameter, request object\
+            \ or attribute that caused this error detail."
+        invalidValue:
+          maxLength: 36
+          minLength: 1
+          type: string
+          description: The value of the item that caused the error.
+    Paging:
+      required:
+      - pageLimit
+      type: object
+      properties:
+        next:
+          maxLength: 2056
+          minLength: 1
+          type: string
+          description: The URI to the next page. next is optional in the response.
+        pageLimit:
+          type: integer
+          description: The pageLimit that was effectively used. pageLimit is mandatory
+            in the response if paging is present.
+          format: int32
+    AttachmentResponse:
+      allOf:
+      - $ref: '#/components/schemas/ChatAttachmentBase'
+      - type: object
+        properties:
+          domain:
+            $ref: '#/components/schemas/DomainLink'
+          chat:
+            $ref: '#/components/schemas/ChatLink'
+    ChatAttachmentBase:
+      required:
+      - attachmentId
+      - chat
+      - domain
+      - externalId
+      - failedReason
+      - fileName
+      - fileSize
+      - mimeType
+      - status
+      - uri
+      type: object
+      properties:
+        attachmentId:
+          maxLength: 36
+          minLength: 1
+          type: string
+          description: Id of attachment in external system
+          example: a753ab14-6ade-4aed-a198-5860d926ab17
+        externalId:
+          maxLength: 64
+          minLength: 8
+          type: string
+          description: Id of attachment in external system
+          example: 1655334809039 or a753ab14-6ade-4aed-a198-5860d926ab17
+        status:
+          maxLength: 16
+          minLength: 1
+          type: string
+          description: |
+            Attachment status (can be one of the following: NOT_UPLOADED, UPLOADED, NOT_FOUND, INVALID, QUARANTINED, AVAILABLE)
+        failedReason:
+          maxLength: 2056
+          minLength: 1
+          type: string
+          description: "Attachment processing failure reason, if any"
+          example: File type is not allowed by file policy
+        fileName:
+          maxLength: 256
+          minLength: 1
+          type: string
+          description: Attachment file name
+          example: cat.jpeg
+        fileSize:
+          type: integer
+          description: Attachment file size
+          format: int64
+          readOnly: true
+          example: 1028
+        mimeType:
+          maxLength: 128
+          minLength: 1
+          type: string
+          description: Detected attachment file content type
+          example: image/jpeg
+        uri:
+          maxLength: 2056
+          minLength: 1
+          type: string
+          description: URI associated to a particular attachment of a given chat and
+            domain
+          example: "/v1/domains/{domainId}/chats/{chatId}/attachments/fe96b3a6-790b-4dbd-964b-3ad5b601c72a"
+    AttachmentDownloadInfo:
+      required:
+      - attachmentId
+      - chat
+      - domain
+      - downloadUri
+      - uri
+      type: object
+      properties:
+        downloadUri:
+          maxLength: 2056
+          minLength: 1
+          type: string
+          description: Download URI
+          example: https://fakeurl.com/files/file.zip
+        uploadUri:
+          maxLength: 2056
+          minLength: 1
+          type: string
+          description: Upload URI is filled in case download link is not found
+          example: https://fakeurl.com/files/file.zip
+        expireAt:
+          minLength: 1
+          type: string
+          description: Upload Attachment signed URL expiration time.
+          format: date-time
+        domain:
+          $ref: '#/components/schemas/DomainLink'
+        chat:
+          $ref: '#/components/schemas/ChatLink'
+        attachmentId:
+          maxLength: 36
+          minLength: 1
+          type: string
+          description: Id associated to a particular attachment
+          example: fe96b3a6-790b-4dbd-964b-3ad5b601c72a
+        uri:
+          maxLength: 2056
+          minLength: 1
+          type: string
+          description: URI associated to a particular attachment of a given chat and
+            domain
+          example: "/v1/domains/{domainId}/chats/{chatId}/attachments/fe96b3a6-790b-4dbd-964b-3ad5b601c72a"
+      description: Chat attachment
+    ChatMessageResponse_payloadSchema:
+      required:
+      - uri
+      type: object
+      properties:
+        uri:
+          maxLength: 2056
+          minLength: 1
+          type: string
+          description: Payload schema URI
+          format: uri
+      description: Payload schema information
+    ChatExtension_infoBarTextDetails:
+      type: object
+      properties:
+        textPrintingRequired:
+          type: boolean
+          description: Indicates whether text printing is required for the chat extension
+          default: false
+        text:
+          maxLength: 3000
+          minLength: 1
+          type: string
+          description: "Actual text to be displayed in the info bar, if textPrintingRequired\
+            \ is true."
+      description: Details of the info bar text
+  responses:
+    BadRequestErrorResponse:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    UnauthorizedErrorResponse:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    ForbiddenErrorResponse:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    NotFoundErrorResponse:
+      description: Not Found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    TooManyRequestsErrorResponse:
+      description: Too Many Requests
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    InternalServerErrorResponse:
+      description: Internal Server Error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    ServiceUnavailableErrorResponse:
+      description: Service Unavailable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+  parameters:
+    domainIdParam:
+      name: domainId
+      in: path
+      description: Id of the domain
+      required: true
+      style: simple
+      explode: false
+      schema:
+        minLength: 1
+        type: string
+    deliveryProfileIdParam:
+      name: deliveryProfileId
+      in: path
+      description: Id of the delivery profile
+      required: true
+      style: simple
+      explode: false
+      schema:
+        minLength: 1
+        type: string
+    chatIdParam:
+      name: chatId
+      in: path
+      description: Id of the chat
+      required: true
+      style: simple
+      explode: false
+      schema:
+        minLength: 1
+        type: string
+    messageIdParam:
+      name: messageId
+      in: path
+      description: Id of the message
+      required: true
+      style: simple
+      explode: false
+      schema:
+        minLength: 1
+        type: string
+    attachmentIdParam:
+      name: attachmentId
+      in: path
+      description: Id of the attachment
+      required: true
+      style: simple
+      explode: false
+      schema:
+        minLength: 1
+        type: string
+      example: 2a2565e8-d8c3-40cd-bb11-6394aaf3bce5
+    pageCursorParam:
+      name: pageCursor
+      in: query
+      description: "This is an arbitrary string that allows the server to continue\
+        \ processing of the query for the next page. If absent, the first page will\
+        \ be returned"
+      required: false
+      style: form
+      explode: true
+      schema:
+        minLength: 1
+        type: string
+    pageLimitParam:
+      name: pageLimit
+      in: query
+      description: The number of items to return as requested by the service consumer
+        for each page.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: integer
+        format: int32
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

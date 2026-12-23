@@ -1,0 +1,5540 @@
+openapi: 3.0.3
+info:
+  title: ACL (Access Control List) API
+  description: |
+    The ACL API enables secure, fine grained access management for your applications and users. Use this API to create permission and application sets, assign permissions and permissions sets, assign application sets to users and configure domain level settings.<br><br> When configuring scopes in [API Access Control](https://documentation.five9.com/bundle/admin-console/page/admin-console/api-access-control/configuring-api-access-control.htm) the following scopes are available for ACL API:
+      - **acl:read** : Grants read only access. Use this scope for operations that
+    retrieve information, such as listing roles, viewing permissions, or getting user details.<br><br>
+      - **acl:write** : Grants permission to create, modify, and delete resources.
+    Use this scope for operations that change data, such as creating a new role, assigning a permission, or updating a user.
+  contact:
+    name: Five9 Support
+    url: https://community.five9.com/
+  license:
+    name: Five9
+  version: 4.140.0
+servers:
+- url: https://api.prod.us.five9.net
+  description: API endpoint for US production domains
+- url: https://api.alpha.us.five9.net
+  description: API base endpoint for US alpha domains
+- url: https://api.prod.ca.five9.net
+  description: API base endpoint for CA production domains
+- url: https://api.prod.eu.five9.net
+  description: API base endpoint for EU production domains
+- url: https://api.prod.in.five9.net
+  description: API base endpoint for India production domains
+- url: https://api.prod.uk.five9.net
+  description: API base endpoint for UK production domains
+tags:
+- name: permissions
+  description: |
+    A permission grants a user the ability to perform a specific, system-defined action. Each permission has an **ACTIVE** or **INACTIVE** status. Use these endpoints to list and view the permissions available in your domain.
+- name: roles
+  description: "A role is a permission set.  Permission sets allow you to control\
+    \ access to features that users can perform by grouping the permissions that represent\
+    \ a function for a user.    The API classifies permission sets (roles) by their\
+    \ origin and purpose using useTags, which include: \n  - **CUSTOM_ROLE**: A role\
+    \ that you create and manage. \n  - **SYSTEM_MANAGED**: A system role provided\
+    \ by Five9. \n  - **USER_PROFILE**: A role derived from a user's platform profile.\
+    \ This cannot be modified – refer to the [User Management API](https://documentation.five9.com/bundle/user-management-api/page/index.html#tag/user-profiles)\
+    \ user profile end points to make any updates. \n  - **LEGACY_ONLY** or **CLOUD_ONLY**:\
+    \ A role specific to a particular Five9 platform. \n  - **SUPPORT**: An internal\
+    \ role designated for internal Five9 use only.<br>\nYou can create a **CUSTOM_ROLE**\
+    \ from scratch or clone a **SYSTEM_MANAGED** role by using the **fromRole** query\
+    \ parameter as a template. Use these endpoints to create, update, and manage permission\
+    \ sets (roles) within your domain.\n"
+- name: role-sets
+  description: |
+    A role set is a stable identifier that acts as a permanent alias for a permission set (role) for integrations with other service APIs (for example: Circles API). Use these endpoints to retrieve any permission set by its ID and to view the users associated with it.
+- name: applications
+  description: |
+    An application is a system defined software package. Applications are system defined client apps offered by Five9. Use these endpoints to view applications in your domain.
+- name: users
+  description: |
+    Users represent individuals in the Users service. Use these endpoints to manage users and their roles, permissions, and applications. A user is the individual, identified by a **userUID**, to whom permissions, roles and applications are assigned. This **userUID** is the central hub for a person's entire access profile.
+- name: user-profiles
+  description: Manages the permissions and applications associated with a user profile.
+- name: allowed-cors-origins
+  description: |
+    Manages your domain's Cross-Origin Resource Sharing (CORS). This determines which external web domains (origins) are allowed to make API requests from a browser. You can retrieve the current list of allowed origins or update the entire list.
+- name: tags
+  description: |
+    Tags are labels that organize resources within a domain.   Use these endpoints to create and manage tags for better resource grouping.
+- name: application-sets
+  description: |
+    An application set is a group of applications for simplified management. Use these endpoints to organize and manage application sets.
+paths:
+  /acl/v1/domains/{domainId}/permissions:
+    get:
+      tags:
+      - permissions
+      summary: List available system permissions for a domain
+      description: |
+        Retrieves a list of all system defined permissions that are available within a specific domain. This list can be filtered based on the features enabled for the domain. For example, if a domain does not have Studio enabled, permissions related to Studio are not retrieved.
+      operationId: listPermissions
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        description: "Status of returned permissions. Can be ACTIVE (default), INACTIVE\
+          \ or BOTH"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: id
+        in: query
+        description: The list of permissions to be retrieved
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            type: string
+      - name: filter
+        in: query
+        description: "RSQL query. Next fields can be used - \"permission\", \"name\"\
+          , \"description\", \"status\", \"useTags\""
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: sort
+        in: query
+        description: "Fields to sort by. (use '-' to indicate descending order) <br\
+          \ /><br /><b>For example:</b> sort=lastName, -firstName"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: apiOnly
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: boolean
+      - name: pageLimit
+        in: query
+        description: The page limit
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          example: 100
+          default: 100
+      - name: pageCursor
+        in: query
+        description: Encrypted page cursor
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: AgEAEzV72ghFEjT-A_hMzT3xAAaqgToU5mg95VyJqXqtOmES5ol5l7JMt3S3sCOWq_512Jtl2y8YXJ1EEHp0HTZVyQxWoJE42-8EpXt9qonl2Tkv6I5HyT2RZVF4HJpO1wE5Dt1JbKSSSg5bZE3KnlfixGG9cdOn5ITRGMHouEFz5kJnIVyCY81MTrSk4dVHk5lNTh0x
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PermissionsList'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/permissions/{permission}:
+    get:
+      tags:
+      - permissions
+      summary: Get a permission by ID
+      description: Retrieves details for a specific permission by its unique identifier.
+      operationId: retrievePermission
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: permission
+        in: path
+        description: Unique ID of the permission to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Permission'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/roles:
+    get:
+      tags:
+      - roles
+      summary: List custom permission sets (roles) for a domain
+      description: Returns all custom permission sets (roles) defined in the specified
+        domain.
+      operationId: listCustomAndSystemRoles
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        description: "Status of returned roles. Can be ACTIVE, INACTIVE or BOTH"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: id
+        in: query
+        description: The list of roles to be retrieved. When id parameter present
+          filter will be ignored.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            type: string
+      - name: filter
+        in: query
+        description: "RSQL query. Next fields can be used - \"name\", \"description\"\
+          , \"status\", \"hasUsers\", \"useTags\", \"permissions\""
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: sort
+        in: query
+        description: "Fields to sort by. (use '-' to indicate descending order) <br\
+          \ /><br /><b>For example:</b> sort=lastName, -firstName"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: apiOnly
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: boolean
+      - name: pageLimit
+        in: query
+        description: The page limit
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          example: 100
+          default: 100
+      - name: pageCursor
+        in: query
+        description: Encrypted page cursor
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: AgEAEzV72ghFEjT-A_hMzT3xAAaqgToU5mg95VyJqXqtOmES5ol5l7JMt3S3sCOWq_512Jtl2y8YXJ1EEHp0HTZVyQxWoJE42-8EpXt9qonl2Tkv6I5HyT2RZVF4HJpO1wE5Dt1JbKSSSg5bZE3KnlfixGG9cdOn5ITRGMHouEFz5kJnIVyCY81MTrSk4dVHk5lNTh0x
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RolesList'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    post:
+      tags:
+      - roles
+      summary: Create a permission set (role)
+      description: |
+        Creates a new role in the domain. If you include the **fromRole** field, the new permission set (role) will automatically copy its permissions from the existing permission set (role) with that ID, using the default name and description. If you do not include **fromRole**, simply provide the new permission set (role) details as a JSON object in the request body.
+      operationId: createRole
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: fromRole
+        in: query
+        description: Unique ID of the role
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      requestBody:
+        description: Custom Role create information
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleCreationReq'
+        required: true
+      responses:
+        "201":
+          description: Successfully created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+        "400":
+          description: |
+            Indicates an error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "409":
+          description: |
+            Item already exists and not matches creation request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/roles/{role}:
+    get:
+      tags:
+      - roles
+      summary: Get a custom permission set (role) by ID
+      description: Retrieves details for a specific permission set (role) by its unique
+        identifier.
+      operationId: retrieveCustomRole
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: role
+        in: path
+        description: Unique ID of the role to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    put:
+      tags:
+      - roles
+      summary: Update a permission set (role)
+      description: Updates the description or status of an existing permission set
+        (role).
+      operationId: updateRole
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: role
+        in: path
+        description: Unique ID of the role
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        description: Object contains info for role update
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleUpdateReq'
+        required: true
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    delete:
+      tags:
+      - roles
+      summary: Delete a permission set (role)
+      description: |
+        Deletes a custom permission set (role) from the domain, provided it is not currently assigned to any users. This action cannot be used on permission sets with the SYSTEM_MANAGED, SUPPORT, or USER_PROFILE tags.
+      operationId: removeRole
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: role
+        in: path
+        description: Unique ID of the role
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Successfully deleted
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/roles/{role}/permissions:
+    get:
+      tags:
+      - roles
+      summary: List permissions in a permission set
+      description: Returns all permissions assigned to the specified permission set
+        (role).
+      operationId: listRolePermissions
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: role
+        in: path
+        description: Unique ID of the role to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PermissionsList'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/system-roles:
+    get:
+      tags:
+      - roles
+      summary: List system permission sets (roles)
+      description: "Returns a list of all built-in, system-defined permission sets\
+        \ (roles) available in the domain."
+      operationId: listSystemRoles
+      parameters:
+      - name: pageLimit
+        in: query
+        description: The page limit
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          example: 100
+          default: 100
+      - name: pageCursor
+        in: query
+        description: Encrypted page cursor
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: AgEAEzV72ghFEjT-A_hMzT3xAAaqgToU5mg95VyJqXqtOmES5ol5l7JMt3S3sCOWq_512Jtl2y8YXJ1EEHp0HTZVyQxWoJE42-8EpXt9qonl2Tkv6I5HyT2RZVF4HJpO1wE5Dt1JbKSSSg5bZE3KnlfixGG9cdOn5ITRGMHouEFz5kJnIVyCY81MTrSk4dVHk5lNTh0x
+      - name: domainId
+        in: path
+        description: Unique ID of the domain to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RolesList'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/system-roles/{role}:
+    get:
+      tags:
+      - roles
+      summary: Get a system permission set (role) by ID
+      description: "Retrieves details for a specific, system-defined permission set\
+        \ (role) by its unique ID."
+      operationId: retrieveSystemRole
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: role
+        in: path
+        description: Unique ID of the system defined role to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/role-sets/{roleId}:
+    get:
+      tags:
+      - role-sets
+      summary: Retrieves the role resource
+      description: |
+        Retrieves a single permission set (system or custom) by its ID. This endpoint returns a standard 'Role' object for any provided ID, making it the primary method for viewing a role's assignmentSources.
+      operationId: retrieveRole
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: roleId
+        in: path
+        description: Unique ID of the role to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/role-sets/{roleId}/users:
+    get:
+      tags:
+      - role-sets
+      summary: List users associated with a role set by ID
+      description: "Retrieves a list of all users who are assigned a specific permission\
+        \ set (role). The returned list can be filtered by the source of the user's\
+        \ assignment, such as a circleId."
+      operationId: retrieveUsersAssociatedWithRole
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: roleId
+        in: path
+        description: Unique ID of the role to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: circleId
+        in: query
+        description: Unique ID of the circle to filter by source association
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The page limit
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          example: 100
+          default: 100
+      - name: pageCursor
+        in: query
+        description: Encrypted page cursor
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: AgEAEzV72ghFEjT-A_hMzT3xAAaqgToU5mg95VyJqXqtOmES5ol5l7JMt3S3sCOWq_512Jtl2y8YXJ1EEHp0HTZVyQxWoJE42-8EpXt9qonl2Tkv6I5HyT2RZVF4HJpO1wE5Dt1JbKSSSg5bZE3KnlfixGG9cdOn5ITRGMHouEFz5kJnIVyCY81MTrSk4dVHk5lNTh0x
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceWithUsersAssociationList'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/users:
+    get:
+      tags:
+      - users
+      summary: "List users and associated permission sets (roles), applications and\
+        \ application sets"
+      description: "Retrieves a list of users in the domain. The response for each\
+        \ user includes their assigned permission sets (roles), applications, and\
+        \ application sets. The list is filterable by role, userUID and rsql parameter\
+        \ filter."
+      operationId: retrieveUsers
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userUID
+        in: query
+        description: Unique ID of the user to retrieve details for
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: role
+        in: query
+        description: Unique ID of the role to retrieve details for
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: filter
+        in: query
+        description: "RSQL query. Next fields can be used - \"userId\", \"permissions\"\
+          , \"applicationIds\", \"roleIds\", \"systemRoleIds\""
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The page limit
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          example: 100
+          default: 100
+      - name: pageCursor
+        in: query
+        description: Encrypted page cursor
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: AgEAEzV72ghFEjT-A_hMzT3xAAaqgToU5mg95VyJqXqtOmES5ol5l7JMt3S3sCOWq_512Jtl2y8YXJ1EEHp0HTZVyQxWoJE42-8EpXt9qonl2Tkv6I5HyT2RZVF4HJpO1wE5Dt1JbKSSSg5bZE3KnlfixGG9cdOn5ITRGMHouEFz5kJnIVyCY81MTrSk4dVHk5lNTh0x
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsersShortenedList'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/applications/{appId}/users:
+    get:
+      tags:
+      - users
+      summary: List users by application ID
+      description: Retrieves a list of all users who are assigned a specific application.
+      operationId: retrieveUsersByAppId
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: appId
+        in: path
+        description: Unique ID of the application to retrieve users for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The page limit
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          example: 100
+          default: 100
+      - name: pageCursor
+        in: query
+        description: Encrypted page cursor
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: AgEAEzV72ghFEjT-A_hMzT3xAAaqgToU5mg95VyJqXqtOmES5ol5l7JMt3S3sCOWq_512Jtl2y8YXJ1EEHp0HTZVyQxWoJE42-8EpXt9qonl2Tkv6I5HyT2RZVF4HJpO1wE5Dt1JbKSSSg5bZE3KnlfixGG9cdOn5ITRGMHouEFz5kJnIVyCY81MTrSk4dVHk5lNTh0x
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsersShortenedList'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/application-sets:
+    get:
+      tags:
+      - application-sets
+      summary: List application sets
+      description: Returns all application sets defined in the domain.
+      operationId: listApplicationSets
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: filter
+        in: query
+        description: "RSQL query. Next fields can be used - \"applicationSetId\",\
+          \ \"name\", \"description\", \"applications\", \"hasUsers\"."
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: sort
+        in: query
+        description: "Fields to sort by. (use '-' to indicate descending order) <br\
+          \ /><br /><b>For example:</b> sort=name, -description"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The page limit
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          example: 100
+          default: 100
+      - name: pageCursor
+        in: query
+        description: Encrypted page cursor
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: AgEAEzV72ghFEjT-A_hMzT3xAAaqgToU5mg95VyJqXqtOmES5ol5l7JMt3S3sCOWq_512Jtl2y8YXJ1EEHp0HTZVyQxWoJE42-8EpXt9qonl2Tkv6I5HyT2RZVF4HJpO1wE5Dt1JbKSSSg5bZE3KnlfixGG9cdOn5ITRGMHouEFz5kJnIVyCY81MTrSk4dVHk5lNTh0x
+      responses:
+        "200":
+          description: Successfully operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationSetsList'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    post:
+      tags:
+      - application-sets
+      summary: Create an application set
+      description: Creates a new application set in the domain.
+      operationId: createApplicationSet
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        description: Application set create information
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicationSet'
+        required: true
+      responses:
+        "201":
+          description: Successfully created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationSet'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/application-sets/{applicationSetId}:
+    get:
+      tags:
+      - application-sets
+      summary: Get an application set
+      description: Retrieves details for a specific application set.
+      operationId: getApplicationSet
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: applicationSetId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Successfully operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationSet'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    put:
+      tags:
+      - application-sets
+      summary: Update an application set
+      description: Updates the name or description of an application set.
+      operationId: updateApplicationSet
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: applicationSetId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        description: Application set create information
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicationSet'
+        required: true
+      responses:
+        "200":
+          description: Successfully operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationSet'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    delete:
+      tags:
+      - application-sets
+      summary: Delete an application set
+      description: Deletes an application set from the domain.
+      operationId: deleteApplicationSet
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: applicationSetId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Successfully deleted
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/application-sets/{applicationSetId}/users:
+    get:
+      tags:
+      - application-sets
+      summary: List users for an application set
+      description: Returns all users associated with the specified application set.
+        You can filter the list by circleId to show only users linked through a particular
+        circle.
+      operationId: retrieveUsersAssociatedWithApplicationSet
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: applicationSetId
+        in: path
+        description: Unique ID of the application-set to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: circleId
+        in: query
+        description: Unique ID of the circle to filter by source association
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: filter
+        in: query
+        description: RSQL query. Next fields can be used - "userUID".
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The page limit
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          example: 100
+          default: 100
+      - name: pageCursor
+        in: query
+        description: Encrypted page cursor
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: AgEAEzV72ghFEjT-A_hMzT3xAAaqgToU5mg95VyJqXqtOmES5ol5l7JMt3S3sCOWq_512Jtl2y8YXJ1EEHp0HTZVyQxWoJE42-8EpXt9qonl2Tkv6I5HyT2RZVF4HJpO1wE5Dt1JbKSSSg5bZE3KnlfixGG9cdOn5ITRGMHouEFz5kJnIVyCY81MTrSk4dVHk5lNTh0x
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceWithUsersAssociationList'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/application-sets/{applicationSetId}/users/{userUID}:
+    post:
+      tags:
+      - application-sets
+      summary: Associate user with application set
+      description: Associates a user to the specified application set.
+      operationId: associateUserWithApplicationSet
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userUID
+        in: path
+        description: Unique ID of the user
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: applicationSetId
+        in: path
+        description: Unique ID of the role
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: circleId
+        in: query
+        description: Unique ID of the circle responsible for the association
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmptyBodyRequest'
+        required: false
+      responses:
+        "201":
+          description: successful operation
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    delete:
+      tags:
+      - application-sets
+      summary: Removes user from application-set
+      description: Removes the association between a user and an application set.
+      operationId: dissociateUserFromApplicationSet
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userUID
+        in: path
+        description: Unique ID of the user
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: applicationSetId
+        in: path
+        description: Unique ID of the role
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: circleId
+        in: query
+        description: Unique ID of the circle responsible for the association
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: successfully dissociated
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/applications:
+    get:
+      tags:
+      - applications
+      summary: List enabled applications
+      description: Returns all applications enabled for the specified domain.
+      operationId: listDomainApplications
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        description: "Status of returned applications. Can be ACTIVE, INACTIVE or\
+          \ BOTH"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: id
+        in: query
+        description: The list of applications to be retrieved
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            type: string
+      - name: filter
+        in: query
+        description: "RSQL query. Next fields can be used - \"appId\", \"name\", \"\
+          description\", \"status\", \"useTags\""
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: sort
+        in: query
+        description: "Fields to sort by. (use '-' to indicate descending order) <br\
+          \ /><br /><b>For example:</b> sort=lastName, -firstName"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: apiOnly
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: boolean
+      - name: pageLimit
+        in: query
+        description: The page limit
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          example: 100
+          default: 100
+      - name: pageCursor
+        in: query
+        description: Encrypted page cursor
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: AgEAEzV72ghFEjT-A_hMzT3xAAaqgToU5mg95VyJqXqtOmES5ol5l7JMt3S3sCOWq_512Jtl2y8YXJ1EEHp0HTZVyQxWoJE42-8EpXt9qonl2Tkv6I5HyT2RZVF4HJpO1wE5Dt1JbKSSSg5bZE3KnlfixGG9cdOn5ITRGMHouEFz5kJnIVyCY81MTrSk4dVHk5lNTh0x
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationsList'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/applications/{appId}:
+    get:
+      tags:
+      - applications
+      summary: Get an application by ID
+      description: Retrieves details for a specific application enabled in the domain.
+      operationId: retrieveDomainApplication
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: appId
+        in: path
+        description: Unique ID of the application
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/users/{userUID}/applications:
+    get:
+      tags:
+      - users
+      summary: List a user's applications by ID
+      description: Retrieves a list of all applications assigned to a specific user
+        with **userUID**.
+      operationId: listUserApplications
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userUID
+        in: path
+        description: Unique ID of the user to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: included
+        in: query
+        description: includes applications referenced via includedApplications
+        required: false
+        allowEmptyValue: true
+        style: form
+        explode: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationRefList'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/users/{userUID}/applications/{appId}:
+    post:
+      tags:
+      - users
+      summary: Assign an application to a user by ID
+      description: Assigns a specific application to a user with **userUID**.
+      operationId: addApplicationToUser
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userUID
+        in: path
+        description: Unique ID of the user
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: appId
+        in: path
+        description: Unique ID of the application
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmptyBodyRequest'
+        required: false
+      responses:
+        "201":
+          description: Successfully added app to user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    delete:
+      tags:
+      - users
+      summary: Remove an application from a user by ID
+      description: Removes the assignment of a specific application from a user with
+        **userUID**.
+      operationId: removeApplicationFromUser
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userUID
+        in: path
+        description: Unique ID of the user
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: appId
+        in: path
+        description: Unique ID of the application
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: The app was deleted successfully from user
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/users/{userUID}/application-sets:
+    get:
+      tags:
+      - users
+      summary: List a user's application sets
+      description: Retrieves a list of all application sets assigned to a specific
+        user.
+      operationId: retrieveApplicationSetsAssociatedWithUser
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userUID
+        in: path
+        description: Unique ID of the user to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: circleId
+        in: query
+        description: Unique ID of the circle to filter by source association
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The page limit
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          example: 100
+          default: 100
+      - name: pageCursor
+        in: query
+        description: Encrypted page cursor
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: AgEAEzV72ghFEjT-A_hMzT3xAAaqgToU5mg95VyJqXqtOmES5ol5l7JMt3S3sCOWq_512Jtl2y8YXJ1EEHp0HTZVyQxWoJE42-8EpXt9qonl2Tkv6I5HyT2RZVF4HJpO1wE5Dt1JbKSSSg5bZE3KnlfixGG9cdOn5ITRGMHouEFz5kJnIVyCY81MTrSk4dVHk5lNTh0x
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResourcesAssociationList'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/users/{userUID}/permissions:
+    get:
+      tags:
+      - users
+      summary: List a user's permissions
+      description: Retrieves a list of all permissions for a specific user.
+      operationId: listUserPermissions
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userUID
+        in: path
+        description: Unique ID of the user
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: from
+        in: query
+        description: "Defines which permissions will be returned and can have four\
+          \ values - roles, application-sets, direct, both. Kept 'both' value for\
+          \ retro-compatibility purposes since it represents all permissions."
+        required: true
+        style: form
+        explode: true
+        schema:
+          type: string
+          default: both
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PermissionsRefList'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/users/{userUID}/permissions/{permission}:
+    post:
+      tags:
+      - users
+      summary: Add a permission to a user
+      description: "Assigns a single, specific permission directly to a user."
+      operationId: addPermissionToUser
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userUID
+        in: path
+        description: Unique ID of the user
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: permission
+        in: path
+        description: Unique ID of the permission
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmptyBodyRequest'
+        required: false
+      responses:
+        "201":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdatedPermissions'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    delete:
+      tags:
+      - users
+      summary: Remove a permission from a user
+      description: "Removes a single, specific permission that was assigned directly\
+        \ to a user."
+      operationId: removePermissionFromUser
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userUID
+        in: path
+        description: Unique ID of the user
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: permission
+        in: path
+        description: Unique ID of the permission
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Successfully deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdatedPermissions'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/users/{userUID}/permissions-roles:
+    get:
+      tags:
+      - users
+      summary: List a user's permissions with sources
+      description: "Retrieves a user's complete list of permissions and shows the\
+        \ source of each one. For each permission , the response details whether it\
+        \ was assigned directly or inherited from one or more permission sets (roles).\
+        \ It also includes information on whether tagMatching is enabled for that\
+        \ assignment, which is used for advanced, tag-based access control."
+      operationId: listUserPermissionRoles
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userUID
+        in: path
+        description: Unique ID of the user
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PermissionsRoleList'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/roles/{role}/permissions/{permission}:
+    post:
+      tags:
+      - roles
+      summary: Add a permission to a permission set
+      description: Assigns a specific permission to the specified permission set (role).
+      operationId: addPermissionToRole
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: role
+        in: path
+        description: Unique ID of the role
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: permission
+        in: path
+        description: Unique ID of the permission
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmptyBodyRequest'
+        required: false
+      responses:
+        "201":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    delete:
+      tags:
+      - roles
+      summary: Remove a permission from a permission set
+      description: Removes a specific permission from the specified permission set
+        (role).
+      operationId: removePermissionFromRole
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: role
+        in: path
+        description: Unique ID of the role
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: permission
+        in: path
+        description: Unique ID of the permission
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/users/{userUID}/role-sets:
+    get:
+      tags:
+      - users
+      summary: List a user's permission sets (roles)
+      description: Retrieves a list of all permission sets (roles) assigned to a specific
+        user. The list is filterable by circleId as the source of the association.
+      operationId: retrieveRolesAssociatedWithUser
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userUID
+        in: path
+        description: Unique ID of the user to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: circleId
+        in: query
+        description: Unique ID of the circle to filter by source association
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The page limit
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          example: 100
+          default: 100
+      - name: pageCursor
+        in: query
+        description: Encrypted page cursor
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: AgEAEzV72ghFEjT-A_hMzT3xAAaqgToU5mg95VyJqXqtOmES5ol5l7JMt3S3sCOWq_512Jtl2y8YXJ1EEHp0HTZVyQxWoJE42-8EpXt9qonl2Tkv6I5HyT2RZVF4HJpO1wE5Dt1JbKSSSg5bZE3KnlfixGG9cdOn5ITRGMHouEFz5kJnIVyCY81MTrSk4dVHk5lNTh0x
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResourcesAssociationList'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/users/{userUID}/roles:
+    get:
+      tags:
+      - users
+      summary: List a user's custom permission sets (roles) by ID
+      description: Retrieves a list of all custom defined permission sets (roles)
+        assigned to a specific user.
+      operationId: listUserRoles
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userUID
+        in: path
+        description: Unique ID of the user to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: filter
+        in: query
+        description: "RSQL query. <br /> The following fields are supported: name,\
+          \ description, status, useTags."
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: "useTags[]=in=(SUPPORT)"
+      - name: sort
+        in: query
+        description: "Fields to sort by (use '-' to indicate descending order). <br\
+          \ /> The following fields are supported: role, name, status."
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: -name
+      - name: pageLimit
+        in: query
+        description: The page limit
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          example: 100
+          default: 100
+      - name: pageCursor
+        in: query
+        description: Encrypted page cursor
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: AgEAEzV72ghFEjT-A_hMzT3xAAaqgToU5mg95VyJqXqtOmES5ol5l7JMt3S3sCOWq_512Jtl2y8YXJ1EEHp0HTZVyQxWoJE42-8EpXt9qonl2Tkv6I5HyT2RZVF4HJpO1wE5Dt1JbKSSSg5bZE3KnlfixGG9cdOn5ITRGMHouEFz5kJnIVyCY81MTrSk4dVHk5lNTh0x
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RolesShortenedList'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/users/{userUID}/roles/{role}:
+    post:
+      tags:
+      - users
+      summary: Assign a permission set (role) to a user
+      description: Assigns a specific permission set (role) to a user.
+      operationId: assignRoleToUser
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userUID
+        in: path
+        description: Unique ID of the user
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: role
+        in: path
+        description: Unique ID of the role
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmptyBodyRequest'
+        required: false
+      responses:
+        "201":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    delete:
+      tags:
+      - users
+      summary: Remove a permission set (role) from a user
+      description: Removes the assignment of a specific permission set (role) from
+        a user.
+      operationId: UnassignRoleFromUser
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userUID
+        in: path
+        description: Unique ID of the user
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: role
+        in: path
+        description: Unique ID of the role
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: successfully unassigned
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/users/{userUID}/tags/{tagId}:
+    post:
+      tags:
+      - users
+      summary: Add a tag to a user
+      description: Associates a specific tag with a user.
+      operationId: addTagToUser
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userUID
+        in: path
+        description: Unique ID of the user
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: tagId
+        in: path
+        description: Unique ID of the tag
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmptyBodyRequest'
+        required: false
+      responses:
+        "201":
+          description: Successful operation
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    delete:
+      tags:
+      - users
+      summary: Remove a tag from a user
+      description: Removes the association of a specific tag from a user.
+      operationId: removeTagFromUser
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userUID
+        in: path
+        description: Unique ID of the user
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: tagId
+        in: path
+        description: Unique ID of the tag
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Successfully deleted
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/users/{userUID}/tags:
+    get:
+      tags:
+      - users
+      summary: List a user's tags
+      description: Retrieves a list of all tags associated with a specific user.
+      operationId: listUserTags
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userUID
+        in: path
+        description: Unique ID of the user
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagsPage'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/user-profiles/{userProfileId}/role:
+    get:
+      tags:
+      - user-profiles
+      summary: Retrieve a user profile's equivalent role
+      description: Retrieves the equivalent role associated with a specific user profile.
+      operationId: getUserProfileRole
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userProfileId
+        in: path
+        description: Unique UID of the user profile to retrieve role for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/user-profiles/{userProfileId}/permissions:
+    get:
+      tags:
+      - user-profiles
+      summary: List user profile permissions
+      description: Retrieves a paginated list of all permissions that are assigned
+        to a specific user profile.
+      operationId: getUserProfilePermissions
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userProfileId
+        in: path
+        description: Unique UID of the user profile to retrieve permissions for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The page limit
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          example: 100
+          default: 100
+      - name: pageCursor
+        in: query
+        description: Encrypted page cursor
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: AgEAEzV72ghFEjT-A_hMzT3xAAaqgToU5mg95VyJqXqtOmES5ol5l7JMt3S3sCOWq_512Jtl2y8YXJ1EEHp0HTZVyQxWoJE42-8EpXt9qonl2Tkv6I5HyT2RZVF4HJpO1wE5Dt1JbKSSSg5bZE3KnlfixGG9cdOn5ITRGMHouEFz5kJnIVyCY81MTrSk4dVHk5lNTh0x
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PermissionsList'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/user-profiles/{userProfileId}/permissions/{permission}:
+    post:
+      tags:
+      - user-profiles
+      summary: Add permission to user profile
+      description: Creates an association between a specific user profile and a VCC
+        permission.
+      operationId: addPermissionToUserProfile
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userProfileId
+        in: path
+        description: Unique ID of the user profile to retrieve role for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: permission
+        in: path
+        description: Unique ID of the permission
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmptyBodyRequest'
+        required: false
+      responses:
+        "201":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdatedPermissions'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    delete:
+      tags:
+      - user-profiles
+      summary: Delete permission from user profile
+      description: Removes the association between a specific user profile and a VCC
+        permission.
+      operationId: removePermissionFromUserProfile
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain to retrieve details for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userProfileId
+        in: path
+        description: Unique ID of the user profile to retrieve role for
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: permission
+        in: path
+        description: Unique ID of the permission
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Successfully deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdatedPermissions'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/users/{userUID}/applications:copy:
+    post:
+      tags:
+      - users
+      summary: Copy applications to a user by ID
+      description: Copies all application assignments from a source user (specified
+        by **fromUser**) to the target user.
+      operationId: copyUserApplications
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userUID
+        in: path
+        description: Unique userUID of target user
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: fromUser
+        in: query
+        description: Unique userUID of source user
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmptyBodyRequest'
+        required: false
+      responses:
+        "204":
+          description: Successfully copied
+        "400":
+          description: |
+            Indicates an error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/users/{userUID}/permissions:copy:
+    post:
+      tags:
+      - users
+      summary: Copy permissions to a user by ID
+      description: Copies all directly assigned permissions (by **userUID**) from
+        a source user (specified by **fromUser**) to the target user.
+      operationId: copyUserPermissions
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userUID
+        in: path
+        description: Unique userUID of target user
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: fromUser
+        in: query
+        description: Unique userUID of source user
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmptyBodyRequest'
+        required: false
+      responses:
+        "204":
+          description: Successfully copied
+        "400":
+          description: |
+            Indicates an error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/users/{userUID}/roles:copy:
+    post:
+      tags:
+      - users
+      summary: Copy permission sets (roles) to a user by ID
+      description: "Copies user roles to user with **userUID** from **fromUser**.\
+        \ The sources of permission sets, application sets will not be copied. The\
+        \ sources will remain **direct** even if the original user got the assignment\
+        \ through a circle."
+      operationId: copyUserRoles
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userUID
+        in: path
+        description: Unique userUID of target user
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: fromUser
+        in: query
+        description: Unique userUID of source user
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmptyBodyRequest'
+        required: false
+      responses:
+        "204":
+          description: Successfully copied
+        "400":
+          description: |
+            Indicates an error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/tags:
+    get:
+      tags:
+      - tags
+      summary: List tags
+      description: Returns all tags associated with the specified domain.
+      operationId: listTags
+      parameters:
+      - name: domainId
+        in: path
+        description: "The domain identifier (max length: 50)"
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: pageCursor
+        in: query
+        description: The page cursor to retrieve the particular page of results.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+        example: eyJxdWVyeURpZ2VzdCI6MCwicGFnZU9mZnNldCI6MSwiZGJDdXJzb3IiOiIifQ
+      - name: pageLimit
+        in: query
+        description: The page limit. Maximum of 100 and may return less than requested
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+          example: 100
+          default: 100
+        example: 100
+      - name: filter
+        in: query
+        description: "#### RSQL based filter. \nThe allowed filters are \n* filtering\
+          \ on tagIds equals (==) or in multiple values (=in=). \n* filtering by parent\
+          \ is null (=isnull=true) or parent.TagId equals (==) or in multiple values\
+          \ (=in=).\n* filtering by name equals (==) and supporting wildcard (*).\n"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+        example: |
+          * tagId=in=(25d34dec-ac47-44c5-bbb1-10578f6b6c11,cb51e0a8-ca68-4a13-8816-153f8c4146e1)
+          * (deprecated) parent.tagId=isnull=true
+          * parent=isnull=true
+          * parent.tagId==25d34dec-ac47-44c5-bbb1-10578f6b6c11
+          * parent.tagId=in=(25d34dec-ac47-44c5-bbb1-10578f6b6c11,cb51e0a8-ca68-4a13-8816-153f8c4146e1)
+          * name==*tag*
+      responses:
+        "200":
+          description: Tags List
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagsPage'
+        "400":
+          description: |
+            Indicates an error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    post:
+      tags:
+      - tags
+      summary: Create a tag
+      description: Creates a new tag in the domain.
+      operationId: createTag
+      parameters:
+      - name: domainId
+        in: path
+        description: "The domain identifier (max length: 50)"
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DomainTag'
+        required: true
+      responses:
+        "201":
+          description: Successfully created the tag.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DomainTag'
+        "400":
+          description: |
+            Indicates an error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/tags/{tagId}:
+    get:
+      tags:
+      - tags
+      summary: Get a tag
+      description: Retrieves details for a specific tag by its unique identifier.
+      operationId: getTagById
+      parameters:
+      - name: domainId
+        in: path
+        description: "The domain identifier (max length: 50)"
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: tagId
+        in: path
+        description: The unique Tag identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Returns tag for the tagId.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DomainTag'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    put:
+      tags:
+      - tags
+      summary: Update a tag.
+      description: Updates the name or description of a tag.
+      operationId: updateTag
+      parameters:
+      - name: domainId
+        in: path
+        description: "The domain identifier (max length: 50)"
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: tagId
+        in: path
+        description: The unique Tag identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        description: Updated tag
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DomainTag'
+        required: true
+      responses:
+        "200":
+          description: Successfully updated the tag.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DomainTag'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    delete:
+      tags:
+      - tags
+      summary: Delete a tag
+      description: Deletes a tag from the domain.
+      operationId: deleteTag
+      parameters:
+      - name: domainId
+        in: path
+        description: "The domain identifier (max length: 50)"
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: tagId
+        in: path
+        description: The unique Tag identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Successfully deleted
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /acl/v1/domains/{domainId}/allowed-cors-origins:
+    get:
+      tags:
+      - allowed-cors-origins
+      summary: List allowed CORS origins
+      description: |
+        Retrieves a list of all external web domains (origins) that are currently permitted to make  CORS requests.
+      operationId: listAllowedCorsOrigins
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Successfully returned allowed origins list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AllowedOrigins'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    put:
+      tags:
+      - allowed-cors-origins
+      summary: Update allowed CORS origins
+      description: |
+        Updates the access list by replacing all currently allowed origins with the new list provided in the request body.
+      operationId: modifyAllowedCorsOrigins
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AllowedOrigins'
+        required: true
+      responses:
+        "200":
+          description: Successfully modified allowed cors origins list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AllowedOrigins'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+components:
+  schemas:
+    PermissionsList:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Permission'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    PermissionsRefList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PermissionRef'
+    PermissionRef:
+      type: object
+      properties:
+        permission:
+          maxLength: 64
+          type: string
+          description: "permission id, should match pattern `^[A-Za-z0-9.-]*`"
+        uri:
+          type: string
+    Permission:
+      required:
+      - name
+      - permission
+      type: object
+      properties:
+        permission:
+          maxLength: 64
+          type: string
+          description: "permission id, should match pattern `^[A-Za-z0-9.-]*`"
+        uri:
+          type: string
+          readOnly: true
+        name:
+          maxLength: 64
+          type: string
+        description:
+          maxLength: 250
+          type: string
+        status:
+          type: string
+          description: |
+            Defining is permission active or not. Two values are possible: ACTIVE or INACTIVE.
+        useTags:
+          type: array
+          items:
+            type: string
+            description: |
+              Possible values: SYSTEM_MANAGED, UI, INTERNAL
+    ApplicationsList:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Application'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    ApplicationRefList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApplicationRef'
+    ApplicationRef:
+      type: object
+      properties:
+        appId:
+          maxLength: 64
+          type: string
+          description: "application id, should match pattern `^[A-Za-z0-9.-]*`"
+        uri:
+          type: string
+        assignmentSources:
+          type: array
+          description: "Information about source assignments of application, available\
+            \ when integrated with user data"
+          nullable: true
+          items:
+            $ref: '#/components/schemas/LinkAssociation'
+    AccessRequirement:
+      type: object
+      properties:
+        permissions:
+          type: array
+          items:
+            type: string
+    ApplicationSetsList:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApplicationSet'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    ApplicationSet:
+      required:
+      - applicationSetId
+      - applications
+      - permissions
+      type: object
+      properties:
+        applicationSetId:
+          type: string
+          readOnly: true
+        name:
+          maxLength: 64
+          type: string
+        description:
+          maxLength: 250
+          type: string
+        applications:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApplicationRef'
+        permissions:
+          type: array
+          readOnly: true
+          items:
+            $ref: '#/components/schemas/PermissionRef'
+        hasUsers:
+          type: boolean
+          readOnly: true
+    ApplicationSetRef:
+      required:
+      - applicationSetId
+      - uri
+      type: object
+      properties:
+        applicationSetId:
+          type: string
+          readOnly: true
+        uri:
+          type: string
+          readOnly: true
+    Application:
+      type: object
+      properties:
+        appId:
+          maxLength: 64
+          type: string
+          description: "application id, should match pattern `^[A-Za-z0-9.-]*`"
+          readOnly: true
+        uri:
+          type: string
+          readOnly: true
+        name:
+          maxLength: 64
+          type: string
+        description:
+          maxLength: 250
+          type: string
+        status:
+          type: string
+          description: |
+            Defining is application active or not. Two values are possible: ACTIVE or INACTIVE.
+        includedApplications:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApplicationRef'
+        minimumAccess:
+          $ref: '#/components/schemas/AccessRequirement'
+        mappedVccId:
+          type: array
+          items:
+            type: string
+        useTags:
+          type: array
+          items:
+            type: string
+            description: |
+              Possible values: SYSTEM_MANAGED, UI
+        assignmentSources:
+          type: array
+          description: "Information about source assignments of application, available\
+            \ when integrated with user data"
+          nullable: true
+          items:
+            $ref: '#/components/schemas/LinkAssociation'
+    RolesList:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    RolesShortenedList:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleShortened'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    RoleCreationReq:
+      required:
+      - name
+      type: object
+      properties:
+        name:
+          maxLength: 64
+          type: string
+        description:
+          maxLength: 250
+          type: string
+        status:
+          type: string
+          description: |
+            Defining is role active or not. Two values are possible: ACTIVE or INACTIVE.
+        permissions:
+          type: array
+          items:
+            type: string
+        filter:
+          $ref: '#/components/schemas/TagFilter'
+    Role:
+      required:
+      - name
+      - role
+      - scopes
+      type: object
+      properties:
+        role:
+          maxLength: 64
+          type: string
+          description: "role id, should match pattern `^[A-Za-z0-9.-]*`"
+        name:
+          maxLength: 64
+          type: string
+        description:
+          maxLength: 250
+          type: string
+        status:
+          type: string
+          description: |
+            Defining is role active or not. Two values are possible: ACTIVE or INACTIVE.
+        uri:
+          type: string
+          readOnly: true
+        statusLastModifiedOn:
+          type: string
+          format: date-time
+          readOnly: true
+        statusLastModifiedBy:
+          type: string
+          readOnly: true
+        useTags:
+          type: array
+          items:
+            type: string
+            description: |
+              Possible values: SYSTEM_MANAGED, CUSTOM_ROLE, USER_PROFILE, LEGACY_ONLY, CLOUD_ONLY, SUPPORT
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Permission'
+        hasUsers:
+          type: boolean
+          readOnly: true
+        userProfileId:
+          type: string
+          readOnly: true
+        filter:
+          $ref: '#/components/schemas/TagFilter'
+        assignmentSources:
+          type: array
+          description: Information about source assignments for role available when
+            integrated in user resource
+          nullable: true
+          readOnly: true
+          items:
+            $ref: '#/components/schemas/LinkAssociation'
+        scopes:
+          type: array
+          readOnly: true
+          items:
+            type: string
+            description: Scope identifiers associated with the role. Used in support
+              system roles.
+        createdOn:
+          type: string
+          format: date-time
+          readOnly: true
+        createdBy:
+          type: string
+          readOnly: true
+        lastModifiedOn:
+          type: string
+          format: date-time
+          readOnly: true
+        lastModifiedBy:
+          type: string
+          readOnly: true
+    RoleShortened:
+      required:
+      - assignmentSources
+      - name
+      - role
+      - scopes
+      type: object
+      properties:
+        role:
+          maxLength: 64
+          type: string
+          description: "role id, should match pattern `^[A-Za-z0-9.-]*`"
+        name:
+          maxLength: 64
+          type: string
+        description:
+          maxLength: 250
+          type: string
+        status:
+          type: string
+          description: |
+            Defining is role active or not. Two values are possible: ACTIVE or INACTIVE.
+        uri:
+          type: string
+          readOnly: true
+        statusLastModifiedOn:
+          type: string
+          format: date-time
+          readOnly: true
+        statusLastModifiedBy:
+          type: string
+          readOnly: true
+        useTags:
+          type: array
+          items:
+            type: string
+            description: |
+              Possible values: SYSTEM_MANAGED, CUSTOM_ROLE, USER_PROFILE, LEGACY_ONLY, CLOUD_ONLY
+        hasUsers:
+          type: boolean
+          readOnly: true
+        userProfileId:
+          type: string
+          readOnly: true
+        filter:
+          $ref: '#/components/schemas/TagFilter'
+        createdOn:
+          type: string
+          format: date-time
+          readOnly: true
+        createdBy:
+          type: string
+          readOnly: true
+        lastModifiedOn:
+          type: string
+          format: date-time
+          readOnly: true
+        lastModifiedBy:
+          type: string
+          readOnly: true
+        assignmentSources:
+          type: array
+          readOnly: true
+          items:
+            $ref: '#/components/schemas/LinkAssociation'
+        scopes:
+          type: array
+          readOnly: true
+          items:
+            type: string
+            description: Scope identifiers associated with the role. Used in support
+              system roles.
+    User:
+      type: object
+      properties:
+        userUID:
+          type: string
+          readOnly: true
+        uri:
+          type: string
+          readOnly: true
+        permissions:
+          type: array
+          items:
+            type: string
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+        applicationSets:
+          type: array
+          readOnly: true
+          items:
+            $ref: '#/components/schemas/ApplicationSetRef'
+        applications:
+          type: array
+          items:
+            $ref: '#/components/schemas/Application'
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/TagRef'
+        createdOn:
+          type: string
+          format: date-time
+          readOnly: true
+        createdBy:
+          type: string
+          readOnly: true
+        lastModifiedOn:
+          type: string
+          format: date-time
+          readOnly: true
+        lastModifiedBy:
+          type: string
+          readOnly: true
+    UsersShortenedList:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserShortened'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    UserShortened:
+      type: object
+      properties:
+        userUID:
+          type: string
+          readOnly: true
+        uri:
+          type: string
+          readOnly: true
+        permissions:
+          type: array
+          items:
+            type: string
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleShortened'
+        applicationSets:
+          type: array
+          readOnly: true
+          items:
+            $ref: '#/components/schemas/ApplicationSetRef'
+        applications:
+          type: array
+          items:
+            $ref: '#/components/schemas/Application'
+        createdOn:
+          type: string
+          format: date-time
+          readOnly: true
+        createdBy:
+          type: string
+          readOnly: true
+        lastModifiedOn:
+          type: string
+          format: date-time
+          readOnly: true
+        lastModifiedBy:
+          type: string
+          readOnly: true
+    ResourceWithUsersAssociationList:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResourceWithUsersAssociation'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    ResourceWithUsersAssociation:
+      required:
+      - links
+      - userUID
+      type: object
+      properties:
+        userUID:
+          type: string
+          description: Unique identifier of the user
+          readOnly: true
+        links:
+          type: array
+          description: List of sources of the association
+          items:
+            $ref: '#/components/schemas/LinkAssociation'
+    UserResourcesAssociationList:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserResourcesAssociation'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    UserResourcesAssociation:
+      required:
+      - links
+      - setId
+      type: object
+      properties:
+        setId:
+          type: string
+          description: Unique identifier of the resource set
+          readOnly: true
+        links:
+          type: array
+          description: List of sources of the association
+          items:
+            $ref: '#/components/schemas/LinkAssociation'
+    LinkAssociation:
+      required:
+      - rel
+      type: object
+      properties:
+        id:
+          type: string
+          description: Identifier of assignment (e.g. circleId if association was
+            made by circle)
+          nullable: true
+          readOnly: true
+        rel:
+          type: string
+          description: "Association source relation (possible values: circle, direct,\
+            \ set, user-profile)"
+          readOnly: true
+        uri:
+          type: string
+          description: A valid uri to the referenced assignment source
+          nullable: true
+          readOnly: true
+    RoleUpdateReq:
+      type: object
+      properties:
+        name:
+          maxLength: 64
+          type: string
+        description:
+          maxLength: 250
+          type: string
+        status:
+          type: string
+          description: |
+            Defining is role active or not. Two values are possible: ACTIVE or INACTIVE.
+        filter:
+          $ref: '#/components/schemas/TagFilter'
+    Origin:
+      required:
+      - origin
+      type: object
+      properties:
+        origin:
+          type: string
+          format: url
+    AllowedOrigins:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          maxItems: 100
+          minItems: 0
+          type: array
+          description: Cross-origin URLs allowed to access APIs
+          items:
+            $ref: '#/components/schemas/Origin'
+    Paging:
+      type: object
+      properties:
+        pageLimit:
+          type: integer
+          description: "The pageLimit used, the pageLimit may be smaller than requested\
+            \ because of a system imposed limit."
+          example: 100
+          default: 100
+        next:
+          type: string
+          description: The URI needed to retrieve the next page of items
+          readOnly: true
+          example: /acl/v1/domains/1/users?pageCursor=AgEAEzV72ghFEjT-A_hMzT3xAAaqgToU5mg95VyJqXqtOmES5ol5l7JMt3S3sCOWq_512Jtl2y8YXJ1EEHp0HTZVyQxWoJE42-8EpXt9qonl2Tkv6I5HyT2RZVF4HJpO1wE5Dt1JbKSSSg5bZE3KnlfixGG9cdOn5ITRGMHouEFz5kJnIVyCY81MTrSk4dVHk5lNTh0x&pageLimit=100
+    EmptyBodyRequest:
+      type: object
+    HttpError:
+      required:
+      - traceId
+      type: object
+      properties:
+        traceId:
+          type: string
+          description: A tracing identifier to allow the message as received by a
+            client to be correlated with the error messages on the server.
+        details:
+          type: array
+          description: Additional details that indicates the cause of the error.
+          items:
+            $ref: '#/components/schemas/HttpErrorDetail'
+    HttpErrorDetail:
+      required:
+      - code
+      - message
+      type: object
+      properties:
+        code:
+          type: string
+          description: Error code associated to the error detail.
+        message:
+          type: string
+          description: Error message associated to the error detail.
+        path:
+          type: string
+          description: "Path to the path paremeter, query parameter, request object\
+            \ or attribute that caused this error detail."
+        invalidValue:
+          type: string
+          description: The value of the item that caused the error.
+    TagsPage:
+      required:
+      - items
+      - paging
+      type: object
+      properties:
+        tags:
+          type: array
+          description: This property is deprecated use the "items" property.
+          items:
+            $ref: '#/components/schemas/DomainTag'
+        items:
+          type: array
+          description: List of tags.
+          items:
+            $ref: '#/components/schemas/DomainTag'
+        paging:
+          $ref: '#/components/schemas/Paging'
+      description: A Page of Tags
+    DomainTag:
+      required:
+      - name
+      type: object
+      properties:
+        tagId:
+          type: string
+          description: A domain level unique identifier for the Tag
+          readOnly: true
+          example: 395350e6-1c07-44d9-8197-a40fc57f7aa2
+        uri:
+          type: string
+          description: The readonly URI to the tag instance
+          readOnly: true
+        name:
+          maxLength: 300
+          minLength: 3
+          type: string
+          description: A domain level unique name for the Tag
+          readOnly: false
+          example: West Coast Sales
+        description:
+          maxLength: 500
+          type: string
+          description: An optional description of the Tag
+          readOnly: false
+        parent:
+          $ref: '#/components/schemas/TagRef'
+      description: Represents a Tag Information
+    TagRef:
+      type: object
+      properties:
+        tagId:
+          type: string
+          description: A domain level unique identifier for the Tag
+          example: 395350e6-1c07-44d9-8197-a40fc57f7aa2
+        uri:
+          type: string
+          description: The URI to the tag instance.
+      description: A Reference to a Tag in the system
+    TagFilter:
+      type: object
+      properties:
+        tagMatching:
+          type: boolean
+          default: false
+    PermissionsRoleList:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PermissionsRole'
+    PermissionsRole:
+      required:
+      - permission
+      type: object
+      properties:
+        permission:
+          type: string
+          description: "permission id, should match pattern `^[A-Za-z0-9.-]*`"
+        uri:
+          type: string
+        assignedDirectly:
+          type: boolean
+        tagFilter:
+          $ref: '#/components/schemas/TagFilter'
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleTag'
+        applicationSets:
+          type: array
+          readOnly: true
+          items:
+            $ref: '#/components/schemas/ApplicationSetRef'
+    RoleTag:
+      required:
+      - role
+      type: object
+      properties:
+        role:
+          type: string
+          description: "role id, should match pattern `^[A-Za-z0-9.-]*`"
+        uri:
+          type: string
+        tagFilter:
+          $ref: '#/components/schemas/TagFilter'
+    UpdatedPermissions:
+      required:
+      - added
+      - removed
+      type: object
+      properties:
+        added:
+          type: array
+          items:
+            type: string
+        removed:
+          type: array
+          items:
+            type: string
+  responses:
+    "400":
+      description: |
+        Indicates an error in the client request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    "401":
+      description: |
+        Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    "403":
+      description: |
+        Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    "404":
+      description: |
+        Not Found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    "409":
+      description: |
+        Item already exists and not matches creation request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    "500":
+      description: |
+        Internal Server Error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    TooManyRequests:
+      description: "Too many requests, retry the request only after `RetryAfter` if\
+        \ present"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    ServiceUnavailable:
+      description: "Service unavailable, retry the request only after `RetryAfter`\
+        \ if present"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+  parameters:
+    pageLimit:
+      name: pageLimit
+      in: query
+      description: The page limit
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: integer
+        example: 100
+        default: 100
+    pageCursor:
+      name: pageCursor
+      in: query
+      description: Encrypted page cursor
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        example: AgEAEzV72ghFEjT-A_hMzT3xAAaqgToU5mg95VyJqXqtOmES5ol5l7JMt3S3sCOWq_512Jtl2y8YXJ1EEHp0HTZVyQxWoJE42-8EpXt9qonl2Tkv6I5HyT2RZVF4HJpO1wE5Dt1JbKSSSg5bZE3KnlfixGG9cdOn5ITRGMHouEFz5kJnIVyCY81MTrSk4dVHk5lNTh0x

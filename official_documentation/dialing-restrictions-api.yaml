@@ -1,0 +1,823 @@
+openapi: 3.0.3
+info:
+  title: Dialing Restrictions API
+  description: "**Note**: Available for Beta customers only, contact Five9 for more\
+    \ information.\n\nThe Dialing Restrictions API allows you to administer dialing\
+    \ restrictions at the domain level. \nYou can define, update, retrieve, and delete\
+    \ dialing rules that control when and how outbound calls are placed."
+  contact:
+    name: Five9 Support
+    url: https://community.five9.com/
+  license:
+    name: Five9
+  version: 2.0.0
+  x-five9-release-stage: beta
+servers:
+- url: https://api.prod.us.five9.net
+  description: API endpoint for US production domains
+- url: https://api.alpha.us.five9.net
+  description: API base endpoint for US alpha domains
+- url: https://api.prod.ca.five9.net
+  description: API base endpoint for CA production domains
+- url: https://api.prod.eu.five9.net
+  description: API base endpoint for EU production domains
+- url: https://api.prod.in.five9.net
+  description: API base endpoint for India production domains
+- url: https://api.prod.uk.five9.net
+  description: API base endpoint for UK production domains
+tags:
+- name: dialing-restrictions
+  description: API to administer dialing restrictions for a domain
+paths:
+  /lists/v1/domains/{domainId}/dialing-restrictions:
+    get:
+      tags:
+      - dialing-restrictions
+      summary: Get all dialing restrictions
+      description: Retrieve all dialing restrictions configured for a specific domain.
+      operationId: listDialingRestrictions
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: pageCursor
+        in: query
+        description: This is an arbitrary string that allows the server to continue
+          processing of the query for the next page. The service consumer does not
+          need to understand this value only that it must be returned to the server
+          to retrieve the next page.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: MTAxNTExOTQ1MjAwNzI5NDE=
+      - name: pageLimit
+        in: query
+        description: The number of items to return as requested by the service consumer.
+          The service can choose whether to utilize a lower pageLimit value due to
+          internal or performance constraints within the service. This parameter is
+          optional and when not supplied the service can use a reasonable default.
+        required: false
+        style: form
+        explode: true
+        schema:
+          maximum: 400
+          minimum: 1
+          type: integer
+          format: int32
+          default: 100
+      - name: sort
+        in: query
+        description: "Name of the property to sort the results by. Default is \"name\"\
+          . <b>For example:</b> fieldA, if ones needs to sort in descending order\
+          \ then append '-' before the field <b>For example:</b> -fieldA will sort\
+          \ the result in descending order of fieldA. For multiple fields use \"fieldA,\
+          \ -fieldB\", the results will be sorted in ascending order of fieldA and\
+          \ then descending order of fieldB"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          default: name
+      - name: filter
+        in: query
+        description: It takes a REST Query Language (RSQL) string. It can filter based
+          on the property of the schema.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Returns all dialing restrictions for this domain
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DialingRestrictionPage'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    post:
+      tags:
+      - dialing-restrictions
+      summary: Create new dialing restriction
+      description: Use this endpoint to define a new dialing restriction for a specific
+        domain.
+      operationId: createDialingRestriction
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        description: Dialing Restrictions data
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DialingRestriction'
+        required: true
+      responses:
+        "201":
+          description: Successfully created the Dialing Restriction
+          headers:
+            ETag:
+              description: The ETag (or entity tag) HTTP response header is an identifier
+                for a specific version of a resource.
+              required: true
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DialingRestriction'
+        "400":
+          description: Indicates error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /lists/v1/domains/{domainId}/dialing-restrictions/{dialingRestrictionId}:
+    get:
+      tags:
+      - dialing-restrictions
+      summary: Get a dialing restriction by ID
+      description: Use this endpoint to retrieve details about a specific dialing
+        restriction by ID.
+      operationId: retrieveDialingRestriction
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: dialingRestrictionId
+        in: path
+        description: Unique dialing restriction Id
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "536627"
+      responses:
+        "200":
+          description: OK
+          headers:
+            ETag:
+              description: The ETag (or entity tag) HTTP response header is an identifier
+                for a specific version of a resource.
+              required: true
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DialingRestriction'
+        "400":
+          description: Indicates error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    put:
+      tags:
+      - dialing-restrictions
+      summary: Update a dialing restriction
+      description: Use this endpoint to modify the dialing restriction identified
+        by the given ID.
+      operationId: updateDialingRestriction
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: dialingRestrictionId
+        in: path
+        description: Unique dialing restriction Id
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "536627"
+      - name: If-Match
+        in: header
+        description: "The request header that is used to make a conditional requests\
+          \ to update or delete the resource. <br />The 'If-Match' request header\
+          \ value(s) must match the conditional 'ETag' value, obtained from the GET\
+          \ response to the resource. <br/>To force an unconditional update/delete,\
+          \ do NOT set the 'If-Match' header in the request or set it to the wildcard\
+          \ value (*) without quotes. <br />NOTE: The 'If-Match' request header values\
+          \ must be wrapped in quotes, except for the special asterisk (*) wildcard\
+          \ value that can be used to match any resource. <br/>NOTE: The weak entity-tags\
+          \ are NOT allowed in the 'If-Match' request header by this API implementation,\
+          \ since they will never be matched.<br/>"
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          default: '*'
+        examples:
+          single-value:
+            description: "A single value to match against, wrapped in quotes."
+            value: "If-Match: \"gyc13a654329c89090ef5b2c3930249c76ca92d62d\""
+          multiple-values:
+            description: "Multiple values to match against, each wrapped in quotes."
+            value: "If-Match: \"17ab83\", \"54ed81\", \"7872vd\""
+          wildcard:
+            description: "The asterisk is a special value that can be used to match\
+              \ any resource. <br />NOTE: Must NOT be wrapped in quotes."
+            value: "If-Match: *"
+      requestBody:
+        description: request
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DialingRestriction'
+        required: true
+      responses:
+        "200":
+          description: Returns the updated Dialing Restrictions.
+          headers:
+            ETag:
+              description: The ETag (or entity tag) HTTP response header is an identifier
+                for a specific version of a resource.
+              required: true
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DialingRestriction'
+        "400":
+          description: Indicates error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    delete:
+      tags:
+      - dialing-restrictions
+      summary: Delete a dialing restriction
+      description: Use this endpoint to delete the dialing restriction identified
+        by the given ID.
+      operationId: deleteDialingRestriction
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: dialingRestrictionId
+        in: path
+        description: Unique dialing restriction Id
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "536627"
+      - name: If-Match
+        in: header
+        description: "The request header that is used to make a conditional requests\
+          \ to update or delete the resource. <br />The 'If-Match' request header\
+          \ value(s) must match the conditional 'ETag' value, obtained from the GET\
+          \ response to the resource. <br/>To force an unconditional update/delete,\
+          \ do NOT set the 'If-Match' header in the request or set it to the wildcard\
+          \ value (*) without quotes. <br />NOTE: The 'If-Match' request header values\
+          \ must be wrapped in quotes, except for the special asterisk (*) wildcard\
+          \ value that can be used to match any resource. <br/>NOTE: The weak entity-tags\
+          \ are NOT allowed in the 'If-Match' request header by this API implementation,\
+          \ since they will never be matched.<br/>"
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          default: '*'
+        examples:
+          single-value:
+            description: "A single value to match against, wrapped in quotes."
+            value: "If-Match: \"gyc13a654329c89090ef5b2c3930249c76ca92d62d\""
+          multiple-values:
+            description: "Multiple values to match against, each wrapped in quotes."
+            value: "If-Match: \"17ab83\", \"54ed81\", \"7872vd\""
+          wildcard:
+            description: "The asterisk is a special value that can be used to match\
+              \ any resource. <br />NOTE: Must NOT be wrapped in quotes."
+            value: "If-Match: *"
+      responses:
+        "204":
+          description: Dialing Restriction deleted successfully.
+        "400":
+          description: Indicates error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+components:
+  schemas:
+    DayOfWeek:
+      pattern: "^(?:[Ss][Uu][Nn][Dd][Aa][Yy]|[Mm][Oo][Nn][Dd][Aa][Yy]|[Tt][Uu][Ee][Ss][Dd][Aa][Yy]|[Ww][Ee][Dd][Nn][Ee][Ss][Dd][Aa][Yy]|[Tt][Hh][Uu][Rr][Ss][Dd][Aa][Yy]|[Ff][Rr][Ii][Dd][Aa][Yy]|[Ss][Aa][Tt][Uu][Rr][Dd][Aa][Yy])$"
+      type: string
+      description: "Specify the days of week this restriction has to be applied. \n\
+        \n Acceptable values are: [SUNDAY], [MONDAY], [TUESDAY], [WEDNESDAY], [THURSDAY],\
+        \ [FRIDAY], [SATURDAY]. \n\n Values are not case sensitive."
+      x-pattern-message: "must be one of SUNDAY, MONDAY, TUESDAY, WEDNESDAY, THURSDAY,\
+        \ FRIDAY, SATURDAY"
+    TimeWindow:
+      required:
+      - endTime
+      - startTime
+      type: object
+      properties:
+        startTime:
+          $ref: '#/components/schemas/TimeOfDay'
+        endTime:
+          $ref: '#/components/schemas/TimeOfDay'
+      description: "Describes a time window for which dialing restriction should be\
+        \ applied. \n\n startTime should be <b>*before*</b> endTime \n\n When it is\
+        \ not specified it means this restriction will be applied for all day \n\n"
+    DialingRestrictionPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DialingRestriction'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    DialingRestriction:
+      required:
+      - name
+      type: object
+      properties:
+        dialingRestrictionId:
+          type: string
+          description: "<b>[Output Only]</b> The unique identifier for this object."
+          readOnly: true
+        uri:
+          $ref: '#/components/schemas/ResourceURI'
+        name:
+          maxLength: 250
+          minLength: 1
+          type: string
+          description: The name of this dialing restriction.
+        statesProvinces:
+          type: array
+          description: "When this field is null or array is empty, then this dialing\
+            \ restriction will be applied to any region. Otherwise this dialing restriction\
+            \ will be applied to all states/provinces in this array"
+          items:
+            type: string
+        timeWindow:
+          $ref: '#/components/schemas/TimeWindow'
+        daysOfWeek:
+          maximum: 7
+          minimum: 1
+          type: array
+          items:
+            $ref: '#/components/schemas/DayOfWeek'
+        dateWindow:
+          $ref: '#/components/schemas/DateWindow'
+        timezone:
+          type: string
+          description: "Specify the timezone to use for calculating the dates and\
+            \ times for this restriction \n\n if null then campaign's timezone will\
+            \ be inherited."
+        applyToManualCalls:
+          type: boolean
+          description: "If true, the rule is applied to manual calls in addition to\
+            \ \n\n automatically dialed calls. To enforce that queue callbacks follow\
+            \ \n\n this dialing rules, this property must be enabled."
+          default: false
+      description: "The dialing restrictions prevent the platform from calling contacts\
+        \ in specified \n\n states or provinces during specified time windows. You\
+        \ can restrict calls \n\n to the timezone of a phone number or to the fixed\
+        \ time zone. The restrictions \n\n may be applied to manual calls."
+      example:
+        dialingRestrictionId: "1"
+        name: Sample Dialing Rule
+        statesProvinces:
+        - New Mexico
+        - NM
+        - NY
+        - New York
+        - NJ
+        timeWindow:
+          startTime: 09:00
+          endTime: 720
+        dateWindow:
+          startDay: 04-15
+          endDay: 06-20
+        timezone: US/Pacific
+        applyToManualCalls: true
+    DateWindow:
+      required:
+      - endDay
+      - startDay
+      type: object
+      properties:
+        startDay:
+          $ref: '#/components/schemas/MonthDay'
+        endDay:
+          $ref: '#/components/schemas/MonthDay'
+      description: "Describes a date window for which dialing restriction should be\
+        \ applied. \n\n startDay should <b>*not*</b> be after endDay \n\n"
+    HttpError:
+      required:
+      - traceId
+      type: object
+      properties:
+        traceId:
+          type: string
+          description: A tracing identifier to allow the message as received by a
+            client to be correlated with the error messages on the server.
+        details:
+          type: array
+          description: Additional details that indicates the cause of the error.
+          example: []
+          items:
+            $ref: '#/components/schemas/HttpErrorDetail'
+    HttpErrorDetail:
+      required:
+      - code
+      - message
+      type: object
+      properties:
+        code:
+          type: string
+          description: Error code associated to the error detail.
+        message:
+          type: string
+          description: Error message associated to the error detail.
+        path:
+          type: string
+          description: "Path to the path parameter, query parameter, request object\
+            \ or attribute that caused this error detail."
+        invalidValue:
+          type: string
+          description: The value of the item that caused the error.
+    TimeOfDay:
+      pattern: "^([01][0-9]|2[0-3]):([0-5][0-9])$"
+      type: string
+      description: A moment in time provided in the format HH:mm Ex 13:32 for 1:32
+        PM
+      example: "812"
+      x-pattern-message: "must be a time in HH:mm format, for example 13:32"
+    Paging:
+      type: object
+      properties:
+        next:
+          type: string
+          description: "URI of the next page; if value is not included in response,\
+            \ this is the last page."
+        pageLimit:
+          type: integer
+          description: Page limit that was effectively used for this page.
+    ResourceURI:
+      type: string
+      description: Unique resource URI.
+      format: uri
+    MonthDay:
+      pattern: "^(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])$"
+      type: string
+      description: Day of the month provided in the format MM-DD Ex 11-30 for November
+        30th
+      example: 11-30
+      x-pattern-message: "must be a month and day in MM-DD format, for example 11-30"
+  responses:
+    Unauthorized:
+      description: Authentication error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    Forbidden:
+      description: The request could not be authorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    NotFound:
+      description: The specified resource was not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    TooManyRequests:
+      description: The server has received too many requests
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    ServerError:
+      description: An unexpected error has occurred and processing cannot continue
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    BadRequest:
+      description: Indicates error in the client request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    ServiceUnavailable:
+      description: "Service unavailable, retry the request only after `RetryAfter`\
+        \ if present"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+  parameters:
+    domainId:
+      name: domainId
+      in: path
+      description: Id of the domain
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+    filter:
+      name: filter
+      in: query
+      description: It takes a REST Query Language (RSQL) string. It can filter based
+        on the property of the schema.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    sort:
+      name: sort
+      in: query
+      description: "Name of the property to sort the results by. Default is \"name\"\
+        . <b>For example:</b> fieldA, if ones needs to sort in descending order then\
+        \ append '-' before the field <b>For example:</b> -fieldA will sort the result\
+        \ in descending order of fieldA. For multiple fields use \"fieldA, -fieldB\"\
+        , the results will be sorted in ascending order of fieldA and then descending\
+        \ order of fieldB"
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        default: name
+    pageCursor:
+      name: pageCursor
+      in: query
+      description: This is an arbitrary string that allows the server to continue
+        processing of the query for the next page. The service consumer does not need
+        to understand this value only that it must be returned to the server to retrieve
+        the next page.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        example: MTAxNTExOTQ1MjAwNzI5NDE=
+    pageLimit:
+      name: pageLimit
+      in: query
+      description: The number of items to return as requested by the service consumer.
+        The service can choose whether to utilize a lower pageLimit value due to internal
+        or performance constraints within the service. This parameter is optional
+        and when not supplied the service can use a reasonable default.
+      required: false
+      style: form
+      explode: true
+      schema:
+        maximum: 400
+        minimum: 1
+        type: integer
+        format: int32
+        default: 100
+    If-Match:
+      name: If-Match
+      in: header
+      description: "The request header that is used to make a conditional requests\
+        \ to update or delete the resource. <br />The 'If-Match' request header value(s)\
+        \ must match the conditional 'ETag' value, obtained from the GET response\
+        \ to the resource. <br/>To force an unconditional update/delete, do NOT set\
+        \ the 'If-Match' header in the request or set it to the wildcard value (*)\
+        \ without quotes. <br />NOTE: The 'If-Match' request header values must be\
+        \ wrapped in quotes, except for the special asterisk (*) wildcard value that\
+        \ can be used to match any resource. <br/>NOTE: The weak entity-tags are NOT\
+        \ allowed in the 'If-Match' request header by this API implementation, since\
+        \ they will never be matched.<br/>"
+      required: false
+      style: simple
+      explode: false
+      schema:
+        type: string
+        default: '*'
+      examples:
+        single-value:
+          description: "A single value to match against, wrapped in quotes."
+          value: "If-Match: \"gyc13a654329c89090ef5b2c3930249c76ca92d62d\""
+        multiple-values:
+          description: "Multiple values to match against, each wrapped in quotes."
+          value: "If-Match: \"17ab83\", \"54ed81\", \"7872vd\""
+        wildcard:
+          description: "The asterisk is a special value that can be used to match\
+            \ any resource. <br />NOTE: Must NOT be wrapped in quotes."
+          value: "If-Match: *"
+    dialingRestrictionId:
+      name: dialingRestrictionId
+      in: path
+      description: Unique dialing restriction Id
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+        example: "536627"

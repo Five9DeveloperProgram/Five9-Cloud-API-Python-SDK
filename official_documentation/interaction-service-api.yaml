@@ -1,0 +1,2776 @@
+openapi: 3.0.3
+info:
+  title: Interaction Service API
+  description: |
+    The Interaction Service API enables you to manage dispositions and disposition types for campaigns within your organization.
+  contact:
+    name: Five9 Support
+    url: https://community.five9.com/
+  license:
+    name: Five9
+  version: 1.0.131
+servers:
+- url: https://api.prod.us.five9.net
+  description: API endpoint for US production domains
+- url: https://api.alpha.us.five9.net
+  description: API base endpoint for US alpha domains
+- url: https://api.prod.ca.five9.net
+  description: API base endpoint for CA production domains
+- url: https://api.prod.eu.five9.net
+  description: API base endpoint for EU production domains
+- url: https://api.prod.in.five9.net
+  description: API base endpoint for India production domains
+- url: https://api.prod.uk.five9.net
+  description: API base endpoint for UK production domains
+tags:
+- name: variable-types
+- name: variable-types-groups
+- name: dispositions
+  description: Use these endpoints to manage dispositions across your domain.
+- name: campaign-dispositions
+  description: Use these endpoints to manage dispositions in your campaigns.
+- name: campaign-disposition-type
+  description: Use these endpoints to manage the campaign disposition types.
+paths:
+  /interactions/v1/domains/{domainId}/variables:
+    get:
+      tags:
+      - variable-types
+      description: |
+        Fetch the list of all Variable Types configured for the domain.
+        Available fields for sorting and filtering are dispositionId, name, groupId, sensitive, reporting, dataType.
+      operationId: listVariableTypes
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: pageLimit
+        in: query
+        description: "Maximum number of records, returning by request."
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+      - name: pageCursor
+        in: query
+        description: "Cursor for query result fetch. When provided in the paging.next\
+          \ URI, this value is already URL-encoded and should be used as-is in subsequent\
+          \ requests."
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: sort
+        in: query
+        description: |
+          Name of the property to sort the result by. Only "name" and "dataType" properties can be used for sorting.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+        example: sort=-dataType
+      - name: filter
+        in: query
+        description: |
+          Filter must be defined in RSQL syntax. Only "name", "dataType" and "sensitive" properties can be used
+          for filtering, any RSQL operation is allowed. Filter and variableTypeId parameters are mutual exclusive.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+        example: filter=dataType==STRING
+      - name: variableTypeId
+        in: query
+        description: |
+          List of variables types ids to filter the results by.
+          No more than 50 ids are allowed in the list.
+          Only found variable types will be returned, so result may have less items than number of given ids.
+          variableTypeId parameter can't be used with pageLimit, sort and filter parameters.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+        example: "variableTypeId=40000000000001,40000000000300,40000000000301"
+      responses:
+        "200":
+          description: Variable Types list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VariableTypesList'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests to the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+    post:
+      tags:
+      - variable-types
+      description: Create a new custom Variable Type.
+      operationId: createVariableType
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VariableTypeCreateRequest'
+        required: true
+      responses:
+        "201":
+          description: Successfully created.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VariableType'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests to the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+  /interactions/v1/domains/{domainId}/variables/{variableTypeId}:
+    get:
+      tags:
+      - variable-types
+      description: Retrieve a Variable Type.
+      operationId: retrieveVariableType
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: variableTypeId
+        in: path
+        description: Unique ID of the variable type Id.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      responses:
+        "200":
+          description: Variable Type details.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VariableType'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests to the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+    put:
+      tags:
+      - variable-types
+      description: Modify custom Variable Type.
+      operationId: updateVariableType
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: variableTypeId
+        in: path
+        description: Unique ID of the variable type Id.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: If-Match
+        in: header
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VariableTypeUpdateRequest'
+        required: true
+      responses:
+        "200":
+          description: Successfully updated.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VariableType'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "412":
+          description: Precondition failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests to the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+    delete:
+      tags:
+      - variable-types
+      description: Remove a custom Variable Type.
+      operationId: deleteVariableType
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: variableTypeId
+        in: path
+        description: Unique ID of the variable type Id.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: If-Match
+        in: header
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Successfully deleted.
+          content: {}
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "412":
+          description: Precondition failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests to the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+  /interactions/v1/domains/{domainId}/system-variables/{variableTypeSystemId}:
+    get:
+      tags:
+      - variable-types
+      description: Retrieve a system Variable Type.
+      operationId: retrieveSystemVariableType
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: variableTypeSystemId
+        in: path
+        description: Unique system ID of the variable type across all domains.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "-1234"
+      responses:
+        "200":
+          description: System Variable Type details.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VariableType'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests to the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+  /interactions/v1/domains/{domainId}/variable-groups:
+    get:
+      tags:
+      - variable-types-groups
+      description: Fetch the list of Variable Types Groups configured for the domain.
+      operationId: listVariableTypesGroups
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: pageLimit
+        in: query
+        description: "Maximum number of records, returning by request."
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+      - name: pageCursor
+        in: query
+        description: "Cursor for query result fetch. When provided in the paging.next\
+          \ URI, this value is already URL-encoded and should be used as-is in subsequent\
+          \ requests."
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: sort
+        in: query
+        description: |
+          Name of the property to sort the results by. Only "name" property can be used for sorting.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+        example: sort=-name
+      - name: filter
+        in: query
+        description: |
+          Filter must be defined in RSQL syntax.
+          Only "name" and "useTags" properties can be used for filtering, any RSQL operation is allowed.
+          The filter and variableGroupId parameters are mutually exclusive (cannot be used together).
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+        example: "filter=name==CallGroup;useTags[]==SYSTEM_MANAGED"
+      - name: variableGroupId
+        in: query
+        description: |
+          List of variable group ids to filter the results by.
+          No more than 50 ids are allowed in the list.
+          Only found variable groups will be returned, so result may have less items than number of given ids.
+          The variableGroupId parameter can't be used with pageLimit, sort and filter parameters.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+        example: "variableGroupId=40000000000001,40000000000300,40000000000301"
+      responses:
+        "200":
+          description: Successful Operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VariableTypesGroupList'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests to the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+    post:
+      tags:
+      - variable-types-groups
+      description: Create a new custom Variable Types Group.
+      operationId: createVariableTypesGroup
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VariableTypesGroupCreateRequest'
+        required: true
+      responses:
+        "201":
+          description: Successfully created.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VariableTypesGroup'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests to the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+  /interactions/v1/domains/{domainId}/variable-groups/{variableGroupId}:
+    get:
+      tags:
+      - variable-types-groups
+      description: Retrieve a Variable Types Group definition.
+      operationId: retrieveVariableTypesGroup
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: variableGroupId
+        in: path
+        description: Unique ID of the Variable Type Group.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      responses:
+        "200":
+          description: Variable Types Group details.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VariableTypesGroup'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests to the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+    put:
+      tags:
+      - variable-types-groups
+      description: Modify custom Variable Types Group.
+      operationId: updateVariableTypesGroup
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: variableGroupId
+        in: path
+        description: Unique ID of the Variable Type Group.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: If-Match
+        in: header
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VariableTypesGroupUpdateRequest'
+        required: true
+      responses:
+        "200":
+          description: Successfully updated.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VariableTypesGroup'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "412":
+          description: Precondition failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests to the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+    delete:
+      tags:
+      - variable-types-groups
+      description: Remove a custom Variable Types Group.
+      operationId: deleteVariableTypesGroup
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: variableGroupId
+        in: path
+        description: Unique ID of the Variable Type Group.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: If-Match
+        in: header
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Successfully deleted.
+          content: {}
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "412":
+          description: Precondition failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests to the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+  /interactions/v1/domains/{domainId}/dispositions:
+    get:
+      tags:
+      - dispositions
+      summary: Returns a list of domain dispositions.
+      description: Returns a list of all the existing domain dispositions.
+      operationId: listDispositions
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: pageLimit
+        in: query
+        description: "Maximum number of records, returning by request."
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+      - name: pageCursor
+        in: query
+        description: "Cursor for query result fetch. When provided in the paging.next\
+          \ URI, this value is already URL-encoded and should be used as-is in subsequent\
+          \ requests."
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: sort
+        in: query
+        description: |
+          Name of the property to sort the results by. Only "name" property can be used for sorting.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+        example: sort=-name
+      - name: filter
+        in: query
+        description: |
+          Filter must be defined in RSQL syntax. Only "name" and "useTags" property can be used for filtering, any RSQL operation is allowed.
+          filter and dispositionId parameters are mutual exclusive.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+        example: "filter=name==sport;useTags[]==SYSTEM_MANAGED"
+      - name: dispositionId
+        in: query
+        description: |
+          List of dispositions ids to filter the results by.
+          No more than 50 ids are allowed in the list.
+          Only found dispositions will be returned, so result may have less items than number of given ids.
+          dispositionId parameter can't be used with pageLimit, sort and filter parameters.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+        example: "dispositionId=40000000000001,40000000000300,40000000000301"
+      - name: tagId
+        in: query
+        description: |
+          Filter by a list of tag IDs (maximum 20 IDs, each up to 36 characters).
+          Allowed characters: a-z, A-Z, 0-9, and hyphen (-).
+          Each ID must not exceed 36 characters.
+          When used, all other filter and sort fields are ignored.
+        required: false
+        style: form
+        explode: true
+        schema:
+          maxItems: 20
+          type: array
+          items:
+            maxLength: 36
+            minLength: 1
+            pattern: "^[a-zA-Z0-9-]*$"
+            type: string
+            example: 5ae7ad92-6fb5-41e8-b9ab-22dad734a72e
+        example:
+        - f853e0f2-7f64-11f0-90d3-a36c1711b1fe
+        - 5ae7ad92-6fb5-41e8-b9ab-22dad734a72e
+      responses:
+        "200":
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DispositionsList'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests to the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+  /interactions/v1/domains/{domainId}/dispositions/{dispositionId}:
+    get:
+      tags:
+      - dispositions
+      summary: Returns a disposition.
+      description: "Returns details of a disposition, based on the specified ID."
+      operationId: retrieveDisposition
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: dispositionId
+        in: path
+        description: Unique ID of the disposition.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      responses:
+        "200":
+          description: Successful operation.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Disposition'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests to the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+  /interactions/v1/domains/{domainId}/dispositions/{dispositionId}/tags/{tagId}:
+    delete:
+      tags:
+      - dispositions
+      summary: Deletes a disposition tag.
+      description: Deletes a disposition tag.
+      operationId: deleteDispositionTag
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: dispositionId
+        in: path
+        description: Unique ID of the disposition.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: tagId
+        in: path
+        description: |
+          The tag identifier.
+          Allowed characters: [a-zA-Z0-9-].
+          Maximum length: 36.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 36
+          minLength: 1
+          pattern: "^[a-zA-Z0-9-]*$"
+          type: string
+        example: 5ae7ad92-6fb5-41e8-b9ab-22dad734a72e
+      responses:
+        "204":
+          description: Indicates that the disposition's tag reference has been deleted
+            successfully.
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests to the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /interactions/v1/domains/{domainId}/campaigns/{campaignId}/dispositions:
+    get:
+      tags:
+      - campaign-dispositions
+      summary: Returns a list of campaign specific dispositions.
+      description: Returns a list of all the existing campaign dispositions.
+      operationId: listCampaignDispositions
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: campaignId
+        in: path
+        description: Unique ID of the campaign the interactions belong to.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: 40a161d8-45b3-45be-b9f3-9f1c167f43ef
+      - name: pageLimit
+        in: query
+        description: "Maximum number of records, returning by request."
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+      - name: pageCursor
+        in: query
+        description: "Cursor for query result fetch. When provided in the paging.next\
+          \ URI, this value is already URL-encoded and should be used as-is in subsequent\
+          \ requests."
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: sort
+        in: query
+        description: |
+          Name of the property to sort the results by. Only "name" property can be used for sorting.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+        example: sort=-name
+      - name: filter
+        in: query
+        description: |
+          Filter must be defined in RSQL syntax. Only "name" and "useTags" property can be used for filtering, any RSQL operation is allowed.
+          filter and dispositionId parameters are mutual exclusive.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+        example: "filter=name==sport;useTags[]==SYSTEM_MANAGED"
+      - name: dispositionId
+        in: query
+        description: |
+          List of dispositions ids to filter the results by.
+          No more than 50 ids are allowed in the list.
+          Only found dispositions will be returned, so result may have less items than number of given ids.
+          dispositionId parameter can't be used with pageLimit, sort and filter parameters.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+        example: "dispositionId=40000000000001,40000000000300,40000000000301"
+      - name: tagId
+        in: query
+        description: |
+          Filter by a list of tag IDs (maximum 20 IDs, each up to 36 characters).
+          Allowed characters: a-z, A-Z, 0-9, and hyphen (-).
+          Each ID must not exceed 36 characters.
+          When used, all other filter and sort fields are ignored.
+        required: false
+        style: form
+        explode: true
+        schema:
+          maxItems: 20
+          type: array
+          items:
+            maxLength: 36
+            minLength: 1
+            pattern: "^[a-zA-Z0-9-]*$"
+            type: string
+            example: 5ae7ad92-6fb5-41e8-b9ab-22dad734a72e
+        example:
+        - f853e0f2-7f64-11f0-90d3-a36c1711b1fe
+        - 5ae7ad92-6fb5-41e8-b9ab-22dad734a72e
+      responses:
+        "200":
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignDispositionsList'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests to the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+  /interactions/v1/domains/{domainId}/campaigns/{campaignId}/dispositions/{dispositionId}/disposition-type:
+    get:
+      tags:
+      - campaign-disposition-type
+      summary: Returns the type of a campaign disposition.
+      description: "Returns details of the type of a Campaign Disposition, based on\
+        \ the specified ID."
+      operationId: retrieveCampaignDispositionType
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: campaignId
+        in: path
+        description: Unique ID of the campaign the interactions belong to.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: 40a161d8-45b3-45be-b9f3-9f1c167f43ef
+      - name: dispositionId
+        in: path
+        description: Unique ID of the disposition.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      responses:
+        "200":
+          description: Successful operation.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignDispositionType'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests to the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+components:
+  schemas:
+    HttpError:
+      required:
+      - traceId
+      type: object
+      properties:
+        traceId:
+          type: string
+          description: |
+            A tracing identifier to allow the message as received by a client to
+            be correlated with the error messages on the server.
+        details:
+          type: array
+          description: Additional details that indicates the cause of the error.
+          items:
+            $ref: '#/components/schemas/HttpErrorDetail'
+      description: An error definition.
+    HttpErrorDetail:
+      required:
+      - code
+      - message
+      type: object
+      properties:
+        code:
+          type: string
+          description: Error code associated to the error detail.
+        message:
+          type: string
+          description: Error message associated to the error detail.
+        path:
+          type: string
+          description: |
+            Path to the path parameter, query parameter, request object or
+            attribute that caused this error detail.
+        invalidValue:
+          type: string
+          description: The value of the item that caused the error.
+      description: An additional error detail that indicates the cause of the error.
+    VariableTypeBase:
+      type: object
+      properties:
+        description:
+          type: string
+          description: Description for a Variable Type.
+        dataType:
+          $ref: '#/components/schemas/DataType'
+        reporting:
+          $ref: '#/components/schemas/VariableTypeReporting'
+        restrictions:
+          $ref: '#/components/schemas/Restrictions'
+    VariableTypeReporting:
+      required:
+      - applyToAllDispositions
+      type: object
+      properties:
+        applyToAllDispositions:
+          type: boolean
+          description: Apply to all dispositions flag.
+          nullable: false
+        reportWhenDispositions:
+          type: array
+          description: |
+            List of dispositions for which this reporting variable should be saved.
+            NULL if `applyToAllDispositions` is TRUE.
+          items:
+            $ref: '#/components/schemas/DispositionReference'
+      description: |
+        Reporting data of Variable Type
+        If the structure is not NULL than this Variable Type is Reporting Variable.
+        Variable value is saved in Database if disposition from list `reportWhenDispositions` is selected
+        or flag `applyToAllDispositions` set to TRUE.
+    VariableType:
+      required:
+      - variableTypeId
+      properties:
+        variableTypeId:
+          type: string
+          description: Id of Variable Type.
+          readOnly: true
+        variableTypeSystemId:
+          type: string
+          description: Id of the System Variable Type.
+          readOnly: true
+        fullName:
+          type: string
+          description: |
+            Fully qualified name, combining the variable group name and the variable type name (formatted as "{groupName}.{name}").
+          readOnly: true
+        name:
+          type: string
+          description: Name of Variable Type.
+          readOnly: true
+        sensitive:
+          type: boolean
+          description: Sensitive Variable Type flag.
+          readOnly: true
+        variableGroup:
+          $ref: '#/components/schemas/VariableGroupReference'
+        domain:
+          $ref: '#/components/schemas/DomainReference'
+        useTags:
+          $ref: '#/components/schemas/UseTags'
+        uri:
+          $ref: '#/components/schemas/Uri'
+      description: Variable Configuration
+      example:
+        description: Variable Type description.
+        dataType: STRING
+        sensitive: false
+        reporting:
+          applyToAllDispositions: true
+        restrictions:
+          max: "256"
+          required: true
+        variableTypeId: "3456"
+        name: test variable
+        variableGroup:
+          variableGroupId: "123"
+          uri: /interactions/v1/domains/870000000001392/variable-groups/600000000000001
+        domain:
+          domainId: "870000000001392"
+          uri: interactions/v1/domains/870000000001392
+        useTags: []
+        uri: /interactions/v1/domains/870000000001392/variables/600000000000001
+      allOf:
+      - type: object
+      - $ref: '#/components/schemas/VariableTypeBase'
+    VariableTypeCreateRequest:
+      required:
+      - dataType
+      - name
+      - restrictions
+      - sensitive
+      - variableGroupId
+      properties:
+        name:
+          type: string
+          description: Name of Variable Type.
+        variableGroupId:
+          type: string
+          description: Id of Variable Type Group.
+        sensitive:
+          type: boolean
+          description: Sensitive Variable Type flag.
+      description: Request to create a Variable Type.
+      example:
+        description: Variable Type description.
+        dataType: STRING
+        sensitive: false
+        reporting:
+          applyToAllDispositions: true
+        restrictions:
+          max: "256"
+          required: true
+        name: test variable
+        variableGroupId: "600000000000001"
+      allOf:
+      - type: object
+      - $ref: '#/components/schemas/VariableTypeBase'
+    VariableTypeUpdateRequest:
+      description: Request to update a Variable Type. Only modifiable fields are included.
+      example:
+        description: Updated Variable Type description
+        reporting:
+          applyToAllDispositions: true
+        restrictions:
+          max: "256"
+          required: true
+      allOf:
+      - type: object
+      - $ref: '#/components/schemas/VariableTypeBase'
+    VariableTypesList:
+      required:
+      - items
+      - paging
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/VariableType'
+        paging:
+          $ref: '#/components/schemas/Paging'
+      description: A list of Variable Types.
+    DispositionsList:
+      required:
+      - items
+      - paging
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Disposition'
+        paging:
+          $ref: '#/components/schemas/Paging'
+      description: A list of Dispositions.
+    CampaignDispositionsList:
+      required:
+      - items
+      - paging
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CampaignDispositionView'
+        paging:
+          $ref: '#/components/schemas/Paging'
+      description: A list of Campaign Dispositions.
+    Restrictions:
+      type: object
+      properties:
+        min:
+          type: string
+          description: The minimum value that may be entered in this field.
+        max:
+          type: string
+          description: The maximum value that may be entered in this field.
+        regexp:
+          type: string
+          description: |
+            The pattern for input validation to ensure consistent data entry.
+            Patterns are defined using POSIX, Perl, or ASCII regex syntax.
+        required:
+          type: boolean
+          description: Flag marks defaultValues field as mandatory.
+        predefinedList:
+          $ref: '#/components/schemas/PredefinedList'
+        digitsBefore:
+          type: integer
+          description: |
+            Precision is the number of digits to the left of the decimal point.
+            Number = 123.456, digitsBefore = 3.
+          format: int32
+        digitsAfter:
+          type: integer
+          description: |
+            Scale is the number of digits to the right of the decimal point.
+            Number = 123.456, digitsAfter = 3.
+          format: int32
+        dateDisplayFormat:
+          type: string
+          description: |
+            Date allowed display formats are:
+            * `yyyy-MM-dd` -
+            * `MM/dd/yyyy` -
+            * `MM-dd-yyyy` -
+            * `MM-dd-yy` -
+            * `MMM dd` -
+            * `yyyy` -
+            * `dd MMM` -
+            * `dd-MM` -
+            * `MM-dd` -
+        timeDisplayFormat:
+          type: string
+          description: |
+            Time allowed display formats are:
+            * `HH:mm:ss.SSS` -
+            * `HH:mm:ss` -
+            * `HH:mm` -
+            * `hh:mm a` -
+            * `HH` -
+            * `hh a` -
+            * `H:mm` -
+            * `h:mm a` -
+        timePeriodDisplayFormat:
+          type: string
+          description: |
+            Time period allowed display formats:
+            * `hh:mm:ss.SSS` -
+            * `hh:mm:ss` -
+            * `hh:mm` -
+            * `hh` -
+            * `mm:ss.SSS` -
+            * `mm:ss` -
+            * `mm` -
+            * `ss.SSS` -
+            * `ss` -
+            * `SSS` -
+        currency:
+          type: string
+          description: |
+            The 3 letter currency code as defined in ISO 4217.
+            Acceptable values are:
+            * `USD` -
+            * `EUR` -
+            * `GBP` -
+        defaultValues:
+          type: array
+          description: |
+            Default value(s) for specified variable type. Default values must comply to another restrictions.
+            If default value of type DATE, TIME or DATE_TIME represents a date/time offset
+            use "offsetFromCurrentTime" field.
+          example:
+          - defaultStringValue
+          items:
+            type: string
+        offsetFromCurrentTime:
+          $ref: '#/components/schemas/DateTimeOffset'
+      description: Variable Type constraint.
+    DateTimeOffset:
+      required:
+      - direction
+      - offset
+      type: object
+      properties:
+        direction:
+          $ref: '#/components/schemas/TimeOffsetDirection'
+        offset:
+          type: string
+          description: |
+            Time Duration according to RFC 3339
+            dur-second        = 1*DIGIT "S"
+            dur-minute        = 1*DIGIT "M" [dur-second]
+            dur-hour          = 1*DIGIT "H" [dur-minute]
+            dur-time          = "T" (dur-hour / dur-minute / dur-second)
+            dur-day           = 1*DIGIT "D"
+            dur-week          = 1*DIGIT "W"
+            dur-month         = 1*DIGIT "M" [dur-day]
+            dur-year          = 1*DIGIT "Y" [dur-month]
+            dur-date          = (dur-day / dur-month / dur-year) [dur-time]
+            duration          = "P" (dur-date / dur-time / dur-week)
+      description: |
+        Time Offset description.
+        The offset from current time and date. Applicable only for Variables with types:
+        TIME, DATE, DATE_TIME to set default value as current time with offset.
+        The field overrides defaultValues.
+      example:
+        direction: FUTURE
+        offset: PT125S
+    TimeOffsetDirection:
+      type: string
+      description: |
+        Time Offset directions.
+        The allowed Types are:
+        * `FUTURE` - if it is needed to specify the moment in the future
+        * `PAST` - if it is needed to specify the moment in the past
+    DataType:
+      type: string
+      description: |
+        The Variable Type's allowed Types are:
+        * `BOOLEAN` -
+        * `CURRENCY` -
+        * `DATE` - has specific type of restriction - date display format, also default value may be set in special way.
+        * `DATE_TIME` - combines features of DATE and TIME types
+        * `EMAIL` -
+        * `NUMBER` -
+        * `PERCENT` -
+        * `PHONE` -
+        * `STRING` -
+        * `TIME` - has specific type of restriction - time display format, also default value may be set in special way
+        * `TIME_PERIOD` -
+        * `DURATION` - data type describing time Duration according to RFC 3339.
+        * `URL` -
+    Paging:
+      type: object
+      properties:
+        next:
+          type: string
+          description: "URI to the next page of list. If current page is last, this\
+            \ field will be empty. \nAll query parameters within this URI (e.g., `pageLimit`\
+            \ (10), `pageOffset` (2), `pageCursor`(AAAAZAAAAAADqSAyAAAAAA%3D%3D))\
+            \ are already URL-encoded and should be used as-is for subsequent requests\
+            \ without any further modification.**\n"
+          example: interactions/v1/applications?pageLimit=10&pageOffset=2
+        pageLimit:
+          type: integer
+          description: |
+            Amount of records on the page.
+            When provided in the paging.next URI, this value is already URL-encoded and should be used as-is in subsequent requests.
+          format: int32
+          example: 10
+          default: 100
+      description: Paging details about returned list of data.
+    VariableTypesGroup:
+      type: object
+      properties:
+        variableGroupId:
+          type: string
+          description: Id of Variable Type Group.
+          readOnly: true
+        name:
+          type: string
+          description: Name of Variable Type Group.
+          readOnly: true
+        description:
+          type: string
+          description: Description of Variable Type Group.
+        useTags:
+          $ref: '#/components/schemas/UseTags'
+        domain:
+          $ref: '#/components/schemas/DomainReference'
+        uri:
+          $ref: '#/components/schemas/Uri'
+      description: Group of Variable Types.
+    VariableTypesGroupCreateRequest:
+      required:
+      - name
+      type: object
+      properties:
+        name:
+          type: string
+          description: Name of the Variable Type Group.
+        description:
+          type: string
+          description: Description for a Variable Type Group.
+      description: Request on Variable Type Group create.
+    VariableTypesGroupUpdateRequest:
+      type: object
+      properties:
+        description:
+          type: string
+          description: Description of Variable Type Group.
+        useTags:
+          $ref: '#/components/schemas/UseTags'
+        domain:
+          $ref: '#/components/schemas/DomainReference'
+        uri:
+          $ref: '#/components/schemas/Uri'
+      description: Group of Variable Types.
+    VariableTypesGroupList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/VariableTypesGroup'
+        paging:
+          $ref: '#/components/schemas/Paging'
+      description: A list of Variable Type Groups.
+    PredefinedList:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          maxItems: 80
+          minItems: 1
+          type: array
+          description: Predefined values.
+          items:
+            type: string
+        canSelectMultipleValues:
+          type: boolean
+          description: Flag marks that multiple values might be selected.
+          default: false
+      description: The list of predefined values.
+    Disposition:
+      required:
+      - name
+      type: object
+      properties:
+        dispositionId:
+          type: string
+          description: Id of disposition.
+          readOnly: true
+        name:
+          maxLength: 250
+          minLength: 1
+          type: string
+          description: Holds the name of this object.
+        description:
+          maxLength: 250
+          minLength: 0
+          type: string
+          description: Holds the description for this object.
+        agentMustCompleteWorksheet:
+          type: boolean
+          description: |
+            For campaigns that contain worksheets, requires that agents complete
+            a worksheet before this disposition can be selected.
+        agentMustConfirm:
+          type: boolean
+          description: Requires that agents confirm the choice of disposition.
+        noPartyContact:
+          type: boolean
+          description: |
+            Indicates that no contact occurred with a person during the call.
+            Because custom dispositions for No Party Contact or Abandoned Calls
+            can affect FCC compliance, they are excluded from the abandoned call
+            percentage calculation.
+        isOpenDisposition:
+          type: boolean
+          description: |
+            If true, this is an open disposition. The open disposition
+            does not close the text interaction. The text interaction remains open
+            until a closed disposition is set.
+        onlyAllowForTransfersOrConferences:
+          type: boolean
+          description: |
+            Agents can use this disposition only for third-party transfers and
+            conferences.
+        thirdPartyNumber:
+          type: string
+          description: |
+            If 'allowedOnlyForThirdPartyTransfersAndConferences' option is
+            enabled, you may optionally provide a specific number to which calls
+            are transferred or conferenced before assigning the disposition.
+        resetAttemptsCounter:
+          type: boolean
+          description: |
+            Dispositions reset the dial attempts counter back to zero. Use for
+            agent-selected redial dispositions when a contact has requested a
+            callback after several failed attempts to reach the number (making
+            the contact record at risk for reaching the dial attempts limit and
+            not being dialed again).
+        trackAsFirstCallResolution:
+          type: boolean
+          description: |
+            Includes the call in your first call resolution statistics for
+            supervisors or reports: the customer needs were addressed in the
+            first call.
+        worksheetForbidden:
+          type: boolean
+          description: |
+            For campaigns that contain worksheets, ensures that agents cannot
+            use this disposition if they have completed a worksheet for the
+            current call. This option works as a safeguard against accidentally
+            setting incorrect dispositions when a completed worksheet indicates
+            that a different disposition should be set.
+        emailNotificationsEnabled:
+          type: boolean
+          description: |
+            Indicates whether email notifications is enabled or not.
+        userNotificationsEnabled:
+          type: boolean
+          description: |
+            Indicates whether user notifications is enabled or not.
+        answeringMachineEnabled:
+          type: boolean
+          description: |
+            Indicates whether answering machine is enabled or not.
+        recordingsEnabled:
+          type: boolean
+          description: |
+            Indicates whether recordings is enabled or not.
+        noneModifiableAttributePaths:
+          type: array
+          description: |
+            Contains a list of the paths to attributes in this object that are not modifiable.
+            For the system disposition Abandon that list will be:
+            * `$.agentMustCompleteWorksheet`
+            * `$.agentMustConfirm`
+            * `$.noPartyContact`
+            * `$.onlyAllowForTransfersOrConferences`
+            * `$.thirdPartyNumber`
+            * `$.resetAttemptsCounter`
+            * `$.trackAsFirstCallResolution`
+            For custom dispositions this list will always be empty unless in the context of a campaign then it will contain:
+            * `$.name`
+          readOnly: true
+          items:
+            type: string
+        useTags:
+          type: array
+          description: |
+            Read only attribute that when the dispositions is a system disposition then the use-tags will include:
+            * `SYSTEM_MANAGED`
+            If any of the attributes override there defaults then use-tags will include:
+            * `OVERRIDDEN`
+          readOnly: true
+          items:
+            type: string
+        uri:
+          type: string
+          description: The URI to this Disposition
+          readOnly: true
+        domain:
+          $ref: '#/components/schemas/DomainReference'
+      description: |
+        The disposition type affects the behavior of the dialer. Each
+        disposition is one of these dispositions: <ul><li>Redial
+        Number Dispositions</li><li>Do Not Dial Number for Campaign
+        Dispositions</li><li>Final Disposition For Contact Record
+        Dispositions</li><li>Add Number To DNC List Dispositions</li></ul>
+      example:
+        dispositionId: string
+        uri: string
+        name: string
+        description: string
+        agentMustCompleteWorksheet: true
+        agentMustConfirm: true
+        noPartyContact: true
+        onlyAllowForTransfersOrConferences: true
+        thirdPartyNumber: string
+        resetAttemptsCounter: true
+        trackAsFirstCallResolution: true
+        worksheetForbidden: true
+        useTags:
+        - string
+        noneModifiableAttributePaths:
+        - string
+    CampaignDispositionBase:
+      type: object
+      properties:
+        dispositionId:
+          type: string
+          description: The id of the associated/customized disposition.
+          readOnly: true
+        callCategory:
+          type: string
+          description: |
+            The campaign disposition call category. Acceptable values are:
+            * `SYSTEM_CALL_ONLY`
+            The implicit category for all system dispositions allowed by a particular campaign.
+            Any customizations applied to a system disposition in other call categories, will be used for the calls in
+            this category as well. Applicable to any campaign type.
+            NOTE: Only system dispositions can be used in this category. The system dispositions are used when the call
+            is not answered by the agent. You may customize these dispositions to change the dialing behavior for this
+            campaign. For example, one campaign may have a redial timer of 5 minutes for the Busy system disposition,
+            while another campaign may use a 10 minute timer, depending on its requirements.
+            * `AGENT_CALL`
+            Defines the dispositions that agents may set at the end of calls to determine its outcome.
+            Applicable to any campaign type.
+            NOTE: Both system and agent dispositions can be used in this category. However, only outbound campaigns in
+            Preview mode can have system dispositions in this category. You may customize these dispositions to change
+            the dialing behavior for this campaign. In addition to the agent calls, the customized system dispositions
+            in this category will also be used by the system when the call is not answered by the agent as well.
+            To remove a system disposition from the [AGENT_CALL] category and only apply it for the system calls,
+            please set the [SYSTEM_CALL_ONLY] category explicitly. Agent dispositions can simply be removed from this
+            category, to prevent agents from selecting them.
+            * `DECLINE_PREVIEW_AGENT_CALL`
+            Defines the dispositions that agents may set to decline records, without calling a number, when working on
+            outbound campaigns in Preview mode. Applicable only to outbound campaigns in Preview mode.
+            NOTE: Both system and agent dispositions can be used in this category. However, only outbound campaigns in
+            Preview mode can have system dispositions in this category.
+            You may customize these dispositions to change the dialing behavior for this campaign. In addition to the
+            agent calls, the customized system dispositions in this category will also be used by the system when the
+            call is not answered by the agent as well. To remove a system disposition from the
+            [DECLINE_PREVIEW_AGENT_CALL] category and only apply it for the system calls, please set the
+            [SYSTEM_CALL_ONLY] category explicitly. Agent dispositions can simply be removed from this category, to
+            prevent agents from selecting them.
+        allowedCallCategories:
+          type: array
+          description: |
+            The list of allowed call categories for this disposition to be associated with.
+          readOnly: true
+          items:
+            type: string
+        useTags:
+          $ref: '#/components/schemas/UseTags'
+        uri:
+          $ref: '#/components/schemas/Uri'
+    CampaignDispositionView:
+      required:
+      - allowedCallCategories
+      - callCategory
+      - campaign
+      - customized
+      - domain
+      - uri
+      - useTags
+      properties:
+        customized:
+          type: boolean
+          description: "If true, then this is a customized disposition."
+        domain:
+          $ref: '#/components/schemas/DomainReference'
+        campaign:
+          $ref: '#/components/schemas/CampaignReference'
+      description: |
+        The disposition that can be set for calls associated to outbound, inbound or auto-dial campaigns.
+        This disposition will be available to agents when processing calls.
+        Campaign associations with the system dispositions (UseTags contains `SYSTEM_MANAGED`) are implicit and
+        thus cannot be explicitly created or deleted, but can be customized or reset to the default value.
+        Campaign associations with the Custom dispositions can be explicitly created, customized, deleted or
+        reset to the default value.
+      readOnly: true
+      allOf:
+      - type: object
+      - $ref: '#/components/schemas/CampaignDispositionBase'
+    DomainReference:
+      required:
+      - domainId
+      type: object
+      properties:
+        domainId:
+          type: string
+          description: The domain identifier.
+        uri:
+          type: string
+          description: The URI to the domain resource.
+      description: A reference to a domain.
+      readOnly: true
+    CampaignReference:
+      required:
+      - campaignId
+      - domainId
+      type: object
+      properties:
+        domainId:
+          type: string
+          description: The domain identifier.
+        campaignId:
+          type: string
+          description: The campaign identifier.
+        uri:
+          type: string
+          description: The URI to the campaign resource.
+      description: A reference to a campaign.
+      readOnly: true
+    DispositionReference:
+      required:
+      - dispositionId
+      - domainId
+      type: object
+      properties:
+        domainId:
+          type: string
+          description: The domain identifier.
+        dispositionId:
+          type: string
+          description: The disposition identifier.
+        uri:
+          type: string
+          description: The URI to the disposition resource.
+      description: A reference to a disposition.
+      readOnly: true
+    VariableGroupReference:
+      type: object
+      properties:
+        variableGroupId:
+          type: string
+          description: ID of Variable Group.
+        uri:
+          type: string
+          description: Holds the URI reference to this Variable Group.
+      description: Represents the URI reference to a Variable Group.
+      readOnly: true
+    DispositionTypeBase:
+      required:
+      - digitalInteractionState
+      - type
+      type: object
+      properties:
+        dispositionId:
+          type: string
+          description: Id of a disposition.
+        uri:
+          type: string
+          description: URI reference to disposition type.
+        type:
+          type: string
+          description: |
+            The disposition type. One of the additional
+            envelope properties with name matching the value of the type
+            [doNotDialDisposition, doNotCallDisposition, redialDisposition, finalDisposition]
+            must be included on this object to provide
+            information specific to this object type.
+            Allowed values are:
+            * `DO_NOT_CALL_DISPOSITION`
+            * `DO_NOT_DIAL_DISPOSITION`
+            * `FINAL_DISPOSITION`
+            * `REDIAL_DISPOSITION`
+        doNotDialDisposition:
+          $ref: '#/components/schemas/DoNotDialDispositionType'
+        doNotCallDisposition:
+          $ref: '#/components/schemas/DoNotCallDispositionType'
+        redialDisposition:
+          $ref: '#/components/schemas/RedialDispositionType'
+        finalDisposition:
+          $ref: '#/components/schemas/FinalDispositionType'
+        digitalInteractionState:
+          type: string
+          description: |
+            How to treat the interaction for this disposition for digital channels
+            * `OPEN - the interaction remains open`
+            * `CLOSE - the interaction will close`
+        noneModifiableAttributePaths:
+          type: array
+          description: |
+            Contains a list of the paths to attributes in this object for a system disposition type that are not modifiable.
+          items:
+            type: string
+        domain:
+          $ref: '#/components/schemas/DomainReference'
+      description: |
+        The disposition type affects the behavior of the dialer. Each disposition is one of these disposition types:
+        * Redial Number Dispositions
+        * Do Not Dial Number for Campaign Dispositions
+        * Final Disposition For Contact Record Dispositions
+        * Add Number To DNC List Dispositions
+    CampaignDispositionType:
+      properties:
+        campaign:
+          $ref: '#/components/schemas/CampaignReference'
+      allOf:
+      - type: object
+      - $ref: '#/components/schemas/DispositionTypeBase'
+    DoNotCallDispositionType:
+      required:
+      - action
+      type: object
+      properties:
+        action:
+          type: string
+          description: |
+            The action to take when adding to the do not call list. Allowed values are:
+            * `ADD_ACTIVE_NUMBER`
+            * `ADD_ACTIVE_NUMBER_AND_FINALIZE`
+            * `ADD_ALL_NUMBERS_AND_FINALIZE`
+    NumberReactivationTimer:
+      required:
+      - agentsCanChangeReactivateAfter
+      - reactivateAfter
+      type: object
+      properties:
+        reactivateAfter:
+          type: string
+          description: |
+            This parameter means that the number becomes available again for dialing
+            after the activation duration.
+        agentsCanChangeReactivateAfter:
+          type: boolean
+          description: |
+            For the agent, the disposition enables an additional menu to select a reactivation time.
+            reactivateAfter must not be null for this attribute to be modifiable.
+      description: |
+        Defines number reactivation.
+        A null value means that no timer is used and the number will not reactivated.
+      example:
+        reactivateAfter: PT10M
+        agentsCanChangeReactivateAfter: true
+    DoNotDialDispositionType:
+      required:
+      - applyToAllNumbersInContactRecord
+      type: object
+      properties:
+        applyToAllNumbersInContactRecord:
+          type: boolean
+          description: |
+            If enabled, the dialer restricts all the contact records numbers
+            from being dialed, not only the number for which the disposition was set.
+        numberReactivationTimer:
+          $ref: '#/components/schemas/NumberReactivationTimer'
+      description: The Do-Not-Dial-Disposition configuration.
+      example:
+        applyToAllNumbersInContactRecord: true
+        numberReactivationTimer:
+          reactivateAfter: PT33M
+          agentsCanChangeReactivateAfter: false
+    FinalDispositionType:
+      type: object
+      properties:
+        applyToCampaigns:
+          type: boolean
+          description: |
+            When this option is enabled, the contact record is not dialed in any campaign
+            that contains this disposition.
+    RedialNumberPolicy:
+      required:
+      - agentsCanChangeRedialAfter
+      - maxNumberOfRedialAttempts
+      - redialAfter
+      type: object
+      properties:
+        redialAfter:
+          type: string
+          description: |
+            The dialer redials the number as soon as possible after the specified time.
+        maxNumberOfRedialAttempts:
+          type: integer
+          description: |
+            The dialer redials up to the value defined in Number of Attempts
+            if the same disposition is set sequentially.
+          format: int32
+        agentsCanChangeRedialAfter:
+          type: boolean
+          description: |
+            For the agent, the disposition enables an additional menu to select a redial time.
+            redialAfter must not be null for this attribute to be modifiable.
+      description: |
+        Defines redial number policy.
+        A null value means that no timer is used and the number be redialed as soon as the list completes.
+      example:
+        redialAfter: PT5M
+        maxNumberOfRedialAttempts: 2
+        agentsCanChangeRedialAfter: false
+    RedialDispositionType:
+      type: object
+      properties:
+        redialNumberPolicy:
+          $ref: '#/components/schemas/RedialNumberPolicy'
+      description: Defines how number should be re-dialed.
+      example:
+        redialNumberPolicy:
+          redialAfter: PT5M
+          maxNumberOfRedialAttempts: 2
+          agentsCanChangeRedialAfter: false
+    UseTags:
+      type: array
+      description: |
+        The Resource's allowed Tags are:
+        * `SYSTEM_MANAGED` - the resource is a system managed
+      readOnly: true
+      items:
+        type: string
+    Uri:
+      type: string
+      description: The URI to this resource.
+      readOnly: true
+  responses:
+    BadRequest:
+      description: Indicates error in the request caused by client.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    Forbidden:
+      description: Access is denied.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    InternalServerError:
+      description: Indicates error on server side.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    NotFound:
+      description: The specified resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    TooManyRequests:
+      description: Too many requests to the server.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    Unauthorized:
+      description: Authentication error.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    PreconditionFailed:
+      description: Precondition failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    ServiceUnavailable:
+      description: "Service unavailable, retry the request only after `RetryAfter`\
+        \ if present"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+  parameters:
+    ifMatch:
+      name: If-Match
+      in: header
+      required: false
+      style: simple
+      explode: false
+      schema:
+        type: string
+    domainId:
+      name: domainId
+      in: path
+      description: Unique ID of the domain.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        minLength: 1
+        type: string
+        example: "123456"
+    campaignId:
+      name: campaignId
+      in: path
+      description: Unique ID of the campaign the interactions belong to.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        minLength: 1
+        type: string
+        example: 40a161d8-45b3-45be-b9f3-9f1c167f43ef
+    dispositionId:
+      name: dispositionId
+      in: path
+      description: Unique ID of the disposition.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        minLength: 1
+        type: string
+        example: "123456"
+    variableTypeId:
+      name: variableTypeId
+      in: path
+      description: Unique ID of the variable type Id.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        minLength: 1
+        type: string
+        example: "123456"
+    variableTypeSystemId:
+      name: variableTypeSystemId
+      in: path
+      description: Unique system ID of the variable type across all domains.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        minLength: 1
+        type: string
+        example: "-1234"
+    variableGroupId:
+      name: variableGroupId
+      in: path
+      description: Unique ID of the Variable Type Group.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        minLength: 1
+        type: string
+        example: "123456"
+    pageLimit:
+      name: pageLimit
+      in: query
+      description: "Maximum number of records, returning by request."
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: integer
+        format: int32
+    pageCursor:
+      name: pageCursor
+      in: query
+      description: "Cursor for query result fetch. When provided in the paging.next\
+        \ URI, this value is already URL-encoded and should be used as-is in subsequent\
+        \ requests."
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    dispositionsSort:
+      name: sort
+      in: query
+      description: |
+        Name of the property to sort the results by. Only "name" property can be used for sorting.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+      example: sort=-name
+    dispositionsRsqlFilter:
+      name: filter
+      in: query
+      description: |
+        Filter must be defined in RSQL syntax. Only "name" and "useTags" property can be used for filtering, any RSQL operation is allowed.
+        filter and dispositionId parameters are mutual exclusive.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+      example: "filter=name==sport;useTags[]==SYSTEM_MANAGED"
+    dispositionsIdsFilter:
+      name: dispositionId
+      in: query
+      description: |
+        List of dispositions ids to filter the results by.
+        No more than 50 ids are allowed in the list.
+        Only found dispositions will be returned, so result may have less items than number of given ids.
+        dispositionId parameter can't be used with pageLimit, sort and filter parameters.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+      example: "dispositionId=40000000000001,40000000000300,40000000000301"
+    tagsFilter:
+      name: tagId
+      in: query
+      description: |
+        Filter by a list of tag IDs (maximum 20 IDs, each up to 36 characters).
+        Allowed characters: a-z, A-Z, 0-9, and hyphen (-).
+        Each ID must not exceed 36 characters.
+        When used, all other filter and sort fields are ignored.
+      required: false
+      style: form
+      explode: true
+      schema:
+        maxItems: 20
+        type: array
+        items:
+          maxLength: 36
+          minLength: 1
+          pattern: "^[a-zA-Z0-9-]*$"
+          type: string
+          example: 5ae7ad92-6fb5-41e8-b9ab-22dad734a72e
+      example:
+      - f853e0f2-7f64-11f0-90d3-a36c1711b1fe
+      - 5ae7ad92-6fb5-41e8-b9ab-22dad734a72e
+    variableGroupsSort:
+      name: sort
+      in: query
+      description: |
+        Name of the property to sort the results by. Only "name" property can be used for sorting.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+      example: sort=-name
+    variableGroupsRsqlFilter:
+      name: filter
+      in: query
+      description: |
+        Filter must be defined in RSQL syntax.
+        Only "name" and "useTags" properties can be used for filtering, any RSQL operation is allowed.
+        The filter and variableGroupId parameters are mutually exclusive (cannot be used together).
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+      example: "filter=name==CallGroup;useTags[]==SYSTEM_MANAGED"
+    variableGroupsIdsFilter:
+      name: variableGroupId
+      in: query
+      description: |
+        List of variable group ids to filter the results by.
+        No more than 50 ids are allowed in the list.
+        Only found variable groups will be returned, so result may have less items than number of given ids.
+        The variableGroupId parameter can't be used with pageLimit, sort and filter parameters.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+      example: "variableGroupId=40000000000001,40000000000300,40000000000301"
+    variablesSort:
+      name: sort
+      in: query
+      description: |
+        Name of the property to sort the result by. Only "name" and "dataType" properties can be used for sorting.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+      example: sort=-dataType
+    variablesRsqlFilter:
+      name: filter
+      in: query
+      description: |
+        Filter must be defined in RSQL syntax. Only "name", "dataType" and "sensitive" properties can be used
+        for filtering, any RSQL operation is allowed. Filter and variableTypeId parameters are mutual exclusive.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+      example: filter=dataType==STRING
+    variablesIdsFilter:
+      name: variableTypeId
+      in: query
+      description: |
+        List of variables types ids to filter the results by.
+        No more than 50 ids are allowed in the list.
+        Only found variable types will be returned, so result may have less items than number of given ids.
+        variableTypeId parameter can't be used with pageLimit, sort and filter parameters.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+      example: "variableTypeId=40000000000001,40000000000300,40000000000301"
+  headers:
+    ETag:
+      required: false
+      style: simple
+      explode: false
+      schema:
+        type: string

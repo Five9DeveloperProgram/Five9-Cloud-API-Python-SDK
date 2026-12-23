@@ -1,0 +1,1991 @@
+openapi: 3.0.3
+info:
+  title: Agent Groups API
+  description: "Use the Agent Groups API to manage groups and group member definitions\
+    \ across your organization’s domains.  \n\nCapabilities include: \n\t* Retrieve\
+    \ and manage group definitions \n\t* Assign and update group members \n\nResource\
+    \ collections: \n\t* Groups: Manage global groups definitions\n\t* Members: Manage\
+    \ member group associations\n"
+  contact:
+    name: Five9 Support
+    url: https://community.five9.com/
+  license:
+    name: Five9
+  version: 1.17.5
+servers:
+- url: https://api.prod.us.five9.net
+  description: API endpoint for US production domains
+- url: https://api.alpha.us.five9.net
+  description: API base endpoint for US alpha domains
+- url: https://api.prod.ca.five9.net
+  description: API base endpoint for CA production domains
+- url: https://api.prod.eu.five9.net
+  description: API base endpoint for EU production domains
+- url: https://api.prod.in.five9.net
+  description: API base endpoint for India production domains
+- url: https://api.prod.uk.five9.net
+  description: API base endpoint for UK production domains
+tags:
+- name: groups
+- name: members
+paths:
+  /agent-groups/v1/domains/{domainId}/agent-groups:
+    get:
+      tags:
+      - groups
+      summary: |
+        List agent groups
+      description: "Retrieves a list of all agent groups in the domain. \nYou can\
+        \ also retrieve a specific list of groups by providing up to 50 groupId values.\
+        \ \nWhen groupId is used, pagination parameters (_pageLimit_ and _pageCursor_)\
+        \ are ignored.\n"
+      operationId: listGroups
+      parameters:
+      - name: domainId
+        in: path
+        description: Domain ID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: pageCursor
+        in: query
+        description: The page cursor
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The page limit
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+          example: 75
+      - name: groupId
+        in: query
+        description: |
+          Filter by a list of group IDs (max count: 50).
+        required: false
+        style: form
+        explode: true
+        schema:
+          maxItems: 50
+          type: array
+          items:
+            maxLength: 50
+            minLength: 1
+            type: string
+            example: "300400500600701"
+      - name: name
+        in: query
+        description: |
+          Filter by group name (full match only).
+          Maximum length: 250
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: Support Agent Group
+      - name: sort
+        in: query
+        description: Field to sort by. Only <i>name</i> is currently supported. Use
+          '-' to indicate descending order.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+        example: name
+      - name: filter
+        in: query
+        description: "RSQL Query\n### Pointer syntax\n\nA pointer string has the pattern\
+          \ `<element>(.<element>)*` where `<element>` follows the pattern:\n\n* `attributeName`\
+          \ a named attribute\n* `attributeName[]` all elements of array at the named\
+          \ attribute\n* `attributeName[offset]` the element of the array at offset\
+          \ within the named attribute\n* `attributeName[:key]` the element of the\
+          \ map at key within the named attribute\n\n### Supported RSQL syntax\n\n\
+          | Expression                                              | Description\
+          \                                                                      \
+          \            |\n|---------------------------------------------------------|----------------------------------------------------------------------------------------------|\n\
+          | `pointer==value`                                        | The value at\
+          \ `pointer` equals `value`. For strings, pattern matching may be applied.\
+          \         |\n| `pointer!=value`                                        |\
+          \ The value at `pointer` does not equal `value`. For strings, pattern matching\
+          \ may be applied. |\n| `pointer>value` `pointer=gt=value`              \
+          \        | The value at `pointer` is greater than `value`              \
+          \                                 |\n| `pointer>=value` `pointer=ge=value`\
+          \                     | The value at `pointer` is greater or equal to `value`\
+          \                                        |\n| `pointer<value` `pointer=lt=value`\
+          \                      | The value at `pointer` is less than `value`   \
+          \                                               |\n| `pointer<=value` `pointer=le=value`\
+          \                     | The value at `pointer` is less or equal to `value`\
+          \                                           |\n| `pointer=in=(value1,value2,...)`\
+          \                        | The value at `pointer` matches at least one of\
+          \ the values in the list                        |  \n| `pointer=out=(value1,value2,...)`\
+          \                       | The value at `pointer` does not match any of the\
+          \ values in the list                          |\n| `pointer=isnull=value`\
+          \                                  | The value at `pointer` is used for\
+          \ a null comparison. See below for more details             |\n| `pointer=isempty=value`\
+          \                                 | The value at `pointer` is used to check\
+          \ whether an Array/Map/List is empty or not            |\n| `expression1\
+          \ or expression2` `expression1,expression2`  | `expression1` *OR* `expression2`\
+          \                                                             |\n| `expression1\
+          \ and expression2` `expression1;expression2` | `expression1` *AND* `expression2`\
+          \                                                            |\n\n### `=isnull=`\
+          \ evaluation rules\n\n| `value` | null value at `pointer` | non-null value\
+          \ at `pointer` |\n|---------|-------------------------|-----------------------------|\n\
+          | `true`  | true                    | false                       |\n| `1`\
+          \     | true                    | false                       |\n| `false`\
+          \ | false                   | true                        |\n| `0`     |\
+          \ false                   | true                        |\n\n\n### `==`\
+          \ and `!=` string matching rules\n\nWhen the attribute being referenced\
+          \ is a string then pattern matching can be\nused. The patterns for the matching\
+          \ are as follows:\n\n| Pattern   | Result                              \
+          \        |\n|-----------|---------------------------------------------|\n\
+          | `Five9`   | Performs a case-sensitive exact match       |\n| `*ve9`  \
+          \  | Performs a case-sensitive ends with match   |\n| `*ive*`   | Performs\
+          \ a case-sensitive contains match    |\n| `Fiv*`    | Performs a case-sensitive\
+          \ starts match      |\n| `^Five9`  | Performs a case-insensitive exact match\
+          \     |\n| `^*ve9`   | Performs a case-insensitive ends with match |\n|\
+          \ `^*ive*`  | Performs a case-insensitive contains match  |\n| `^Fiv*` \
+          \  | Performs a case-insensitive starts match    |\n\n### Examples\n\nIn\
+          \ these examples:\n* `company.name` is `Five9`\n\nThen these filters results\
+          \ in:\n\n| Filter                 | Outcome |\n|------------------------|---------|\n\
+          | `company.name==Five9`  | true    |\n| `company.name==FIVE9`  | false \
+          \  |\n| `company.name==*ve9`   | true    |\n| `company.name==*VE9`   | false\
+          \   |  \n| `company.name==Fiv*`   | true    |\n| `company.name==FIV*`  \
+          \ | false   |\n| `company.name==*ive*`  | true    |\n| `company.name==*IVE*`\
+          \  | false   |\n| `company.name==^Five9` | true    |\n| `company.name==^FIVE9`\
+          \ | true    |\n| `company.name==^*ve9`  | true    |\n| `company.name==^*VE9`\
+          \  | true    |\n| `company.name==^Fiv*`  | true    |\n| `company.name==^FIV*`\
+          \  | true    |\n| `company.name==^*ive*` | true    |\n| `company.name==^*IVE*`\
+          \ | true    |\n"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: tagId
+        in: query
+        description: |
+          Filter by a list of tag IDs.
+          Maximum count: 10.
+          Maximum ID length: 36.
+          Allowed characters: [a-zA-Z0-9-].
+          If used, other filter/sort fields are ignored.
+        required: false
+        style: form
+        explode: true
+        schema:
+          maxItems: 10
+          type: array
+          items:
+            maxLength: 36
+            minLength: 1
+            pattern: "^[a-zA-Z0-9-]*$"
+            type: string
+            example: 5ae7ad92-6fb5-41e8-b9ab-22dad734a72e
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupsPaged'
+        "400":
+          description: Indicates error in the request caused by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: Gateway Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+    post:
+      tags:
+      - groups
+      summary: |
+        Create an agent group
+      description: "Creates a new agent group. At creation, you can set the name,\
+        \ description, and type. \nTo assign users to the group, use the members endpoints.\n"
+      operationId: createGroup
+      parameters:
+      - name: domainId
+        in: path
+        description: Domain ID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "123456"
+      requestBody:
+        description: Group create information
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupRequest'
+        required: true
+      responses:
+        "201":
+          description: Created
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        "400":
+          description: Indicates error in the request caused by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "409":
+          description: Item already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+  /agent-groups/v1/domains/{domainId}/agent-groups/{groupId}:
+    get:
+      tags:
+      - groups
+      summary: |
+        Get an agent group
+      description: "Gets the details for a single agent group, including its groupId,\
+        \ name, and description. \nThis operation does not return the list of members\
+        \ in the group.\n"
+      operationId: retrieveGroup
+      parameters:
+      - name: domainId
+        in: path
+        description: Domain ID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: groupId
+        in: path
+        description: Group ID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "300400500600701"
+      responses:
+        "200":
+          description: OK
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+    put:
+      tags:
+      - groups
+      summary: |
+        Update an agent group
+      description: "Updates the name or description of an existing agent group. \n\
+        Use the members endpoints for adding/removing users.\n"
+      operationId: updateGroup
+      parameters:
+      - name: domainId
+        in: path
+        description: Domain ID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: groupId
+        in: path
+        description: Group ID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "300400500600701"
+      - name: If-Match
+        in: header
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        description: Group update information
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        "400":
+          description: Indicates error in the request caused by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "409":
+          description: Item already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "412":
+          description: Precondition failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+    delete:
+      tags:
+      - groups
+      summary: Delete an agent group
+      description: Deletes a specific agent group from the domain.
+      operationId: deleteGroup
+      parameters:
+      - name: domainId
+        in: path
+        description: Domain ID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: groupId
+        in: path
+        description: Group ID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "300400500600701"
+      - name: If-Match
+        in: header
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Successfully deleted
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "412":
+          description: Precondition failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+  /agent-groups/v1/domains/{domainId}/agent-groups/{groupId}/tags:
+    get:
+      tags:
+      - groups
+      summary: List group tags by ID
+      description: Gets a list of all tags associated with a specific agent group.
+      operationId: listGroupTagRefs
+      parameters:
+      - name: domainId
+        in: path
+        description: Domain ID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: groupId
+        in: path
+        description: Group ID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "300400500600701"
+      - name: pageCursor
+        in: query
+        description: The page cursor
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The page limit
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+          example: 75
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagRefsList'
+        "400":
+          description: Indicates error in the request caused by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+  /agent-groups/v1/domains/{domainId}/agent-groups/{groupId}/tags/{tagId}:
+    post:
+      tags:
+      - groups
+      summary: Associate a tag to a group
+      description: Associates a tag to a specific agent group.
+      operationId: createGroupTagRef
+      parameters:
+      - name: domainId
+        in: path
+        description: Domain ID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: groupId
+        in: path
+        description: Group ID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "300400500600701"
+      - name: tagId
+        in: path
+        description: |
+          The tag identifier.
+          Allowed characters: [a-zA-Z0-9-].
+          Maximum length: 36.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 36
+          minLength: 1
+          pattern: "^[a-zA-Z0-9-]*$"
+          type: string
+        example: 5ae7ad92-6fb5-41e8-b9ab-22dad734a72e
+      requestBody:
+        description: Empty
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmptyBody'
+      responses:
+        "201":
+          description: Group tag reference created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagRef'
+        "400":
+          description: Indicates error in the request caused by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+    delete:
+      tags:
+      - groups
+      summary: Remove a tag from a group
+      description: Removes a tag's assignment from a specific agent group.
+      operationId: deleteGroupTagRef
+      parameters:
+      - name: domainId
+        in: path
+        description: Domain ID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: groupId
+        in: path
+        description: Group ID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "300400500600701"
+      - name: tagId
+        in: path
+        description: |
+          The tag identifier.
+          Allowed characters: [a-zA-Z0-9-].
+          Maximum length: 36.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 36
+          minLength: 1
+          pattern: "^[a-zA-Z0-9-]*$"
+          type: string
+        example: 5ae7ad92-6fb5-41e8-b9ab-22dad734a72e
+      responses:
+        "204":
+          description: Successfully deleted
+        "400":
+          description: Indicates error in the request caused by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+  /agent-groups/v1/domains/{domainId}/users/{userUID}/agent-groups:
+    get:
+      tags:
+      - members
+      summary: List groups for a user
+      description: "Gets a list of agent groups that a specific user belongs to. \n\
+        Use the type parameter to filter by the user's role (e.g., ORDINARY_MEMBER\
+        \ or MANAGER). \nNote: This operation returns only basic group info. For complete\
+        \ details, use GET /agent-groups/{id}.\n"
+      operationId: listGroupsByMember
+      parameters:
+      - name: domainId
+        in: path
+        description: Domain ID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: userUID
+        in: path
+        description: User UID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: W3TTNOR6XAO3THUKTPOFU7OBLDEDB6PX
+      - name: type
+        in: query
+        description: |
+          The member type.
+          Allowed values are:
+          * 'ORDINARY_MEMBER' - A member that is not the group's manager
+          * 'MANAGER' - A member who is also the manager of the group
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: MANAGER
+      - name: circleId
+        in: query
+        description: A circle identifier (SCIM group id)
+        required: false
+        style: form
+        explode: true
+        schema:
+          maxLength: 36
+          minLength: 1
+          type: string
+          example: 6628bc4d-1858-4dd0-a5c4-afed7c7c702f
+      - name: pageCursor
+        in: query
+        description: The page cursor
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The page limit
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+          example: 75
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MembersPaged'
+        "400":
+          description: Indicates error in the request caused by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+  /agent-groups/v1/domains/{domainId}/users/{userUID}/agent-groups:copy:
+    post:
+      tags:
+      - members
+      summary: Copy user’s group membership
+      description: "Replicates all group memberships from a source user to a target\
+        \ user. \nThis action replaces the target user's existing memberships to match\
+        \ the source user's.\n"
+      operationId: copyMemberGroups
+      parameters:
+      - name: domainId
+        in: path
+        description: "The domain identifier (max length: 50)"
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: userUID
+        in: path
+        description: "The user identifier of the target user (max length: 50)"
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: W3TTNOR6XAO3THUKTPOFU7OBLDEDB6PX
+      - name: fromUserUID
+        in: query
+        description: "The user identifier of the source user (max length: 50).  Required."
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: UKTPOFU7OBLDEDB6PXW3TTNOR6XAO3TH
+      requestBody:
+        description: An empty body
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmptyBody'
+      responses:
+        "202":
+          description: Agent groups copy task started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmptyBody'
+        "400":
+          description: Indicates error in the request caused by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+  /agent-groups/v1/domains/{domainId}/agent-groups/{groupId}/users:
+    get:
+      tags:
+      - members
+      summary: List group members
+      description: "Gets a list of all users assigned to a specific agent group. If\
+        \ type parameter is passed, \nreturns only users acting as ordinary members\
+        \ or managers.\n"
+      operationId: listMembersByGroup
+      parameters:
+      - name: domainId
+        in: path
+        description: Domain ID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: groupId
+        in: path
+        description: Group ID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "300400500600701"
+      - name: type
+        in: query
+        description: |
+          The member type.
+          Allowed values are:
+          * 'ORDINARY_MEMBER' - A member that is not the group's manager
+          * 'MANAGER' - A member who is also the manager of the group
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: MANAGER
+      - name: circleId
+        in: query
+        description: A circle identifier (SCIM group id)
+        required: false
+        style: form
+        explode: true
+        schema:
+          maxLength: 36
+          minLength: 1
+          type: string
+          example: 6628bc4d-1858-4dd0-a5c4-afed7c7c702f
+      - name: pageCursor
+        in: query
+        description: The page cursor
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The page limit
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+          example: 75
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MembersPaged'
+        "400":
+          description: Indicates error in the request caused by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+  /agent-groups/v1/domains/{domainId}/agent-groups/{groupId}/users/{userUID}:
+    put:
+      tags:
+      - members
+      summary: Update member role
+      description: "Changes a user's role within an agent group (for example, updating\
+        \ a member to a manager)."
+      operationId: updateMember
+      parameters:
+      - name: domainId
+        in: path
+        description: Domain ID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: groupId
+        in: path
+        description: Group ID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "300400500600701"
+      - name: userUID
+        in: path
+        description: User UID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: W3TTNOR6XAO3THUKTPOFU7OBLDEDB6PX
+      - name: If-Match
+        in: header
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberRequest'
+        required: true
+      responses:
+        "200":
+          description: The updated member
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+        "400":
+          description: Indicates error in the request caused by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "412":
+          description: Precondition failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+    post:
+      tags:
+      - members
+      summary: Add a member to a group
+      description: "Assigns a user to an agent group and defines their role, such\
+        \ as ORDINARY_MEMBER or MANAGER."
+      operationId: addMember
+      parameters:
+      - name: domainId
+        in: path
+        description: Domain ID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: groupId
+        in: path
+        description: Group ID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "300400500600701"
+      - name: userUID
+        in: path
+        description: User UID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: W3TTNOR6XAO3THUKTPOFU7OBLDEDB6PX
+      - name: circleId
+        in: query
+        description: A circle identifier (SCIM group id)
+        required: false
+        style: form
+        explode: true
+        schema:
+          maxLength: 36
+          minLength: 1
+          type: string
+          example: 6628bc4d-1858-4dd0-a5c4-afed7c7c702f
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberRequest'
+        required: true
+      responses:
+        "201":
+          description: A member created
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+        "400":
+          description: Indicates error in the request caused by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "409":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+    delete:
+      tags:
+      - members
+      summary: Remove a member from a group
+      description: Removes a user's membership from the specified agent group.
+      operationId: removeMember
+      parameters:
+      - name: domainId
+        in: path
+        description: Domain ID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: groupId
+        in: path
+        description: Group ID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: "300400500600701"
+      - name: userUID
+        in: path
+        description: User UID
+        required: true
+        style: simple
+        explode: false
+        schema:
+          maxLength: 50
+          minLength: 1
+          type: string
+          example: W3TTNOR6XAO3THUKTPOFU7OBLDEDB6PX
+      - name: If-Match
+        in: header
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: circleId
+        in: query
+        description: A circle identifier (SCIM group id)
+        required: false
+        style: form
+        explode: true
+        schema:
+          maxLength: 36
+          minLength: 1
+          type: string
+          example: 6628bc4d-1858-4dd0-a5c4-afed7c7c702f
+      responses:
+        "204":
+          description: Successfully excluded
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "412":
+          description: Precondition failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ga
+components:
+  schemas:
+    Group:
+      allOf:
+      - $ref: '#/components/schemas/GroupBase'
+      - $ref: '#/components/schemas/Auditing'
+    GroupBase:
+      type: object
+      properties:
+        groupId:
+          type: string
+          description: Group identifier of the group the user is a member of
+          example: "300400500600701"
+        uri:
+          type: string
+          example: /agent-groups/v1/domains/123456/agent-groups/300400500600701
+        name:
+          type: string
+          example: Support Agent Group
+        description:
+          type: string
+          example: First level customer support agents
+        hasOrdinaryMembers:
+          type: boolean
+          readOnly: true
+        hasManagers:
+          type: boolean
+          readOnly: true
+        assignmentSources:
+          type: array
+          description: |
+            Links to the sources of the association
+            The allowed values are:
+            * 'direct' - Users are assigned to the group through these APIs, without a circle reference
+            * reference uri - Users are assigned to the group through the referenced circle
+          items:
+            $ref: '#/components/schemas/AssociationSourceLink'
+    GroupsPaged:
+      required:
+      - items
+      - paging
+      - partialResults
+      type: object
+      properties:
+        paging:
+          $ref: '#/components/schemas/Paging'
+        partialResults:
+          type: array
+          items:
+            $ref: '#/components/schemas/PartialResult'
+        items:
+          type: array
+          description: Groups returned
+          items:
+            $ref: '#/components/schemas/Group'
+      description: Paged list of agent groups
+    GroupRequest:
+      required:
+      - name
+      type: object
+      properties:
+        name:
+          maxLength: 250
+          minLength: 1
+          type: string
+          description: The name of the group
+          example: Support Agent Group
+        description:
+          maxLength: 250
+          minLength: 0
+          type: string
+          description: The description of the group
+          example: First level customer support agents
+    MemberRequest:
+      required:
+      - type
+      type: object
+      properties:
+        type:
+          type: string
+          description: |
+            The member type.
+            Allowed values are:
+            * 'ORDINARY_MEMBER' - A member that is not the group's manager
+            * 'MANAGER' - A member who is also the manager of the group
+          example: ORDINARY_MEMBER
+    Member:
+      description: Info about Group<->Member association
+      allOf:
+      - $ref: '#/components/schemas/MemberBase'
+      - $ref: '#/components/schemas/Auditing'
+    MemberBase:
+      required:
+      - group
+      - type
+      - uri
+      - user
+      type: object
+      properties:
+        group:
+          $ref: '#/components/schemas/MemberBase_group'
+        user:
+          $ref: '#/components/schemas/MemberBase_user'
+        uri:
+          type: string
+          description: URI of the Group<->Member association
+          example: /agent-groups/v1/domains/123456/agent-groups/300400500600701/users/50LG4FAXECHIXK7V2XXLX3XCUVXRIDOG
+        type:
+          type: string
+          description: |
+            The member type.
+            Allowed values are:
+            * 'ORDINARY_MEMBER' - A member that is not the group's manager
+            * 'MANAGER' - A member who is also the manager of the group
+          example: ORDINARY_MEMBER
+        links:
+          type: array
+          description: Links to the source of the association
+          items:
+            $ref: '#/components/schemas/AssociationSourceLink'
+    MembersPaged:
+      required:
+      - items
+      - paging
+      type: object
+      properties:
+        paging:
+          $ref: '#/components/schemas/Paging'
+        items:
+          type: array
+          description: Groups returned
+          items:
+            $ref: '#/components/schemas/Member'
+      description: Paged list of group members
+    TagRef:
+      type: object
+      properties:
+        tagId:
+          maxLength: 36
+          minLength: 1
+          type: string
+          description: The identifier of the tag
+          example: 5ae7ad92-6fb5-41e8-b9ab-22dad734a72e
+        uri:
+          type: string
+          description: Location of the resource
+          readOnly: true
+          example: /tags/v1/domains/123456/tags/C5E73A2A-8EDD-4A64-8435-A8FCBEF3806C
+        createdOn:
+          type: string
+          description: Date created (formatted per RFC-3339)
+          format: date-time
+          readOnly: true
+        createdBy:
+          type: string
+          description: ID of the user who created the resource
+          readOnly: true
+          example: "870000000001074"
+    TagRefsList:
+      required:
+      - items
+      type: object
+      properties:
+        paging:
+          $ref: '#/components/schemas/Paging'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TagRef'
+      description: References to tags for this group
+    Auditing:
+      type: object
+      properties:
+        createdOn:
+          type: string
+          format: date-time
+          readOnly: true
+        createdBy:
+          type: string
+          readOnly: true
+          example: "870000000001074"
+        lastModifiedOn:
+          type: string
+          format: date-time
+          readOnly: true
+        lastModifiedBy:
+          type: string
+          readOnly: true
+          example: "870000000001074"
+      description: |
+        Auditing data is not exposed in VCC Pass-Thru implementation. This will be enabled in a future release.
+    Paging:
+      type: object
+      properties:
+        pageLimit:
+          type: integer
+          description: "The pageLimit used, the pageLimit may be smaller than requested\
+            \ because of a system imposed limit."
+          format: int32
+          example: 75
+        next:
+          type: string
+          description: The URI needed to retrieve the next page of items
+          readOnly: true
+          example: /agent-groups/v1/domains/123456/agent-groups?pageCursor=AQEADvF_74uzm_RspRkCJ4dfurDAnrRVAF6rzS4Rln8tLwlkNqnsV-Wi8TXYSsMHGis8&pageLimit=75
+    HttpError:
+      required:
+      - traceId
+      type: object
+      properties:
+        traceId:
+          type: string
+          description: A tracing identifier to allow the message as received by a
+            client to be correlated with the error messages on the server.
+          example: 3e48087d072a6781fceac2931d7ef0ba
+        details:
+          type: array
+          description: Additional details that indicates the cause of the error.
+          items:
+            $ref: '#/components/schemas/HttpErrorDetail'
+    HttpErrorDetail:
+      required:
+      - code
+      - message
+      type: object
+      properties:
+        code:
+          type: string
+          description: Error code associated to the error detail.
+          example: AgentGroups--00000000
+        message:
+          type: string
+          description: Error message associated to the error detail.
+          example: Description of this error
+        path:
+          type: string
+          description: "Path to the path parameter, query parameter, request object\
+            \ or attribute that caused this error detail."
+          example: path.domainId or query.sort or $.name
+        invalidValue:
+          type: string
+          description: The value of the item that caused the error.
+          example: OU812
+    EmptyBody:
+      type: object
+      properties:
+        emptyField:
+          type: string
+      description: A body with no properties
+      readOnly: true
+    PartialResult:
+      type: string
+      description: |
+        Indicates that not all of the stored data is available.
+        The possible values are 0 or more of the following:
+          * 'TIMEOUT' - Results are reduced due to query timeout
+          * 'TOO_MANY' - Results are reduced due to query upper limit
+          * 'RESOURCE_TAGS' - Results are filtered by resource tags
+      readOnly: true
+      example: RESOURCE_TAGS
+    AssociationSourceLink:
+      type: object
+      properties:
+        id:
+          type: string
+          description: |
+            The unique identifier of the linked resource, or 'direct' if rel is 'direct'
+          readOnly: true
+          example: 5ae7ad92-6fb5-41e8-b9ab-22dad734a72e
+        rel:
+          type: string
+          description: |
+            The relationship of the linked resource.
+            Allowed values are 'direct' and 'circle'.
+          readOnly: true
+          example: circle
+        uri:
+          type: string
+          description: Location of the linked resource
+          readOnly: true
+          example: /circles/v1/domains/1/circles/6628bc4d-1858-4dd0-a5c4-afed7c7c702f
+    MemberBase_group:
+      required:
+      - groupId
+      - uri
+      type: object
+      properties:
+        groupId:
+          type: string
+          description: Group identifier of the group the user is a member of
+          readOnly: true
+          example: "300400500600701"
+        uri:
+          type: string
+          description: Location of the group resource
+          readOnly: true
+          example: /agent-groups/v1/domains/123456/agent-groups/300400500600701
+      readOnly: true
+    MemberBase_user:
+      required:
+      - uri
+      - userUID
+      type: object
+      properties:
+        userUID:
+          type: string
+          description: User identifier of the group member
+          readOnly: true
+          example: O5LG4FAXECHIXK7V2XXLX3XCUVXRIDOG
+        uri:
+          type: string
+          description: Location of the user resource
+          readOnly: true
+          example: /users/v1/domains/123456/users/50LG4FAXECHIXK7V2XXLX3XCUVXRIDOG
+      readOnly: true
+  responses:
+    "400":
+      description: Indicates error in the request caused by client
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    "401":
+      description: Authentication error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    "404":
+      description: The specified resource was not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    "409":
+      description: Item already exists
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    "412":
+      description: Precondition failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    "429":
+      description: Too Many Requests
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    "500":
+      description: Indicates error on server side
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    "502":
+      description: Bad Gateway
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    "503":
+      description: Gateway Timeout
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    TooManyRequests:
+      description: "Too many requests, retry the request only after `RetryAfter` if\
+        \ present"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    ServiceUnavailable:
+      description: "Service unavailable, retry the request only after `RetryAfter`\
+        \ if present"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+  parameters:
+    membershipType:
+      name: type
+      in: query
+      description: |
+        The member type.
+        Allowed values are:
+        * 'ORDINARY_MEMBER' - A member that is not the group's manager
+        * 'MANAGER' - A member who is also the manager of the group
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        example: MANAGER
+    ifMatch:
+      name: If-Match
+      in: header
+      required: false
+      style: simple
+      explode: false
+      schema:
+        type: string
+    circleIdQueryParam:
+      name: circleId
+      in: query
+      description: A circle identifier (SCIM group id)
+      required: false
+      style: form
+      explode: true
+      schema:
+        maxLength: 36
+        minLength: 1
+        type: string
+        example: 6628bc4d-1858-4dd0-a5c4-afed7c7c702f
+  headers:
+    ETag:
+      required: false
+      style: simple
+      explode: false
+      schema:
+        type: string

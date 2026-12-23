@@ -1,0 +1,2679 @@
+openapi: 3.0.3
+info:
+  title: User Management API
+  description: "Manage user accounts, profiles, and passwords with the User Management\
+    \ API. \nThis API enables you to create, retrieve, update, and delete user records;\
+    \ list and manage user profiles; associate or remove profiles from users, expire\
+    \ or reset passwords, and unlock user accounts.\n\nUser accounts are individual\
+    \ records that store identity, login credentials, and security state (e.g., active,\
+    \ locked). User profiles are shared configuration templates that bundle default\
+    \ settings (e.g., roles, time zones) for bulk application to groups of users.\n\
+    \nThe API includes the following resource collections:\n* Users: Manage user accounts\
+    \ and security settings.\n* User Profiles: Define and list profiles, and associate\
+    \ or remove users from profiles. "
+  contact:
+    name: Five9 Support
+    url: https://community.five9.com/
+  license:
+    name: Five9
+  version: v1
+servers:
+- url: https://api.prod.us.five9.net
+  description: API endpoint for US production domains
+- url: https://api.alpha.us.five9.net
+  description: API base endpoint for US alpha domains
+- url: https://api.prod.ca.five9.net
+  description: API base endpoint for CA production domains
+- url: https://api.prod.eu.five9.net
+  description: API base endpoint for EU production domains
+- url: https://api.prod.in.five9.net
+  description: API base endpoint for India production domains
+- url: https://api.prod.uk.five9.net
+  description: API base endpoint for UK production domains
+tags:
+- name: users
+  description: Endpoints for managing user accounts.
+- name: migration
+  description: Endpoints for managing user migration.
+- name: user-profiles
+  description: Endpoints for managing user profiles.
+paths:
+  /users/v1/domains/{domainId}/users:
+    get:
+      tags:
+      - users
+      summary: List of all users
+      description: "Retrieves a paginated list of all users within the specified domain,\
+        \ optionally filtering by user ID or role."
+      operationId: listUsers
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: fields
+        in: query
+        description: To request additional data such as security events or policy
+          certificates.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+        example: fields=idp
+      - name: userUID
+        in: query
+        description: One or more Cloud unique user identifiers separated by comma.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            type: string
+      - name: userId
+        in: query
+        description: VCC unique user identifier. It allows one or more userIds separated
+          by comma.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            type: string
+      - name: role
+        in: query
+        description: User's VCC role
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+        example: "DomainAdmin, DomainSupervisor, Agent, Reporting, Crm"
+      - name: filter
+        in: query
+        description: "RSQL based filter, allows filtering by username, firstName,\
+          \ lastName and email only."
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageCursor
+        in: query
+        description: The page cursor. Only applicable to list of profiles.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The page limit. Only applicable to list of profiles.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        description: Fields to sort by. (use '-' to indicate descending order) <br
+          /><br /><b>For example:</b> sort=firstName (-firstName etc)
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            type: string
+      - name: tagId
+        in: query
+        description: list of tag Ids.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsersList'
+        "400":
+          description: |
+            Indicates error in the request cause by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    post:
+      tags:
+      - users
+      summary: Create a user
+      description: "Creates a new user in the specified domain. Provides user attributes\
+        \ such as username, email, and status."
+      operationId: createUser
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        description: User to add
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreationRequest'
+        required: true
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        "400":
+          description: Indicates error in the request cause by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller requires provisioning role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "409":
+          description: Item already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    patch:
+      tags:
+      - users
+      summary: Partially update one user at a time
+      description: "Partially update one user at a time. \nModifies only the provided\
+        \ fields for each user, leaving omitted fields unchanged.\nProcesses each\
+        \ user independently rather than as an all-or-nothing operation; the batch\
+        \ always completes regardless of individual item outcomes.\nThe response categorizes\
+        \ the results into 'patched' (successfully updated UIDs), \n'notEligible'\
+        \ (UIDs that failed validation or were not found), and 'failed' (UIDs that\
+        \ encountered a system error).\nEnforces standard validations (such as IDP\
+        \ policy, MFA policy, and extension uniqueness) for all provided fields.\n\
+        **Note:** Null field values are not accepted. To clear a field, pass an empty\
+        \ string (`\"\"`) instead of `null`.\n"
+      operationId: batchPatchUsers
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserBatchPatchRequest'
+        required: true
+      responses:
+        "200":
+          description: |
+            Bulk patch result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserBatchPatchResponse'
+        "400":
+          description: |
+            Indicates error in the request cause by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller requires provisioning role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: One or more of the specified users were not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /users/v1/domains/{domainId}/users/bulk:
+    post:
+      tags:
+      - users
+      summary: List users by user UIDs
+      description: |
+        Retrieves user accounts within a specified domain by their cloud user
+        unique identifiers (UIDs).
+
+        You can pass UIDs using one of two request payload fields:
+        * `userUIDs` (Preferred): A JSON array of UID strings.
+        * `userUIDsCsv` (Temporary alternative): A single comma-separated string of UIDs.
+
+        To control which fields are returned, set the `view` query parameter:
+        * `minimum`: Returns username, serUID, and userId. Maximum of 500 UIDs allowed,
+          or up to 1,000 UIDs when supplied via the `userUIDsCsv` field.
+        * `basic` (default): Returns standard profile details (name, email, phone numbers,
+          locale, etc.). Maximum of 500 UIDs allowed.
+        * `all`: Returns the full user configuration. Maximum of 500 UIDs allowed.
+
+        If the number of user UIDs provided in the request payload exceeds the maximum
+        limit allowed for the specified `view`, the API returns a `400 Bad Request` error.
+      operationId: listUsersByUserUIDs
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "331"
+      - name: view
+        in: query
+        description: |
+          Response projection for each matched user. Allowed values are `minimum`, `basic`, and `all`.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          default: basic
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserBatchGetRequest'
+        required: true
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsersList'
+        "400":
+          description: |
+            Indicates error in the request cause by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /users/v1/domains/{domainId}/users/{userUID}:
+    get:
+      tags:
+      - users
+      summary: Get user details
+      description: Requests the user’s details by specifying the user’s unique identifier.
+      operationId: retrieveUser
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "123456"
+      - name: userUID
+        in: path
+        description: The identifier of the user
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: 36fdd239-3a84-4904-8b61-bf37314771a2
+      - name: fields
+        in: query
+        description: To request additional data such as security events or policy
+          certificates.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+        example: fields=idp
+      responses:
+        "200":
+          description: User details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    put:
+      tags:
+      - users
+      summary: Update user information
+      description: |
+        Performs a full update of an existing user by replacing the entire user object.
+        **Important:** This operation overwrites all fields. Any optional fields omitted
+        from the request body will be cleared or set to null.
+
+        To avoid accidental data loss, clients should:
+          1. Retrieve the current user object via a GET request.
+          2. Modify only the necessary fields.
+          3. Send the complete, updated object in the PUT request.
+
+        This behavior can also be used intentionally. For example, to switch a user
+        from SSO-based authentication to password-based access, omit the `idpPolicyId`
+        and `idpFederationId` fields from the request body.
+
+        To update only specific fields, use the [Partially update multiple users in a single request (PATCH)] endpoint instead
+      operationId: updateUser
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "123456"
+      - name: userUID
+        in: path
+        description: The identifier of the user
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: 36fdd239-3a84-4904-8b61-bf37314771a2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdatedRequest'
+        required: true
+      responses:
+        "200":
+          description: |
+            Indicates that the User has been updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        "400":
+          description: |
+            Indicates error in the request cause by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller requires provisioning role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    delete:
+      tags:
+      - users
+      summary: Remove a user
+      description: Permanently removes a user from the domain.
+      operationId: deleteUser
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "123456"
+      - name: userUID
+        in: path
+        description: The identifier of the user
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: 36fdd239-3a84-4904-8b61-bf37314771a2
+      responses:
+        "204":
+          description: Indicates that the User has been deleted successfully
+        "400":
+          description: |
+            Indicates error in the request cause by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller requires provisioning role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /users/v1/domains/{domainId}/users/{userUID}:duplicate:
+    post:
+      tags:
+      - users
+      summary: Duplicate user
+      description: "Creates a new user by duplicating attributes, roles, and policies\
+        \ from the specified user."
+      operationId: duplicateUser
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "331"
+      - name: userUID
+        in: path
+        description: The user's unique identifier in the cloud
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: split
+        in: query
+        description: It splits the hybrid user into API and Application user when
+          set to true. The API user retains the username and expects the new username
+          for the Application user as part of the request body.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: boolean
+          default: false
+      requestBody:
+        description: request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreationRequest'
+        required: true
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        "400":
+          description: |
+            Indicates error in the request cause by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller requires provisioning role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /users/v1/domains/{domainId}/users/{userUID}/idp-policies/{idpPolicyId}:
+    put:
+      tags:
+      - users
+      summary: Update user IDP policy
+      description: Assigns or replaces the IDP policy associated with the specified
+        user.
+      operationId: updateUsersIdpPolicy
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "331"
+      - name: userUID
+        in: path
+        description: The user's unique identifier in the cloud
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: idpPolicyId
+        in: path
+        description: The idp policy identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        description: The request body
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserIDPPolicyRequest'
+        required: true
+      responses:
+        "204":
+          description: Successfully changed the existing Idp policy of users to a
+            new policy
+        "400":
+          description: |
+            Indicates error in the request cause by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller requires provisioning role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    delete:
+      tags:
+      - users
+      summary: Removes the IDP policy from the user
+      description: The endpoint removes the IDP policy from the user
+      operationId: deleteUsersIdpPolicy
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "331"
+      - name: userUID
+        in: path
+        description: The user's unique identifier in the cloud
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: idpPolicyId
+        in: path
+        description: The idp policy identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Successfully changed the existing Idp policy of users to a
+            new policy
+        "400":
+          description: |
+            Indicates error in the request cause by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller requires provisioning role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /users/v1/domains/{domainId}/users/{userUID}:unlock:
+    put:
+      tags:
+      - users
+      summary: Unlock user account
+      description: "Removes the user’s lock after multiple failed attempts, allowing\
+        \ the user to log in again."
+      operationId: unlockUser
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "331"
+      - name: userUID
+        in: path
+        description: The user's unique identifier in the cloud
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Successfully unlocked the user
+        "400":
+          description: |
+            Indicates error in the request cause by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller requires provisioning role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /users/v1/domains/{domainId}/users/{userUID}:activate:
+    put:
+      tags:
+      - users
+      summary: Activates the specified user
+      description: Activates the specified user
+      operationId: activateUser
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "331"
+      - name: userUID
+        in: path
+        description: The user's unique identifier in the cloud
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Successfully activate the specified user
+        "400":
+          description: |
+            Indicates error in the request cause by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller requires provisioning role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /users/v1/domains/{domainId}/users/{userUID}:deactivate:
+    put:
+      tags:
+      - users
+      summary: Deactivates the specified user
+      description: Deactivates the specified user
+      operationId: deactivateUser
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "331"
+      - name: userUID
+        in: path
+        description: The user's unique identifier in the cloud
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Successfully deactivate the specified user
+        "400":
+          description: |
+            Indicates error in the request cause by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller requires provisioning role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /users/v1/domains/{domainId}/users/{userUID}/password:reset:
+    put:
+      tags:
+      - users
+      summary: Reset the user’s password
+      description: Resets the user’s password. Decide whether to send them an email
+        with the new credentials or a reset link.
+      operationId: resetUserPassword
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "331"
+      - name: userUID
+        in: path
+        description: The user's unique identifier in the cloud
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        description: "A property 'sendEmail', a boolean representing if password reset\
+          \ url must be sent as email or not."
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendEmailRequest'
+        required: true
+      responses:
+        "200":
+          description: Password reset
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResetPasswordResponse'
+        "400":
+          description: |
+            Indicates error in the request cause by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller requires provisioning role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /users/v1/domains/{domainId}/user-profiles:
+    get:
+      tags:
+      - user-profiles
+      summary: List user profiles
+      description: Retrieves a paginated list of user profiles configured in the domain.
+        Filtering and sorting is supported.
+      operationId: getUserProfiles
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "331"
+      - name: userProfileId
+        in: query
+        description: one or more user profile Ids with comma separator
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            type: string
+      - name: withRel
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: withoutRel
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: name
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: filter
+        in: query
+        description: "RSQL based filter, allows filtering by username, firstName,\
+          \ lastName and email only."
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageCursor
+        in: query
+        description: The page cursor. Only applicable to list of profiles.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The page limit. Only applicable to list of profiles.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        description: Fields to sort by. (use '-' to indicate descending order) <br
+          /><br /><b>For example:</b> sort=firstName (-firstName etc)
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: Returns a paginated list of user-profiles
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileList'
+        "404":
+          description: |
+            The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    post:
+      tags:
+      - user-profiles
+      summary: Creates user profile
+      description: Create user profile with default properties
+      operationId: createProfile
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "331"
+      requestBody:
+        description: Create profile request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileCreateRequest'
+        required: true
+      responses:
+        "201":
+          description: Successfully created profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        "400":
+          description: |
+            Indicates error in the request cause by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller requires provisioning role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "409":
+          description: |
+            item already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /users/v1/domains/{domainId}/user-profiles/{userProfileId}:
+    put:
+      tags:
+      - user-profiles
+      summary: Update user profile
+      description: "Update user profile (name, timezone and locale are allowed)"
+      operationId: updateProfile
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "331"
+      - name: userProfileId
+        in: path
+        description: unique profile identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        description: Update profile request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileUpdateRequest'
+        required: true
+      responses:
+        "201":
+          description: Successfully created profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        "400":
+          description: |
+            Indicates error in the request cause by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller requires provisioning role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "409":
+          description: |
+            item already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    delete:
+      tags:
+      - user-profiles
+      summary: Deletes a user profile
+      description: Deletes a user profile for a given profile-id
+      operationId: deleteProfile
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "331"
+      - name: userProfileId
+        in: path
+        description: unique profile identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Successfully deleted the profile
+        "403":
+          description: Caller requires provisioning role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /users/v1/domains/{domainId}/user-profiles/{userProfileId}/users:
+    get:
+      tags:
+      - user-profiles
+      summary: List users in a profile
+      description: Retrieves all users associated with the specified user profile.
+        Sort is supported.
+      operationId: getProfileUsers
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "331"
+      - name: userProfileId
+        in: path
+        description: unique profile identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: pageCursor
+        in: query
+        description: The page cursor. Only applicable to list of profiles.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The page limit. Only applicable to list of profiles.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        description: Fields to sort by. (use '-' to indicate descending order) <br
+          /><br /><b>For example:</b> sort=firstName (-firstName etc)
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        "200":
+          description: List of users associated to a profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsersList'
+        "403":
+          description: Caller requires provisioning role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /users/v1/domains/{domainId}/user-profiles/{userProfileId}/users/{userUID}:
+    post:
+      tags:
+      - user-profiles
+      summary: Add user to profile
+      description: "Associates a user with a profile, which applies the profile’s\
+        \ roles, locale, and other default settings."
+      operationId: associateProfile
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "331"
+      - name: userProfileId
+        in: path
+        description: unique profile identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userUID
+        in: path
+        description: The user's unique identifier in the cloud
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Successfully added user to a profile
+        "403":
+          description: Caller requires provisioning role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    delete:
+      tags:
+      - user-profiles
+      summary: Remove user from profile
+      description: Removes a user’s association with a profile. The user retains any
+        inherited settings unless manually changed.
+      operationId: disassociateProfile
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "331"
+      - name: userProfileId
+        in: path
+        description: unique profile identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userUID
+        in: path
+        description: The user's unique identifier in the cloud
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Successfully decouple user from a profile
+        "403":
+          description: Caller requires provisioning role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /users/v1/domains/{domainId}/migration-groups/{groupId}/users:bulk-remove:
+    post:
+      tags:
+      - migration
+      summary: Remove multiple users from a migration group
+      description: Removes the specified users from a batch migration group
+      operationId: bulkRemoveUsersFromMigrationGroup
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "331"
+      - name: groupId
+        in: path
+        description: The migration group identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: 15627133-5180-413a-b8d0-ea7a619ab12d
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkUsersRequest'
+        required: true
+      responses:
+        "200":
+          description: Bulk remove result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkUsersResponse'
+        "400":
+          description: |
+            Indicates error in the request cause by client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller requires provisioning role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+components:
+  schemas:
+    UserIDPPolicyRequest:
+      type: object
+      properties:
+        idpFederationId:
+          type: string
+          description: The identifier for the user in the IDP referenced by the IDP
+            Policy
+        policyType:
+          type: string
+          description: "The type of IDP Policy [SAML, OIDC]"
+          default: SAML2
+    SendEmailRequest:
+      type: object
+      properties:
+        sendEmail:
+          type: boolean
+          description: Indicates if reset password url should be sent as an email
+            or not.
+    ResetPasswordResponse:
+      type: object
+      properties:
+        resetPasswordUrl:
+          type: string
+          description: Reset password url in case of migrated users.
+        password:
+          type: string
+          description: Randomly generated passwords in case of vcc managed/ migrating
+            users.
+    UsersList:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+        paging:
+          $ref: '#/components/schemas/Paging'
+        partialResults:
+          type: array
+          items:
+            $ref: '#/components/schemas/PartialResults'
+      description: A list of users
+    User:
+      allOf:
+      - $ref: '#/components/schemas/UserUpdatedRequest'
+      - type: object
+        properties:
+          uri:
+            type: string
+            description: URI to access user information
+            format: uri
+            readOnly: true
+          name:
+            type: string
+            description: The name of user
+            readOnly: true
+          fitnessStatus:
+            type: string
+            description: The fitness and migration status of the user
+          createdOn:
+            type: string
+            description: The date-time when the user was created
+            format: date-time
+            readOnly: true
+          createdBy:
+            type: string
+            description: The creator of the user
+            readOnly: true
+          lastModifiedOn:
+            type: string
+            description: The date-time when the user was last modified
+            format: date-time
+            readOnly: true
+          lastModifiedBy:
+            type: string
+            description: The user that last modified this user
+            readOnly: true
+          domainId:
+            type: string
+            description: The identifier of the domain where the user is present
+            readOnly: true
+          emailVerified:
+            type: string
+            description: The email verification status of the user
+          mustChangePassword:
+            type: boolean
+            description: Indicator to force user to change password on next login
+            readOnly: true
+            default: false
+          useTags:
+            type: array
+            description: |
+              A list of useTags to represent user properties.
+              * `USER_PROFILE` - Associated to a profile
+              * `LEGACY_AUTHN` - User is in non-migrate state
+              * `IDP_MIGRATE_AUTHN` - User is in migrating state
+              * `IDP_AUTHN` - User is in migrated state
+              * `AUTHN_PASSWORD` - Password based authentication
+              * `AUTHN_SSO` - SSO based authentication
+            readOnly: true
+            items:
+              type: string
+          vcc:
+            $ref: '#/components/schemas/VccAccess'
+          userAccessType:
+            $ref: '#/components/schemas/UserAccess'
+          okta:
+            $ref: '#/components/schemas/OktaAccess'
+          idp:
+            type: array
+            description: An array containing Okta hub and spoke properties of the
+              user
+            readOnly: true
+            items:
+              $ref: '#/components/schemas/OktaAccess'
+          security:
+            $ref: '#/components/schemas/Security'
+          links:
+            type: array
+            description: "HATEOS links to perform operations on a user to activate,\
+              \ deactivate, force-logout, unlock, MFA-reset, password-reset, and password-expire.\
+              \ The consumer of the API must have Partition admin or Domain admin\
+              \ role to view the data."
+            readOnly: true
+            items:
+              $ref: '#/components/schemas/Link'
+    UserUpdatedRequest:
+      allOf:
+      - $ref: '#/components/schemas/BaseUserCreationRequest'
+      - required:
+        - userUID
+        type: object
+        properties:
+          userUID:
+            type: string
+            description: A unique identifier for the user
+    UserCommonOptionalFields:
+      type: object
+      properties:
+        firstName:
+          type: string
+          description: The first name of the user
+        lastName:
+          type: string
+          description: The last name of the user
+        email:
+          type: string
+          description: The email address of the user
+        initials:
+          type: string
+          description: The initials of the user
+        mobileNumber:
+          type: string
+          description: The mobile number of the user
+          format: E164
+        workNumber:
+          type: string
+          description: The work number of the user
+          format: E164
+        homeNumber:
+          type: string
+          description: The home number of the user
+          format: E164
+        timezone:
+          type: string
+          description: The default timezone for the user
+        locale:
+          type: string
+          description: The preferred Language/locale for the user. The locale tag
+            follows format defined by RFC5646
+        mfaPolicyId:
+          type: string
+          description: Multi factor authentication policy id for the domain
+        idpPolicyId:
+          type: string
+          description: IDP policy id
+        idpFederationId:
+          type: string
+          description: The identifier for the user in the IDP referenced by the IDP
+            Policy
+        scimPolicyId:
+          type: string
+          description: SCIM policy id
+        userPrincipalName:
+          type: string
+          description: User Principal Name
+        startDate:
+          type: string
+          description: Start of work date of the user
+          format: date
+          x-constraints:
+          - "@jakarta.validation.constraints.Pattern(regexp=\"\\\\d{4}-\\\\d{2}-\\\
+            \\d{2}\")"
+        extension:
+          type: string
+          description: Extension assigned to the user
+        indiaTelecomCircleId:
+          type: string
+          description: India telecom circle Id of the user's domain
+        employeeId:
+          type: string
+          description: user employee identifier
+        costCenter:
+          type: string
+          description: user cost center
+        domainUsername:
+          type: string
+          description: Domain login name
+        domainName:
+          type: string
+          description: Domain name
+      description: |
+        Common optional fields shared between user update and batch patch operations.
+        All fields are optional — only populate the fields you want to change.
+    UserBatchGetRequest:
+      type: object
+      properties:
+        userUIDs:
+          maxItems: 1000
+          minItems: 1
+          type: array
+          description: |
+            Preferred field. One or more cloud user UIDs to retrieve as a JSON array. Minimum **1**, maximum **1000**. When the `view` query parameter is `basic` or `all`, the maximum is reduced to **500**. A `400 Bad Request` is returned if the applicable limit is exceeded.
+          items:
+            type: string
+        userUIDsCsv:
+          type: string
+          description: |
+            Comma-separated list of cloud user UIDs. This field will be deprecated once `userUIDs` array field starts supporting more than 500 usersUIDs. If both `userUIDs` and `userUIDsCsv` are provided, `userUIDs` should be used.
+          example: "uid1,uid2,uid3"
+          deprecated: true
+      anyOf:
+      - required:
+        - userUIDs
+      - required:
+        - userUIDsCsv
+    UserBatchPatchRequest:
+      maxItems: 1
+      minItems: 1
+      type: array
+      description: |
+        A batch partial-update request.
+      nullable: false
+      items:
+        $ref: '#/components/schemas/UserBatchPatchItem'
+    UserBatchPatchItem:
+      description: |
+        A single item in a batch patch request. Reuses the same fields as UserUpdatedRequest
+        but only `userUID` is required — all other fields are optional (partial update).
+        Only fields present in the payload will be applied.
+      allOf:
+      - $ref: '#/components/schemas/UserCommonOptionalFields'
+      - required:
+        - userUID
+        type: object
+        properties:
+          userUID:
+            type: string
+            description: The unique identifier of the user to patch
+    UserBatchPatchResponse:
+      type: object
+      properties:
+        patched:
+          type: array
+          description: Users successfully patched
+          items:
+            type: string
+        notEligible:
+          type: array
+          description: Users that were not eligible for patching (e.g. due to invalid
+            fields)
+          items:
+            type: string
+        failed:
+          type: array
+          description: Users that failed to patch due to an internal error. These
+            users may be eligible for retrying the patch.
+          items:
+            type: string
+      description: "The response to a batch patch request. Contains one item per request\
+        \ item, in the same order. Each item indicates success or failure for that\
+        \ user update."
+    UserCreationRequest:
+      allOf:
+      - $ref: '#/components/schemas/BaseUserCreationRequest'
+      - type: object
+        properties:
+          autoMigration:
+            type: boolean
+            description: |
+              Automatically migrates the user to the Five9 Identity service when both of the following conditions are met:
+              * autoMigration is set to true
+              * The user’s domain supports automatic migration to the Identity service
+            default: false
+    BaseUserCreationRequest:
+      allOf:
+      - $ref: '#/components/schemas/ApiUserCreationRequest'
+      - required:
+        - email
+        - firstName
+        - lastName
+        - username
+        type: object
+        properties:
+          username:
+            type: string
+            description: The username of the user
+    ApiUserCreationRequest:
+      allOf:
+      - $ref: '#/components/schemas/UserCommonOptionalFields'
+      - required:
+        - email
+        - firstName
+        - lastName
+        type: object
+        properties:
+          status:
+            type: string
+            description: Indicates whether the user is active or not
+            example: ACTIVE or INACTIVE
+          language:
+            type: string
+            description: The field is deprecated. Please use the field locale.
+            deprecated: true
+          avatarUrl:
+            type: string
+            description: Url link to user avatar image
+            readOnly: true
+          verintLoginName:
+            type: string
+            description: Verint login name
+            deprecated: true
+          verintDomainName:
+            type: string
+            description: Verint domain name
+            deprecated: true
+    VccAccess:
+      type: object
+      properties:
+        userId:
+          type: string
+          description: The identifier uniquely identifies a VCC user
+          readOnly: true
+        userProfileId:
+          type: string
+          description: The identifier uniquely identifies user profile
+          readOnly: true
+        userTypes:
+          type: array
+          description: User's access roles in a domain
+          readOnly: true
+          example:
+          - admin
+          - agent
+          - supervisor
+          - reporting
+          items:
+            type: string
+      description: VCC specific properties of the user
+      readOnly: true
+    UserAccess:
+      type: object
+      properties:
+        name:
+          type: string
+          description: "Name of the user access type \n* `API` - A user with only\
+            \ access to APIs and does not login via Applications\n* `APP` - A user\
+            \ with only access to UI applications and does not have access to APIs\n\
+            * `HYBRID` - A user who has access to both APIs and UI applications\n\
+            * `API_ONLY` - A user set with API only access by removing the access\
+            \ to the Applications\n"
+          readOnly: true
+        lastModifiedOn:
+          type: string
+          description: Timestamp of user access change
+          format: date-time
+          readOnly: true
+      description: User Access information
+      readOnly: true
+    OktaAccess:
+      type: object
+      properties:
+        id:
+          type: string
+          description: The unique Okta identifier of a user
+          readOnly: true
+        instance:
+          type: string
+          description: The Okta spoke url
+          readOnly: true
+        type:
+          type: string
+          description: The Okta host type ( HUB or SPOKE)
+          readOnly: true
+      description: Okta specific properties of the user
+      readOnly: true
+    Paging:
+      type: object
+      properties:
+        pageLimit:
+          type: integer
+          description: "The pageLimit used, the pageLimit may be smaller than requested\
+            \ because of a system imposed limit."
+          format: int32
+        next:
+          type: string
+          description: The URI needed to retrieve the next page of items
+          format: uri
+          readOnly: true
+      description: Information about the current page
+    PartialResults:
+      type: string
+      description: |
+        Indicates that not all of the stored data is available.
+        The possible values are 0 or more of the following:
+          * 'TIMEOUT' - Results are reduced due to query timeout
+          * 'TOO_MANY' - Results are reduced due to query upper limit
+          * 'RESOURCE_TAGS' - Results are filtered by resource tags
+      readOnly: true
+      example: RESOURCE_TAGS
+    HttpError:
+      required:
+      - traceId
+      type: object
+      properties:
+        traceId:
+          type: string
+          description: A tracing identifier to allow the message as received by a
+            client to be correlated with the error messages on the server.
+        details:
+          type: array
+          description: Additional details that indicates the cause of the error.
+          items:
+            $ref: '#/components/schemas/HttpErrorDetail'
+    HttpErrorDetail:
+      required:
+      - code
+      - message
+      type: object
+      properties:
+        code:
+          type: string
+          description: Error code associated to the error detail.
+        message:
+          type: string
+          description: Error message associated to the error detail.
+        path:
+          type: string
+          description: "Path to the path parameter, query parameter, request object\
+            \ or attribute that caused this error detail."
+        invalidValue:
+          type: string
+          description: The value of the item that caused the error.
+    UserProfile:
+      allOf:
+      - $ref: '#/components/schemas/ProfileUpdateRequest'
+      - type: object
+        properties:
+          links:
+            type: array
+            description: HATEOS links used to share which parts of the profile are
+              populated
+            items:
+              $ref: '#/components/schemas/Link'
+    Link:
+      type: object
+      properties:
+        rel:
+          type: string
+          description: type of the link
+        href:
+          type: string
+          description: link url
+    Security:
+      type: object
+      properties:
+        lastLoginSuccess:
+          type: string
+          description: Last successful login
+          format: date-time
+        loginFailedCount:
+          type: integer
+          description: Login failed count
+          format: int32
+        loginLocation:
+          type: string
+          description: Login location
+        passwordUpdatedOn:
+          type: string
+          description: Password updated date
+          format: date-time
+          readOnly: true
+        passwordExpiresOn:
+          type: string
+          description: Password expiry date
+          format: date-time
+        mfaEnrollment:
+          type: array
+          description: The mfa factors the user is enrolled in
+          items:
+            type: string
+      description: Data related to user login activity and password changes
+      readOnly: true
+    ProfileUpdateRequest:
+      allOf:
+      - $ref: '#/components/schemas/ProfileCreateRequest'
+      - required:
+        - userProfileId
+        type: object
+        properties:
+          userProfileId:
+            type: string
+            description: A unique profile identifier
+    ProfileCreateRequest:
+      required:
+      - name
+      type: object
+      properties:
+        name:
+          type: string
+          description: Name of the profile
+        description:
+          type: string
+          description: profile description
+        timezone:
+          type: string
+          description: The default timezone set for the profile users
+        locale:
+          type: string
+          description: The preferred Language/locale for the user. The locale tag
+            follows format defined by RFC5646
+    UserProfileList:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserProfile'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    BulkUsersRequest:
+      required:
+      - userUIDs
+      type: object
+      properties:
+        userUIDs:
+          maxItems: 100
+          minItems: 1
+          type: array
+          nullable: false
+          items:
+            type: string
+      additionalProperties: false
+    BulkUsersResponse:
+      required:
+      - deleted
+      - failed
+      - notEligible
+      type: object
+      properties:
+        deleted:
+          type: array
+          description: Users successfully removed from the migration group
+          items:
+            type: string
+        notEligible:
+          type: array
+          description: Users not eligible to be removed from the migration group
+          items:
+            type: string
+        failed:
+          type: array
+          description: Users that could not be removed due to an error
+          items:
+            type: string
+      additionalProperties: false
+  responses:
+    BadRequest:
+      description: |
+        Indicates error in the request cause by client
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    Unauthorized:
+      description: Authentication error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    NotFound:
+      description: |
+        The specified resource was not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    Forbidden:
+      description: Caller requires provisioning role
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    Conflict:
+      description: |
+        item already exists
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    ServerError:
+      description: |
+        Indicates error on server side
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    TooManyRequests:
+      description: "Too many requests, retry the request only after `RetryAfter` if\
+        \ present"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    ServiceUnavailable:
+      description: "Service unavailable, retry the request only after `RetryAfter`\
+        \ if present"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+  parameters:
+    idpPolicyId:
+      name: idpPolicyId
+      in: path
+      description: The idp policy identifier
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+    pageCursor:
+      name: pageCursor
+      in: query
+      description: The page cursor. Only applicable to list of profiles.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    pageLimit:
+      name: pageLimit
+      in: query
+      description: The page limit. Only applicable to list of profiles.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: integer
+        format: int32
+    sort:
+      name: sort
+      in: query
+      description: Fields to sort by. (use '-' to indicate descending order) <br /><br
+        /><b>For example:</b> sort=firstName (-firstName etc)
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: array
+        items:
+          type: string
+    tagIdQueryParam:
+      name: tagId
+      in: query
+      description: list of tag Ids.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: array
+        items:
+          type: string
+    filter:
+      name: filter
+      in: query
+      description: "RSQL based filter, allows filtering by username, firstName, lastName\
+        \ and email only."
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    role:
+      name: role
+      in: query
+      description: User's VCC role
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+      example: "DomainAdmin, DomainSupervisor, Agent, Reporting, Crm"
+    fields:
+      name: fields
+      in: query
+      description: To request additional data such as security events or policy certificates.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+      example: fields=idp
+    domainId:
+      name: domainId
+      in: path
+      description: The domain identifier
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+        example: "331"
+    userUID:
+      name: userUID
+      in: path
+      description: The user's unique identifier in the cloud
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+    cloudUserIdsQueryParam:
+      name: userUID
+      in: query
+      description: One or more Cloud unique user identifiers separated by comma.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: array
+        items:
+          type: string
+    userIdsQueryParam:
+      name: userId
+      in: query
+      description: VCC unique user identifier. It allows one or more userIds separated
+        by comma.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: array
+        items:
+          type: string
+    userProfileId:
+      name: userProfileId
+      in: path
+      description: unique profile identifier
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+    groupId:
+      name: groupId
+      in: path
+      description: The migration group identifier
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+        example: 15627133-5180-413a-b8d0-ea7a619ab12d
+  headers: {}

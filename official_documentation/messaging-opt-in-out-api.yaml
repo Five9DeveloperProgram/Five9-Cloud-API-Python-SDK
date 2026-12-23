@@ -1,0 +1,3170 @@
+openapi: 3.0.3
+info:
+  title: Messaging Opt-In/Out API
+  description: |
+    The Messaging Opt-In/Out API manages customer consent and preferences for receiving communications across multiple channels, such as SMS and WhatsApp.
+
+    Use this API to:
+    * Create, retrieve, and update customer opt-in/out status for multiple channels.
+    * Retrieve the history of consent changes.
+    * Manage SMS keywords for automated opt-in, opt-out, and help responses.
+    * Organize consent settings using configurable consent groups.
+    * Associate consent settings with specific campaigns.
+
+    ### Default Consent Group
+
+    Every domain contains one system-created default consent group with the following properties:
+    * **Consent Group ID**: `9a7289a3-37d0-4378-9244-198e93fcbb6b` (predefined by the platform).
+    * **Name**: Default.
+    * **Read-Only**: The group is read-only and cannot be renamed, deleted, or have its description changed.
+    * **Automatic Assignment**: The group is automatically used when no consent group is specified during opt‑in/out updates.
+    * **Visibility**: The group appears in all consent group listings and cannot be removed.
+
+    This default group ensures all numbers always have a valid consent group assignment.
+  termsOfService: urn:tos
+  contact:
+    name: Five9 Support
+    url: https://community.five9.com/
+  license:
+    name: Five9
+  version: 2.1.0
+servers:
+- url: https://api.prod.us.five9.net
+  description: API endpoint for US production domains
+- url: https://api.alpha.us.five9.net
+  description: API base endpoint for US alpha domains
+- url: https://api.prod.ca.five9.net
+  description: API base endpoint for CA production domains
+- url: https://api.prod.eu.five9.net
+  description: API base endpoint for EU production domains
+- url: https://api.prod.in.five9.net
+  description: API base endpoint for India production domains
+- url: https://api.prod.uk.five9.net
+  description: API base endpoint for UK production domains
+security:
+- bearerAuth: []
+tags:
+- name: multichannel-opt-in-controller
+  description: Manage opt-in/out records for different channels.
+- name: anon-opt-in-controller
+  description: Provides support for external opt-in/out requests. Anon authentication.
+- name: keywords
+  description: Manage SMS keywords
+- name: consent-groups
+  description: Manage Consent Groups
+paths:
+  /opt-in/v1/domains/{domainId}/optin-entries:
+    get:
+      tags:
+      - multichannel-opt-in-controller
+      summary: List Optin Multichannel Records
+      description: Used for retrieving list of optin multi-channel records
+      operationId: listOptInMultiChannelRecords
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 1001-abc
+      - name: pageLimit
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+      - name: pageCursor
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: filter
+        in: query
+        description: "RSQL filter for Multichannel Opt-in records.  \nFilter values\
+          \ must be URL-encoded.\n**Examples (RSQL, not encoded):**\n- `smsState==OPT_IN`\n\
+          - `whatsappState==OPT_IN`\n- `clientHandle==+15551230001`\n- `consentGroupId==9a7289a3-37d0-4378-9244-198e93fcbb6b`\n\
+          - `updatedAt>2024-01-01T00:00:00Z`\n- `smsState==OPT_IN;updatedAt>2020-05-18T23:24:04.787Z;updatedAt<2020-05-19T23:24:04.787Z`\n"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+        example: smsState%3D%3DOPT_IN%3BupdatedAt%3E2020-05-18T23%3A24%3A04.787Z%3BupdatedAt%3C2020-05-19T23%3A24%3A04.787Z
+      responses:
+        "200":
+          description: Return list opt-in/out records
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OptInMultiChannelEntriesPage'
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: The internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+  /opt-in/v1/domains/{domainId}/optin-entries/{clientHandle}:
+    put:
+      tags:
+      - multichannel-opt-in-controller
+      summary: Create or update single opt-in/out multi-channel record
+      description: Used for creating or updating single optin multi-channel record
+      operationId: updateOptInMultiChannelRecord
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 1001-abc
+      - name: clientHandle
+        in: path
+        description: The client handle (phone number) in E.164 format
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ClientHandle'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OptInMultiChannelEntry'
+        required: true
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: The internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+  /opt-in/v1/domains/{domainId}/optin-entries/{clientHandle}/optin-histories:
+    get:
+      tags:
+      - multichannel-opt-in-controller
+      summary: Retrieve Optin Multichannel History
+      description: "Used for retrieving the optin multichannel record history of changes\
+        \ for a given domain, channel, and phone number."
+      operationId: listMultiChannelHistory
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 1001-abc
+      - name: clientHandle
+        in: path
+        description: The client handle (phone number) in E.164 format
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ClientHandle'
+      - name: pageLimit
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+      - name: pageCursor
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: filter
+        in: query
+        description: "RSQL filter for Multichannel Opt-in History records.  \nFilter\
+          \ values must be URL-encoded.\n**Examples (RSQL, not encoded):**\n- `channel==SMS`\n\
+          - `consentGroupId==9a7289a3-37d0-4378-9244-198e93fcbb6b`\n- `updatedAt>2024-01-01T00:00:00Z`\n\
+          - `channel==SMS;consentGroupId==9a7289a3-37d0-4378-9244-198e93fcbb6b;updatedAt>2021-09-01T00:00:00Z`\n\
+          - `channel==SMS;updatedAt>2020-05-18T23:24:04.787Z;updatedAt<2020-05-19T23:24:04.787Z`\n"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+        example: channel%3D%3DSMS%3BupdatedAt%3E2020-05-18T23%3A24%3A04.787Z%3BupdatedAt%3C2020-05-19T23%3A24%3A04.787Z
+      - name: sort
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          description: Field to sort by. (use '-' to indicate descending order) <br
+            /><br /><b>For example:</b> sort=-name
+      responses:
+        "200":
+          description: Multi-Channel History of Opt-in/out updates
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OptInMultiChannelEntriesHistoryPage'
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: The internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+  /opt-in/v1/domains/{domainId}/optinlist/{channel}/entries:
+    get:
+      tags:
+      - multichannel-opt-in-controller
+      summary: List Optin Records
+      description: Used for retrieving list of optin records
+      operationId: listOptInRecords
+      parameters:
+      - name: domainId
+        in: path
+        description: the domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 1001-abc
+      - name: channel
+        in: path
+        description: "The channel (e\\.g\\. SMS, WHATSAPP)"
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/Channel'
+      - name: clientHandle
+        in: query
+        description: The client handle (phone number) in E.164 format
+        required: false
+        style: form
+        explode: true
+        schema:
+          $ref: '#/components/schemas/ClientHandle'
+      - name: state
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: fromDate
+        in: query
+        description: start date for record search in RFC 3339 format ("2020-05-18T23:24:04.787Z"
+          or "2020-05-18T23:24:04.787+04:00")
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: toDate
+        in: query
+        description: end date for record search in RFC 3339 format ("2020-05-18T23:24:04.787Z"
+          or "2020-05-18T23:24:04.787+04:00")
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+      - name: pageCursor
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: filter
+        in: query
+        description: "RSQL filter for opt-in records.  \nFilter values must be URL-encoded.\n\
+          **Examples (RSQL, not encoded):**\n- `state==OPT_IN`\n- `clientHandle==+15551230001`\n\
+          - `consentGroupId==9a7289a3-37d0-4378-9244-198e93fcbb6b`\n- `updatedAt>2024-01-01T00:00:00Z`\n\
+          - `state==OPT_IN;updatedAt>2020-05-18T23:24:04.787Z;updatedAt<2020-05-19T23:24:04.787Z`\n"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+        example: state%3DOPT_IN%3BupdatedAt%3E2020-05-18T23%3A24%3A04.787Z%3BupdatedAt%3C2020-05-19T23%3A24%3A04.787Z
+      responses:
+        "200":
+          description: Return list opt-in/out records
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OptInEntriesPage'
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: The internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    put:
+      tags:
+      - multichannel-opt-in-controller
+      summary: Bulk create or update of opt-in/out records (100 records max)
+      description: Used for creating or updating of opt-in or opt-out records in bulk
+      operationId: updateOptInRecords
+      parameters:
+      - name: domainId
+        in: path
+        description: the domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 1001-abc
+      - name: channel
+        in: path
+        description: "The channel (e\\.g\\. SMS, WHATSAPP)"
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/Channel'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OptInEntryList'
+        required: true
+      responses:
+        "204":
+          description: Created
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: The internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+  /opt-in/v1/domains/{domainId}/optinlist/{channel}/entries/{clientHandle}:
+    get:
+      tags:
+      - multichannel-opt-in-controller
+      summary: Retrieve Optin Record
+      description: Used for retrieving optin or optout details for a given phone number
+      operationId: retrieveOptInRecord
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 1001-abc
+      - name: channel
+        in: path
+        description: "The channel (e\\.g\\. SMS, WHATSAPP)"
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/Channel'
+      - name: clientHandle
+        in: path
+        description: The client handle (phone number) in E.164 format
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ClientHandle'
+      - name: pageLimit
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+      - name: pageCursor
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Return list opt-in/out records
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OptInEntriesPage'
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: The internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    put:
+      tags:
+      - multichannel-opt-in-controller
+      - anon-opt-in-controller
+      summary: Upsert Optin Record
+      description: "Used for creating optin or optout details for a given phone number,\
+        \ update if record exists"
+      operationId: updateOptInRecord
+      parameters:
+      - name: domainId
+        in: path
+        description: the domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 1001-abc
+      - name: channel
+        in: path
+        description: "The channel (e\\.g\\. SMS, WHATSAPP)"
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/Channel'
+      - name: clientHandle
+        in: path
+        description: The client handle (phone number) in E.164 format
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ClientHandle'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OptInEntry'
+        required: true
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: The internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+  /opt-in/v1/domains/{domainId}/optinlist/{channel}/entries/{clientHandle}/history:
+    get:
+      tags:
+      - multichannel-opt-in-controller
+      summary: Retrieve Optin History
+      description: "Used for retrieving the optin record history of changes for a\
+        \ given domain, channel, and phone number."
+      operationId: listNumberHistoryForChannel
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain identifier
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 1001-abc
+      - name: channel
+        in: path
+        description: "The channel (e\\.g\\. SMS, WHATSAPP)"
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/Channel'
+      - name: clientHandle
+        in: path
+        description: The client handle (phone number) in E.164 format
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ClientHandle'
+      - name: fromDate
+        in: query
+        description: start date for history search in RFC 3339 format ("2020-05-18T23:24:04.787Z"
+          or "2020-05-18T23:24:04.787+04:00")
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: toDate
+        in: query
+        description: end date for history search in RFC 3339 format ("2020-05-18T23:24:04.787Z"
+          or "2020-05-18T23:24:04.787+04:00")
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+      - name: pageCursor
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: filter
+        in: query
+        description: "RSQL filter for opt-in records.  \nFilter values must be URL-encoded.\n\
+          **Examples (RSQL, not encoded):**\n- `state==OPT_IN`\n- `clientHandle==+15551230001`\n\
+          - `consentGroupId==9a7289a3-37d0-4378-9244-198e93fcbb6b`\n- `updatedAt>2024-01-01T00:00:00Z`\n\
+          - `state==OPT_IN;updatedAt>2020-05-18T23:24:04.787Z;updatedAt<2020-05-19T23:24:04.787Z`\n"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+        example: state%3DOPT_IN%3BupdatedAt%3E2020-05-18T23%3A24%3A04.787Z%3BupdatedAt%3C2020-05-19T23%3A24%3A04.787Z
+      responses:
+        "200":
+          description: History of Opt-in/out updates
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OptInEntriesHistoryPage'
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: The internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+  /opt-in/v1/domains/{domainId}/keywords:
+    get:
+      tags:
+      - keywords
+      summary: List keywords
+      description: Used for listing keywords
+      operationId: listKeywords
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: pageLimit
+        in: query
+        description: The number of items to return as requested by the service consumer
+          for each page.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+      - name: pageCursor
+        in: query
+        description: "This is an arbitrary string that allows the server to continue\
+          \ processing of the query for the next page. If absent, the first page will\
+          \ be returned"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: filter
+        in: query
+        description: |
+          RSQL filter for keywords.
+          **Examples:**
+          - `name==HELP`
+          - `category==OPT_OUT`
+          - `channel==SMS`
+          - `category==OPT_OUT;channel==SMS`
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+        example: category%3D%3DOPT_OUT%3Bchannel%3D%3DSMS
+      responses:
+        "200":
+          description: Paginated list of keywords
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListKeywordsResponse'
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: The internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    post:
+      tags:
+      - keywords
+      summary: Create keyword
+      description: Used for creating the keyword.
+      operationId: createKeyword
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      requestBody:
+        description: Create keyword
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Keyword'
+        required: true
+      responses:
+        "200":
+          description: Keyword has been created
+          headers:
+            ETag:
+              required: false
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Keyword'
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: The internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+  /opt-in/v1/domains/{domainId}/keywords/{keywordId}:
+    get:
+      tags:
+      - keywords
+      summary: Retrieve keyword
+      description: Used for retrieving keyword
+      operationId: retrieveKeyword
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: keywordId
+        in: path
+        description: Id of the Keyword
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 1THXPE304QWLOQCVVV6D7HRWNL61NGYO
+      responses:
+        "200":
+          description: Retrieved keyword
+          headers:
+            ETag:
+              required: false
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Keyword'
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: The internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    put:
+      tags:
+      - keywords
+      summary: Update keyword
+      description: Used for updating the keyword.
+      operationId: updateKeyword
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: keywordId
+        in: path
+        description: Id of the Keyword
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 1THXPE304QWLOQCVVV6D7HRWNL61NGYO
+      - name: If-Match
+        in: header
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        description: Update the keyword
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Keyword'
+        required: true
+      responses:
+        "200":
+          description: Updated keyword.
+          headers:
+            ETag:
+              required: false
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Keyword'
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: The internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    delete:
+      tags:
+      - keywords
+      summary: Delete Keyword
+      description: Used for deleting Keyword.
+      operationId: deleteKeyword
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: keywordId
+        in: path
+        description: Id of the Keyword
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 1THXPE304QWLOQCVVV6D7HRWNL61NGYO
+      - name: If-Match
+        in: header
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Deleted Keyword
+          headers:
+            ETag:
+              required: false
+              style: simple
+              explode: false
+              schema:
+                type: string
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: The internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+  /opt-in/v1/domains/{domainId}/keywords/{keywordId}/campaigns:
+    get:
+      tags:
+      - keywords
+      summary: List the Campaign-Keyword associations by keyword
+      description: Used for retrieving Campaign-Keyword associations for a given keyword
+      operationId: listCampaignKeywordsByKeywordId
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: keywordId
+        in: path
+        description: Id of the Keyword
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 1THXPE304QWLOQCVVV6D7HRWNL61NGYO
+      - name: pageLimit
+        in: query
+        description: The number of items to return as requested by the service consumer
+          for each page.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+      - name: pageCursor
+        in: query
+        description: "This is an arbitrary string that allows the server to continue\
+          \ processing of the query for the next page. If absent, the first page will\
+          \ be returned"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Paginated list of Campaign-Keyword associations
+          headers:
+            ETag:
+              required: false
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListCampaignKeywordAssociationResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: The internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+  /opt-in/v1/domains/{domainId}/keywords/{keywordId}/campaigns/{campaignId}:
+    post:
+      tags:
+      - keywords
+      summary: Create the Campaign-Keyword association
+      description: Used for creating the Campaign-Keyword association.
+      operationId: createCampaignKeyword
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: campaignId
+        in: path
+        description: Id of the campaign
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "2291"
+      - name: keywordId
+        in: path
+        description: Id of the Keyword
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 1THXPE304QWLOQCVVV6D7HRWNL61NGYO
+      responses:
+        "201":
+          description: Created the Campaign-Keyword association.
+          headers:
+            ETag:
+              required: false
+              style: simple
+              explode: false
+              schema:
+                type: string
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: The internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    delete:
+      tags:
+      - keywords
+      summary: Delete the Campaign-Keyword association
+      description: Used for deleting the Campaign-Keyword association.
+      operationId: deleteCampaignKeyword
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: campaignId
+        in: path
+        description: Id of the campaign
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "2291"
+      - name: keywordId
+        in: path
+        description: Id of the Keyword
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 1THXPE304QWLOQCVVV6D7HRWNL61NGYO
+      responses:
+        "204":
+          description: Deleted the Campaign-Keyword association.
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: The internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+  /opt-in/v1/domains/{domainId}/campaigns/{campaignId}/keywords:
+    get:
+      tags:
+      - keywords
+      summary: List the associated keywords by campaign
+      description: |
+        Used for retrieving associated keywords for a given campaign.
+
+        The `filter` parameter accepts an RSQL string. Supported fields:
+        - `channel` — keyword channel (e.g. `SMS`, `WHATSAPP`). Case-insensitive.
+        - `category` — keyword category (e.g. `OPT_OUT`, `OPT_IN`, `HELP`). Case-insensitive.
+
+        **Examples (RSQL, not encoded):**
+        - `category==OPT_OUT`
+        - `channel==SMS`
+        - `channel==SMS;category==OPT_IN`
+      operationId: listKeywordsByCampaignId
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: campaignId
+        in: path
+        description: Id of the campaign
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "2291"
+      - name: pageLimit
+        in: query
+        description: The number of items to return as requested by the service consumer
+          for each page.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+      - name: pageCursor
+        in: query
+        description: "This is an arbitrary string that allows the server to continue\
+          \ processing of the query for the next page. If absent, the first page will\
+          \ be returned"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: filter
+        in: query
+        description: The RSQL filter string.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Paginated list of associated keywords
+          headers:
+            ETag:
+              required: false
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListKeywordAssociationResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: The internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+  /opt-in/v1/domains/{domainId}/consent-groups:
+    get:
+      tags:
+      - consent-groups
+      summary: List of consent groups
+      description: List of consent groups
+      operationId: listConsentGroups
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: pageLimit
+        in: query
+        description: The number of items to return as requested by the service consumer
+          for each page.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+      - name: pageCursor
+        in: query
+        description: "This is an arbitrary string that allows the server to continue\
+          \ processing of the query for the next page. If absent, the first page will\
+          \ be returned"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: filter
+        in: query
+        description: The RSQL filter string.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Paginated list of consent groups
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListConsentGroupsResponse'
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: The internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    post:
+      tags:
+      - consent-groups
+      summary: Create consent group
+      description: Create consent group
+      operationId: createConsentGroup
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      requestBody:
+        description: Create consent group
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsentGroup'
+        required: true
+      responses:
+        "200":
+          description: Consent Group has been created
+          headers:
+            ETag:
+              required: false
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsentGroup'
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: The internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+  /opt-in/v1/domains/{domainId}/consent-groups/{consentGroupId}:
+    get:
+      tags:
+      - consent-groups
+      summary: Retrieve consent group
+      description: Retrieve consent group
+      operationId: retrieveConsentGroup
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: consentGroupId
+        in: path
+        description: Id of the consent group
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 246ec833-99a4-43d9-8b20-e84806136210
+      responses:
+        "200":
+          description: retrieved consent group
+          headers:
+            ETag:
+              required: false
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsentGroup'
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: The internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    put:
+      tags:
+      - consent-groups
+      summary: Update consent group
+      description: Update consent group
+      operationId: updateConsentGroup
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: consentGroupId
+        in: path
+        description: Id of the consent group
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 246ec833-99a4-43d9-8b20-e84806136210
+      - name: If-Match
+        in: header
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        description: Update the consent group
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsentGroup'
+        required: true
+      responses:
+        "200":
+          description: Updated consent group.
+          headers:
+            ETag:
+              required: false
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsentGroup'
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: The internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+  /opt-in/v1/domains/{domainId}/consent-groups/{consentGroupId}/campaigns:
+    get:
+      tags:
+      - consent-groups
+      summary: List associated campaigns by consent group
+      description: List associated campaigns by consent group
+      operationId: listCampaignsByConsentGroupId
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: consentGroupId
+        in: path
+        description: Id of the consent group
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 246ec833-99a4-43d9-8b20-e84806136210
+      - name: pageLimit
+        in: query
+        description: The number of items to return as requested by the service consumer
+          for each page.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+      - name: pageCursor
+        in: query
+        description: "This is an arbitrary string that allows the server to continue\
+          \ processing of the query for the next page. If absent, the first page will\
+          \ be returned"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: List associated campaigns by consent group
+          headers:
+            ETag:
+              required: false
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListCampaignByConsentGroupResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: The internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+  /opt-in/v1/domains/{domainId}/consent-groups/{consentGroupId}/campaigns/{campaignId}:
+    post:
+      tags:
+      - consent-groups
+      summary: Create the campaign to consent group association
+      description: Create the campaign to consent group association. Campaing can
+        be associated to only-one consent group.
+      operationId: createCampaignConsentGroupAssociation
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: campaignId
+        in: path
+        description: Id of the campaign
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "2291"
+      - name: consentGroupId
+        in: path
+        description: Id of the consent group
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 246ec833-99a4-43d9-8b20-e84806136210
+      responses:
+        "204":
+          description: Created the campaign to consent group association.
+          headers:
+            ETag:
+              required: false
+              style: simple
+              explode: false
+              schema:
+                type: string
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: The internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    delete:
+      tags:
+      - consent-groups
+      summary: Delete the campaign to consent group association
+      description: Delete the campaign to consent group association
+      operationId: deleteCampaignConsentGroupAssociation
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: campaignId
+        in: path
+        description: Id of the campaign
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "2291"
+      - name: consentGroupId
+        in: path
+        description: Id of the consent group
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 246ec833-99a4-43d9-8b20-e84806136210
+      responses:
+        "204":
+          description: Successful deletion of the campaign to consent group association
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: The internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+  /opt-in/v1/domains/{domainId}/campaigns/{campaignId}/consent-groups:
+    get:
+      tags:
+      - consent-groups
+      summary: List associated consent groups by campaign
+      description: List associated consent groups by campaign
+      operationId: listConsentGroupsByCampaignId
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: campaignId
+        in: path
+        description: Id of the campaign
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "2291"
+      - name: pageLimit
+        in: query
+        description: The number of items to return as requested by the service consumer
+          for each page.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+      - name: pageCursor
+        in: query
+        description: "This is an arbitrary string that allows the server to continue\
+          \ processing of the query for the next page. If absent, the first page will\
+          \ be returned"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: |
+            Paginated list of campaign to consent group associations.
+          headers:
+            ETag:
+              required: false
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListConsentGroupByCampaignResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: The internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+components:
+  schemas:
+    OptInMultiChannelEntriesPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OptInMultiChannelEntryDetails'
+        paging:
+          $ref: '#/components/schemas/Paging'
+      description: Search result page for multi-channel record.
+    OptInMultiChannelEntriesHistoryPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OptInMultiChannelEntryHistoryDetails'
+        paging:
+          $ref: '#/components/schemas/Paging'
+      description: Search result page for multi-channel record history.
+    OptInEntriesPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OptInEntryDetails'
+        paging:
+          $ref: '#/components/schemas/Paging'
+      description: Search result page.
+    OptInMultiChannelEntry:
+      type: object
+      properties:
+        clientHandle:
+          $ref: '#/components/schemas/ClientHandle'
+        consentGroupId:
+          $ref: '#/components/schemas/ConsentGroupId'
+        smsState:
+          $ref: '#/components/schemas/OptInChannelState'
+        whatsappState:
+          $ref: '#/components/schemas/OptInChannelState'
+      example:
+        clientHandle: "+15551230001"
+        consentGroupId: 9a7289a3-37d0-4378-9244-198e93fcbb6b
+        smsState:
+          state: OPT_IN
+          reason: OPT_IN_AGENT
+        whatsappState:
+          state: OPT_OUT
+          reason: OPT_IN_AGENT
+    OptInEntryList:
+      type: array
+      description: List of opt-in/out records to be created or updated.
+      items:
+        $ref: '#/components/schemas/OptInEntry'
+    OptInEntry:
+      type: object
+      properties:
+        clientHandle:
+          $ref: '#/components/schemas/ClientHandle'
+        state:
+          $ref: '#/components/schemas/OptInState'
+        campaignName:
+          $ref: '#/components/schemas/CampaignName'
+        consentGroupId:
+          $ref: '#/components/schemas/ConsentGroupId'
+        reason:
+          $ref: '#/components/schemas/CauseBy'
+      example:
+        clientHandle: "+15551230001"
+        state: OPT_IN
+        consentGroupId: 9a7289a3-37d0-4378-9244-198e93fcbb6b
+        reason: OPT_IN_AGENT
+    OptInEntryResponse:
+      type: object
+      properties:
+        clientHandle:
+          $ref: '#/components/schemas/ClientHandle'
+        state:
+          $ref: '#/components/schemas/OptInState'
+        campaignName:
+          $ref: '#/components/schemas/CampaignName'
+        consentGroup:
+          $ref: '#/components/schemas/ConsentGroupLink'
+        reason:
+          $ref: '#/components/schemas/CauseBy'
+      example:
+        clientHandle: "+15551230001"
+        state: OPT_IN
+        consentGroup:
+          consentGroupId: 9a7289a3-37d0-4378-9244-198e93fcbb6b
+          url: /opt-in/v1/domains/1/consent-groups/9a7289a3-37d0-4378-9244-198e93fcbb6b
+        reason: OPT_IN_AGENT
+    OptInEntryDetails:
+      allOf:
+      - $ref: '#/components/schemas/OptInEntryResponse'
+      - type: object
+        properties:
+          updatedAt:
+            type: string
+            format: date-time
+          updatedBy:
+            type: string
+    OptInMultiChannelEntryDetails:
+      type: object
+      properties:
+        clientHandle:
+          $ref: '#/components/schemas/ClientHandle'
+        consentGroup:
+          $ref: '#/components/schemas/ConsentGroupLink'
+        smsState:
+          $ref: '#/components/schemas/OptInChannelState'
+        whatsappState:
+          $ref: '#/components/schemas/OptInChannelState'
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          type: string
+        domain:
+          $ref: '#/components/schemas/DomainLink'
+        uri:
+          type: string
+          description: URL of the multi-channel opt-in record
+          readOnly: true
+          example: /opt-in/v1/domains/1/optin-entries/+19251234567/consent-groups/9a7289a3-37d0-4378-9244-198e93fcbb6b
+      example:
+        clientHandle: "+15551230001"
+        consentGroup:
+          consentGroupId: 9a7289a3-37d0-4378-9244-198e93fcbb6b
+          url: /opt-in/v1/domains/1/consent-groups/9a7289a3-37d0-4378-9244-198e93fcbb6b
+        smsState:
+          state: OPT_IN
+          reason: OPT_IN_AGENT
+        whatsappState:
+          state: OPT_OUT
+          reason: OPT_IN_AGENT
+        updatedAt: 2023-10-11T12:00:00Z
+        updatedBy: system
+        domain:
+          domainId: "1"
+          url: /opt-in/v1/domains/1
+        uri: /opt-in/v1/domains/1/optin-entries/+15551230001/consent-groups/9a7289a3-37d0-4378-9244-198e93fcbb6b
+    OptInMultiChannelEntryHistoryDetails:
+      type: object
+      properties:
+        updatedAt:
+          type: string
+          description: When the change was made
+          format: date-time
+        updatedBy:
+          type: string
+        clientHandle:
+          $ref: '#/components/schemas/ClientHandle'
+        consentGroup:
+          $ref: '#/components/schemas/ConsentGroupLink'
+        reason:
+          $ref: '#/components/schemas/CauseBy'
+        state:
+          $ref: '#/components/schemas/OptInState'
+        source:
+          $ref: '#/components/schemas/Source'
+        channel:
+          $ref: '#/components/schemas/Channel'
+        userId:
+          type: integer
+          description: user who made the change.  0 == user not known
+          format: int64
+        domain:
+          $ref: '#/components/schemas/DomainLink'
+        uri:
+          type: string
+          description: URL of the multi-channel opt-in records history
+          readOnly: true
+          example: /opt-in/v1/domains/1/optin-histories/40a161d8-45b3-45be-b9f3-9f1c167f43ef
+      description: Details about an opt-in list operation
+      example:
+        updatedAt: 2023-10-11T12:00:00Z
+        updatedBy: system
+        clientHandle: "+15551230001"
+        consentGroup:
+          consentGroupId: 9a7289a3-37d0-4378-9244-198e93fcbb6b
+          url: /opt-in/v1/domains/1/consent-groups/9a7289a3-37d0-4378-9244-198e93fcbb6b
+        reason: OPT_IN_AGENT
+        state: OPT_IN
+        source: ADT
+        channel: SMS
+        userId: 12345
+        domain:
+          domainId: "1"
+          url: /opt-in/v1/domains/1
+        uri: /opt-in/v1/domains/1/optin-histories/40a161d8-45b3-45be-b9f3-9f1c167f43ef
+    OptInChannelState:
+      type: object
+      properties:
+        state:
+          $ref: '#/components/schemas/OptInState'
+        reason:
+          $ref: '#/components/schemas/CauseBy'
+    OptInEntriesHistoryPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OptInEntryHistoryDetails'
+        paging:
+          $ref: '#/components/schemas/Paging'
+      description: Search result page.
+    OptInEntryHistoryDetails:
+      title: OptInEntryHistoryDetails
+      type: object
+      properties:
+        updatedAt:
+          type: string
+          description: When the change was made
+          format: date-time
+        changedBy:
+          $ref: '#/components/schemas/ClientRole'
+        clientHandle:
+          $ref: '#/components/schemas/ClientHandle'
+        consentGroup:
+          $ref: '#/components/schemas/ConsentGroupLink'
+        reason:
+          $ref: '#/components/schemas/CauseBy'
+        source:
+          $ref: '#/components/schemas/Source'
+        state:
+          $ref: '#/components/schemas/OptInState'
+        userId:
+          type: integer
+          description: user who made the change.  0 == user not known
+          format: int64
+      description: Details about an opt-in list operation
+    ClientRole:
+      type: string
+      description: "Source of the change (AGENT, DOMAIN_SUPERVISOR, REPORTING, DOMAIN_ADMIN,\
+        \ CRM_MANAGER, SMS_USER)"
+      example: AGENT
+    CauseBy:
+      type: string
+      description: "Reason for the change (OPT_IN_UNKNOWN, OPT_OUT_UNKNOWN, OPT_OUT_USER_STOP,\
+        \ OPT_IN_USER_SEND, OPT_IN_AGENT, OPT_OUT_AGENT, OPT_IN_SUPERVISOR, OPT_OUT_SUPERVISOR)"
+      example: OPT_IN_AGENT
+    Source:
+      type: string
+      description: "Source of the change (ADT, ADP, SUPERVISOR_PLUS, MESSAGING_SERVICE,\
+        \ EXTERNAL or session id)"
+    OptInState:
+      type: string
+      description: "Opt-in state (OPT_IN, OPT_OUT)"
+      example: OPT_IN
+    Channel:
+      type: string
+      description: "The channel (e\\.g\\. SMS, WHATSAPP)"
+      example: SMS
+    ClientHandle:
+      type: string
+      description: "The Id of the client for specific channel (+15551230001, acme-client@anonymous.com)"
+      example: "+15551230001"
+    CampaignName:
+      type: string
+      description: The campaign name.
+      deprecated: true
+    ConsentGroupId:
+      type: string
+      description: Consent group ID. Default Consent Group is 9a7289a3-37d0-4378-9244-198e93fcbb6b
+      example: 9a7289a3-37d0-4378-9244-1234567890ab
+    ConsentGroup:
+      required:
+      - name
+      type: object
+      properties:
+        consentGroupId:
+          type: string
+          description: |
+            Id of the consent group. Default consent group has special predefined ID - DEFAULT.
+            All other records will have GUID value.
+          readOnly: true
+          example: 9a7289a3-37d0-4378-9244-198e93fcbb6b
+        name:
+          type: string
+          description: Name of the consent group. It should be unique for domain
+          example: All Marketing Campaigns
+        description:
+          type: string
+          description: Description of the consent group
+          example: Consent group for aggregating opt-in/out records for all marketing
+            campaigns.
+        hasAssociatedCampaigns:
+          type: boolean
+          description: True if record associated with Five9 campaign.
+          readOnly: true
+          example: true
+        domain:
+          $ref: '#/components/schemas/DomainLink'
+        createdOn:
+          type: string
+          description: The datetime that the resource was created on.
+          format: date-time
+          readOnly: true
+        createdBy:
+          type: string
+          description: The user who created the resource.
+          readOnly: true
+        lastModifiedOn:
+          type: string
+          description: The datetime that the resource was last modified on.
+          format: date-time
+          readOnly: true
+        lastModifiedBy:
+          type: string
+          description: The user who last modified the task.
+          readOnly: true
+        uri:
+          type: string
+          description: URL of the resource
+          readOnly: true
+          example: /opt-in/v1/domains/1/consent-groups/9E4BAB92-29FA-4DC0-8228-E3EC99E317A7
+    ListConsentGroupsResponse:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          maxItems: 400
+          minItems: 1
+          type: array
+          description: List of Consent Groups
+          items:
+            $ref: '#/components/schemas/ConsentGroup'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    ListConsentGroupByCampaignResponse:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          maxItems: 400
+          minItems: 1
+          type: array
+          description: List of Consent Groups
+          items:
+            $ref: '#/components/schemas/ConsentGroupLink'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    ConsentGroupLink:
+      required:
+      - consentGroupId
+      - url
+      type: object
+      properties:
+        consentGroupId:
+          type: string
+          description: id of the consent group
+          readOnly: true
+          example: 3DD7F052-56F5-40AD-A87C-6A3E4B0EF4E5
+        uri:
+          type: string
+          description: URL of the resource
+          readOnly: true
+          example: /opt-in/v1/domains/1/consent-groups/3DD7F052-56F5-40AD-A87C-6A3E4B0EF4E5
+      description: Reference on consent group resource
+    DomainLink:
+      required:
+      - domainId
+      - url
+      type: object
+      properties:
+        domainId:
+          type: string
+          description: The domain identifier
+          readOnly: true
+          example: "3122"
+        uri:
+          type: string
+          description: URL of the resource
+          readOnly: true
+          example: /domains/v1/domains/3122
+      description: Reference on domain
+      readOnly: true
+    ListCampaignByConsentGroupResponse:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          maxItems: 400
+          minItems: 1
+          type: array
+          description: List of campaigns associated with consent group
+          items:
+            $ref: '#/components/schemas/CampaignLink'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    CampaignLink:
+      required:
+      - campaignId
+      - uri
+      type: object
+      properties:
+        campaignId:
+          type: string
+          description: id of the campaign
+          example: "41923495"
+        uri:
+          type: string
+          description: URL of the resource
+          example: /campaigns/v1/domains/1/campaign/41923495
+      description: Reference on campaign resource
+    ListKeywordsResponse:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          maxItems: 400
+          minItems: 1
+          type: array
+          description: List of SMS keywords
+          items:
+            $ref: '#/components/schemas/Keyword'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    Keyword:
+      required:
+      - category
+      - keywords
+      - name
+      type: object
+      properties:
+        keywordId:
+          type: string
+          description: Id of the keyword
+          readOnly: true
+          example: 29852cf5-2ef9-48f5-89f8-9a115ccffef9
+        name:
+          type: string
+          description: Name of SMS keyword
+          example: Stop Keyword
+        category:
+          type: string
+          description: "Category of SMS keyword (OPT_OUT, OPT_IN, HELP)"
+          example: OPT_OUT
+        channel:
+          $ref: '#/components/schemas/Channel'
+        messageFrequency:
+          type: string
+          description: "Frequency of the message, applicable to Opt-out only (ALWAYS,\
+            \ FIRST, NEVER)"
+          example: ALWAYS
+        keywords:
+          maxItems: 100
+          minItems: 1
+          type: array
+          description: List of keywords
+          items:
+            type: string
+            example: STOP
+        instruction:
+          type: string
+          description: "The instruction message, applicable to OPT_OUT and OPT_IN\
+            \ keywords"
+          example: Reply STOP to opt-out
+        confirmationMessage:
+          type: string
+          description: "The confirmation message, applicable to OPT_OUT and OPT_IN\
+            \ keywords"
+          example: You have been opted out and will no longer receive messages. Reply
+            START to opt back in.
+        helpReplyMessage:
+          type: string
+          description: The reply message for HELP keyword
+          example: "Reply HELP for help, START to receive messages, STOP to opt-out."
+        domain:
+          $ref: '#/components/schemas/DomainLink'
+        createdOn:
+          type: string
+          description: The datetime that the keyword was created on.
+          format: date-time
+          readOnly: true
+          example: 2023-10-11T12:00:00Z
+        createdBy:
+          type: string
+          description: The user who created the keyword.
+          readOnly: true
+          example: agent1
+        lastModifiedOn:
+          type: string
+          description: The datetime that the keyword was last modified on.
+          format: date-time
+          readOnly: true
+          example: 2023-10-11T12:00:00Z
+        lastModifiedBy:
+          type: string
+          description: The user who last modified the keyword.
+          readOnly: true
+          example: agent2
+        uri:
+          type: string
+          description: URL of the keyword
+          readOnly: true
+          example: /opt-in/v1/domains/1/keywords/9E4BAB92-29FA-4DC0-8228-E3EC99E317A7
+        domainDefault:
+          type: boolean
+          description: Indicates whether the keyword will be used as default for domain
+          example: false
+        hasCampaignAssociated:
+          type: boolean
+          description: Indicates that the keyword has campaign(s) associated with
+          readOnly: true
+          example: true
+    CampaignKeywordAssociation:
+      type: object
+      properties:
+        campaign:
+          $ref: '#/components/schemas/CampaignRef'
+        keyword:
+          $ref: '#/components/schemas/KeywordRef'
+    ListCampaignKeywordAssociationResponse:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          maxItems: 400
+          minItems: 1
+          type: array
+          description: List of Campaign - SMS Keyword associations
+          items:
+            $ref: '#/components/schemas/CampaignKeywordAssociation'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    ListKeywordAssociationResponse:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          maxItems: 400
+          minItems: 1
+          type: array
+          description: List of associated keywords
+          items:
+            $ref: '#/components/schemas/KeywordRef'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    KeywordRef:
+      required:
+      - keywordId
+      type: object
+      properties:
+        keywordId:
+          type: string
+          example: 29852cf5-2ef9-48f5-89f8-9a115ccffef9
+        uri:
+          type: string
+          readOnly: true
+          example: /opt-in/v1/domains/1/keywords/29852cf5-2ef9-48f5-89f8-9a115ccffef9
+    CampaignRef:
+      required:
+      - campaignId
+      type: object
+      properties:
+        campaignId:
+          type: string
+        uri:
+          type: string
+          format: uri
+          readOnly: true
+    Paging:
+      type: object
+      properties:
+        next:
+          type: string
+        pageLimit:
+          type: integer
+          description: The pageLimit that was effectively used. pageLimit is mandatory
+            in the response if paging is present.
+    HTTPError:
+      required:
+      - traceId
+      type: object
+      properties:
+        traceId:
+          type: string
+          description: A tracing identifier to allow the message as received by a
+            client to be correlated with the error messages on the server.
+        details:
+          type: array
+          description: Additional details that indicates the cause of the error.
+          items:
+            $ref: '#/components/schemas/HTTPErrorDetail'
+    HTTPErrorDetail:
+      required:
+      - code
+      - message
+      type: object
+      properties:
+        code:
+          type: string
+          description: Error code associated to the error detail.
+        message:
+          type: string
+          description: Error message associated to the error detail.
+        path:
+          type: string
+          description: "Path to the path paremeter, query parameter, request object\
+            \ or attribute that caused this error detail."
+        invalidValue:
+          type: string
+          description: The value of the item that caused the error.
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    NotFound:
+      description: The specified resource was not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    TooManyRequests:
+      description: Too Many Requests
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    InternalServerError:
+      description: The internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    ServiceUnavailableError:
+      description: Service Unavailable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    ServiceUnavailable:
+      description: "Service unavailable, retry the request only after `RetryAfter`\
+        \ if present"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+  parameters:
+    domainIdParam:
+      name: domainId
+      in: path
+      description: Id of the domain
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+      example: "87000000001079"
+    campaignIdParam:
+      name: campaignId
+      in: path
+      description: Id of the campaign
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+      example: "2291"
+    keywordIdParam:
+      name: keywordId
+      in: path
+      description: Id of the Keyword
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+      example: 1THXPE304QWLOQCVVV6D7HRWNL61NGYO
+    consentGroupIdParam:
+      name: consentGroupId
+      in: path
+      description: Id of the consent group
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+      example: 246ec833-99a4-43d9-8b20-e84806136210
+    ifMatchParam:
+      name: If-Match
+      in: header
+      required: false
+      style: simple
+      explode: false
+      schema:
+        type: string
+    pageCursorParam:
+      name: pageCursor
+      in: query
+      description: "This is an arbitrary string that allows the server to continue\
+        \ processing of the query for the next page. If absent, the first page will\
+        \ be returned"
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    pageLimitParam:
+      name: pageLimit
+      in: query
+      description: The number of items to return as requested by the service consumer
+        for each page.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: integer
+    filterParam:
+      name: filter
+      in: query
+      description: The RSQL filter string.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    optInFilterParam:
+      name: filter
+      in: query
+      description: "RSQL filter for opt-in records.  \nFilter values must be URL-encoded.\n\
+        **Examples (RSQL, not encoded):**\n- `state==OPT_IN`\n- `clientHandle==+15551230001`\n\
+        - `consentGroupId==9a7289a3-37d0-4378-9244-198e93fcbb6b`\n- `updatedAt>2024-01-01T00:00:00Z`\n\
+        - `state==OPT_IN;updatedAt>2020-05-18T23:24:04.787Z;updatedAt<2020-05-19T23:24:04.787Z`\n"
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+      example: state%3DOPT_IN%3BupdatedAt%3E2020-05-18T23%3A24%3A04.787Z%3BupdatedAt%3C2020-05-19T23%3A24%3A04.787Z
+    multichannelOptInFilterParam:
+      name: filter
+      in: query
+      description: "RSQL filter for Multichannel Opt-in records.  \nFilter values\
+        \ must be URL-encoded.\n**Examples (RSQL, not encoded):**\n- `smsState==OPT_IN`\n\
+        - `whatsappState==OPT_IN`\n- `clientHandle==+15551230001`\n- `consentGroupId==9a7289a3-37d0-4378-9244-198e93fcbb6b`\n\
+        - `updatedAt>2024-01-01T00:00:00Z`\n- `smsState==OPT_IN;updatedAt>2020-05-18T23:24:04.787Z;updatedAt<2020-05-19T23:24:04.787Z`\n"
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+      example: smsState%3D%3DOPT_IN%3BupdatedAt%3E2020-05-18T23%3A24%3A04.787Z%3BupdatedAt%3C2020-05-19T23%3A24%3A04.787Z
+    multichannelOptInHistoryFilterParam:
+      name: filter
+      in: query
+      description: "RSQL filter for Multichannel Opt-in History records.  \nFilter\
+        \ values must be URL-encoded.\n**Examples (RSQL, not encoded):**\n- `channel==SMS`\n\
+        - `consentGroupId==9a7289a3-37d0-4378-9244-198e93fcbb6b`\n- `updatedAt>2024-01-01T00:00:00Z`\n\
+        - `channel==SMS;consentGroupId==9a7289a3-37d0-4378-9244-198e93fcbb6b;updatedAt>2021-09-01T00:00:00Z`\n\
+        - `channel==SMS;updatedAt>2020-05-18T23:24:04.787Z;updatedAt<2020-05-19T23:24:04.787Z`\n"
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+      example: channel%3D%3DSMS%3BupdatedAt%3E2020-05-18T23%3A24%3A04.787Z%3BupdatedAt%3C2020-05-19T23%3A24%3A04.787Z
+    keywordsFilterParam:
+      name: filter
+      in: query
+      description: |
+        RSQL filter for keywords.
+        **Examples:**
+        - `name==HELP`
+        - `category==OPT_OUT`
+        - `channel==SMS`
+        - `category==OPT_OUT;channel==SMS`
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+      example: category%3D%3DOPT_OUT%3Bchannel%3D%3DSMS
+    sortParam:
+      name: sort
+      in: query
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        description: Field to sort by. (use '-' to indicate descending order) <br
+          /><br /><b>For example:</b> sort=-name
+  securitySchemes:
+    bearerAuth:
+      type: apiKey
+      name: Authorization
+      in: header

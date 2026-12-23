@@ -1,0 +1,2537 @@
+openapi: 3.0.3
+info:
+  title: Send SMS API
+  description: |
+    Send SMS API allows client to schedule sending SMS messages to multiple recipients. This API provides the following features:
+    - Schedule delivery of message(s) in the future
+    - Cancellation of scheduled messages
+    - IVR attributes support
+    - Message text can be defined as template containing variables expanded with values of recipient-specific attributes
+    - Checking status of message(s)
+    - Attachments support
+
+    ### Limits per broadcast ###
+    The following recipient limits apply to a single send SMS task (broadcast):
+    - **Body (manual entry):** Maximum of 500 recipients per request, specified via the `recipients` attribute
+    - **CSV file:** Maximum of 10,000 records (and 25 columns), specified via the `recipientsFile` attribute
+
+    Multiple broadcasts may be scheduled for the same time; there is no limit on the number of concurrent scheduled broadcasts.
+  contact:
+    name: Five9 Support
+    url: https://community.five9.com/
+  license:
+    name: Five9
+  version: 2.0.0
+servers:
+- url: https://api.prod.us.five9.net
+  description: API endpoint for US production domains
+- url: https://api.alpha.us.five9.net
+  description: API base endpoint for US alpha domains
+- url: https://api.prod.ca.five9.net
+  description: API base endpoint for CA production domains
+- url: https://api.prod.eu.five9.net
+  description: API base endpoint for EU production domains
+- url: https://api.prod.in.five9.net
+  description: API base endpoint for India production domains
+- url: https://api.prod.uk.five9.net
+  description: API base endpoint for UK production domains
+security:
+- bearerAuth: []
+tags:
+- name: send-sms-tasks
+  description: Endpoints for creating and managing SMS tasks.
+- name: tasks
+  description: Create and manage messaging tasks for any channel.
+- name: messages
+  description: Retrieve and manage the individual messages within a task.
+paths:
+  /send-sms/v1/domains/{domainId}/send-sms-tasks:
+    get:
+      tags:
+      - send-sms-tasks
+      summary: List send SMS tasks
+      description: |
+        List existing send SMS tasks for the specific campaign.
+
+        This API can be invoked by any client having ```Service2Service``` or ```IVR_SMS``` roles, no specific permissions are required/checked.
+      operationId: listSendSmsTasks
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: campaignName
+        in: query
+        description: Name of the campaign to list send SMS tasks for
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: name
+        in: query
+        description: Name of send SMS tasks to list
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: excludeUnnamed
+        in: query
+        description: Send SMS tasks that do not have names will not be returned when
+          this parameter is set to ```true```
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: boolean
+      - name: status
+        in: query
+        description: |
+          Current status of the submitted task: (SCHEDULED, PROCESSING, COMPLETED, FAILED, CANCELLED)
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: fromTime
+        in: query
+        description: Filter tasks created on or after this date
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          format: date-time
+      - name: toTime
+        in: query
+        description: Filter tasks created on or before this date
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          format: date-time
+      - name: pageLimit
+        in: query
+        description: The number of items to return as requested by the service consumer
+          for each page.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+      - name: pageCursor
+        in: query
+        description: "This is an arbitrary string that allows the server to continue\
+          \ processing of the query for the next page. If absent, the first page will\
+          \ be returned"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: List of matching send SMS tasks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListSendSmsTasksResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    post:
+      tags:
+      - send-sms-tasks
+      summary: Create new send SMS task
+      description: |
+        Creates a request to send SMS messages to either a single phone number or a list of numbers associated with the customer's outbound campaign.
+        Up to 500 numbers can be specified in a request. Alternatively, it is possible to provide a reference to the file containing recipients' data.
+        Additionally, contact information can be specified for each recipient. Mesage template can use contact information specified in this request
+        to construct message (see below).
+
+        SMS messages will be sent immediately unless ```scheduledTime``` is specified and references moment in the future.
+
+        Only international (E.164) numbers are supported. Provided numbers will be validated against opt-in list when messages are sent.
+        > **_NOTE:_** this API does NOT validate provided phone numbers against opt-in lists when request is created. If message recipient would not opt in by the time the message is scheduled to be sent,
+        message won't be delivered.
+
+        This API can be invoked by any client having ```Service2Service``` or ```IVR_SMS``` roles, no specific permissions are required/checked.
+
+        Task creation action is idempotent: if multiple valid requests with the same request body are received,
+        only a single task will be created and the same task id will be returned in response to all requests using the same body sent within 1 hour after task creation.
+
+        ### Specifying recipients ###
+        Option 1 - specify recipients data in request body as ```recipients``` attribute, up to 500 recipients per request are supported.
+
+        Option 2 - save CSV file in file service and specify file idenitifier in ```recipientsFile``` attribute. When file is used to specify recipients, the following applies:
+        - File can contain up to 10,000 records and 25 columns
+        - File is encoded in UTF-8
+        - File should be in ```AVAILABLE``` state
+        - The first line contains headers
+
+        If file data is valid, service will return id of task and will eventually create it, i.e. task will not be immediately available after create task call completes.
+        If file data validation fails, service will return up to 50 errors, task will not be created and messages will not be sent.
+
+        Columns mapping:
+        - ```number``` - recipient phone number, column name is case insensitive
+        - ```contact.``` - word 'contact' followed by dot, e.g. value of 'contact.firstName' column will be used for contact's first name, column name is case insensitive
+        - ```Custom.x``` or ```Name``` - attribute
+
+        Leading and trailing white space symbols will be removed from both column names and values. Empty values will be ignored.
+
+        > **_NOTE:_** Either ```recipients``` or ```recipientsFile``` is required, but only one of them should be specified.
+
+        ### Freedom interaction ###
+
+        > **_NOTE:_** Applicable only to the domains upgraded to R13
+
+        Interaction in Freedom will be created when message reaches terminal status (e.g. message status is DELIVERED or FAILED). The interaction created is dispositioned using the disposition specified in
+        this request or default disposition will be used if there is no disposition specified in request. As part of interaction creation, API service will try to locate contact entry for each recipient based
+        on the information provided in request and will create new contact entry in case there is none found.
+
+        ### IVR Attributes
+        Those task / recipient attributes for which name starts with the prefix ```Custom.``` are persisted for the recipient / campaign when SMS is sent. If Engagement Workflow is enabled for the campaign, then,
+        when the recipient replies to the message sent, persisted attributes are available as custom variables in IVR script. Persisted attributes are not deleted when IVR script is invoked and, effectively,
+        the names of custom variables available in IVR scripts is a combination of the names of all attributes that's been persisted for that recipient / campaign. If multiple attributes with the same name have
+        been provided, than the most recent attribute value takes precedence over the values specified earlier. In case of attribute with the same name specified for both task and recipient in the same API call,
+        value of recipient's attribute wins.
+
+        > **_NOTE:_** If message has not been accepted for delivery (e.g. because user has opted out), attributes are not persisted.
+
+        ### Message template
+        Message templates are message formats for common reusable messages a business may want to send.
+        Businesses can use message templates for sending notifications to customers.
+
+        Template consists of variable placeholders embedded inside text string. Placeholders are defined using the ```{}``` delimiters.
+
+        For the following message template example: ```Hello {contact.firstName}. Welcome back.``` message text will look like ```Hello John. Welcome back.``` assuming that first name of the recipient contact is 'John'.
+
+        > **_NOTE:_** Make sure that resulting message meets length retrictions, all placeholders are declared within parentheses, and placeholders are not misspelled.
+
+        Reserved characters:
+        1. Characters ```{}``` are reserved to define placeholders.
+        2. Slash symbol ```\``` is used as escape character. Supported escape sequences are:
+           - ```\\``` single slash
+           - ```\{``` opening bracket
+           - ```\}``` closing bracket
+
+        **_Example_**: ```Escape it using \{birthday\}``` will result in the following message: ```Escape it using {birthday}```.
+
+        #### Placeholders
+        Placeholders variables are evaluated using the following rules:
+        1. Check if placeholder variable is one of the predefined placeholder variables and use
+           corresponding  value if so:
+           - contact.firstName - first name of the recipient
+           - contact.lastName - last name of the recipient
+           - contact.email - e-mail of the recipient
+           - toPhoneNumber - phone number of the recipient
+        2. Check if there is recipient attribute with the name corresponding to the value of placeholder and use  its value if so
+        3. Check if there is task attribute with the name corresponding to the value of placeholder and use its value if so
+        4. Use empty string
+
+        **_Example_**: template ```Hello {contact.firstName}! Use verification code {code}. You can reach support by dialing {supportNumber}.```
+        will produce message ```Hello Qwerty! Use verification code 000111. You can reach support by dialing 0000``` assuming the following task input arguments:
+          - Recipient: ```{"firstName": "Qwerty"}```
+          - Recipient attributes: ```{"code": "000111"}```
+          - Task attributes: ```{"supportNumber": "0000"}```
+
+        > **_NOTE:_** Placeholders variables are populated ***solely*** based on the information provided in this request.
+
+        ### Attachments support
+        File service attachments can be included into message(s) by specifying their identifiers in the create task request. Attachments files are not required to be fully available at the time of task creation.
+
+        When messages are to be sent, service will check if attachment files are available and, if some of them are not available, service will wait for all attachment files to become available for a minute.
+        If some attachments are still unavailable in a minute after this, messages will not be not sent and task processing will terminate with FAILED status.
+
+        Different SMS providers limit total size of message that can be sent. If total size of attachments is larger than what provider supports, messages will not be not sent and task processing will
+        terminate with FAILED status. If multiple large attachments are to be sent, it's up to the service client to split attachments into multiple messages by creating multiple tasks.
+      operationId: createSendSmsTask
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        description: Input for the send SMS task to be created
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSendSmsTaskRequest'
+        required: true
+      responses:
+        "202":
+          description: Request has been accepted for asynchronous processing
+          headers:
+            Location:
+              description: Location of the resource representing send SMS request
+                being created
+              required: true
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateSendSmsTaskResponse'
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+  /send-sms/v1/domains/{domainId}/send-sms-tasks/{sendSmsTaskId}:
+    get:
+      tags:
+      - send-sms-tasks
+      summary: Retrieve send SMS task information
+      description: |
+        Retrieve send SMS task information.
+
+        This API can be invoked by any client having ```Service2Service``` or ```IVR_SMS``` roles, no specific permissions are required/checked.
+      operationId: retrieveSendSmsTask
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: sendSmsTaskId
+        in: path
+        description: Id of the existing send SMS task
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Send SMS task information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendSmsTaskInformation'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    put:
+      tags:
+      - send-sms-tasks
+      summary: Update scheduled send SMS task
+      description: |
+        Update the status attribute of a send SMS task.
+
+        In order to change the status of task, task must be in either 'SCHEDULED' or 'CANCELLED' state.
+      operationId: updateSendSmsTask
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: sendSmsTaskId
+        in: path
+        description: Id of the existing send SMS task
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        description: Input for the send SMS task to be updated
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSendSmsTaskRequest'
+        required: true
+      responses:
+        "200":
+          description: Send SMS task has been updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendSmsTaskInformation'
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "409":
+          description: Send SMS task is in-progress and has not been cancelled or
+            scheduled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    delete:
+      tags:
+      - send-sms-tasks
+      summary: Delete send SMS task
+      description: |
+        Delete send SMS task. Only those tasks that are not in progress can be deleted.
+      operationId: deleteSendSmsTask
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: sendSmsTaskId
+        in: path
+        description: Id of the existing send SMS task
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Task has been deleted
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+  /send-sms/v1/domains/{domainId}/send-sms-tasks/{sendSmsTaskId}/messages:
+    get:
+      tags:
+      - send-sms-tasks
+      summary: List messages for the specific send SMS task.
+      description: |
+        List messages associated with the specific send SMS task.
+
+        This API can be invoked by any client having ```Service2Service``` or ```IVR_SMS``` roles, no specific permissions are required/checked.
+      operationId: listSendSmsTaskMessages
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: sendSmsTaskId
+        in: path
+        description: Id of the existing send SMS task
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        description: |
+          Current status of the message: (SCHEDULED, SENT, DELIVERED, FAILED, UNKNOWN, CANCELLED)
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The number of items to return as requested by the service consumer
+          for each page.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+      - name: pageCursor
+        in: query
+        description: "This is an arbitrary string that allows the server to continue\
+          \ processing of the query for the next page. If absent, the first page will\
+          \ be returned"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Messages associated with the specific send SMS task
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListSendSmsTaskMessagesResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+  /send-sms/v1/domains/{domainId}/send-sms-tasks/{sendSmsTaskId}/messages/{messageId}:
+    delete:
+      tags:
+      - send-sms-tasks
+      summary: Delete message.
+      description: |
+        Delete message. Only those messages that are not in progress can be deleted.
+      operationId: deleteSendSmsTaskMessage
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: sendSmsTaskId
+        in: path
+        description: Id of the existing send SMS task
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: messageId
+        in: path
+        description: Id of the message
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Message has been deleted
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+  /send-sms/v1/domains/{domainId}/tasks:
+    get:
+      tags:
+      - tasks
+      summary: List messaging tasks
+      description: |
+        Retrieves a list of messaging tasks within the specified domain. Name based searches are case-insensitive. By default, unnamed tasks are included in the response unless `excludeUnnamed` is set to true.
+        Retrieved tasks are sorted by creation date.
+
+        **Filter Parameters:**
+        - `name`: Filter tasks by name
+        - `campaignName`: Filter tasks by campaign name
+        - `channel`: Filter tasks by channel (e.g., WHATSAPP, SMS)
+        - `status`: Filter tasks by status (e.g., SCHEDULED, IN_PROGRESS)
+        - `fromTime`: Filter tasks by creation time (inclusive)
+        - `toTime`: Filter tasks by creation time (inclusive)
+        - `excludeUnnamed`: Exclude tasks with no name
+      operationId: listMessagingTasks
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: campaignName
+        in: query
+        description: Name of the campaign to list send SMS tasks for
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: name
+        in: query
+        description: Name of send SMS tasks to list
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: excludeUnnamed
+        in: query
+        description: Send SMS tasks that do not have names will not be returned when
+          this parameter is set to ```true```
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: boolean
+      - name: status
+        in: query
+        description: |
+          Current status of the submitted task: (SCHEDULED, PROCESSING, COMPLETED, FAILED, CANCELLED)
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: fromTime
+        in: query
+        description: Filter tasks created on or after this date
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          format: date-time
+      - name: toTime
+        in: query
+        description: Filter tasks created on or before this date
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          format: date-time
+      - name: channel
+        in: query
+        description: "Filter tasks by specific channel (e.g., SMS, WhatsApp)"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The number of items to return as requested by the service consumer
+          for each page.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+      - name: pageCursor
+        in: query
+        description: "This is an arbitrary string that allows the server to continue\
+          \ processing of the query for the next page. If absent, the first page will\
+          \ be returned"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: A list of messaging tasks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListMessagingTasksResponse'
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    post:
+      tags:
+      - tasks
+      summary: Create a new messaging task
+      description: "Creates a new messaging task within the specified domain. Recipients\
+        \ can be specified either directly in the request body (up to 500 recipients)\
+        \ or via a CSV file (up to 10,000 recipients).\n\n### Recipients:\n- **Client\
+        \ Handle:** The recipient identifier used to send messages. Depending on the\
+        \ channel, it must follow one of the following formats:\n  - SMS:\n      -\
+        \ A short code (e.g., 12345, 72466)\n      - A phone number in E.164 format\
+        \ (e.g., +14155552671)\n  - WhatsApp:\n    - Only supports E.164 formatted\
+        \ phone numbers (e.g., +14155552671)\n    - The number must be registered\
+        \ with WhatsApp\n- **Limits:**\n  - **Body:** Maximum of 500 recipients\n\
+        \  - **CSV File:** Maximum of 10,000 recipients\n- **Contacts:** Contact information\
+        \ can be provided for each recipient\n  - **First name:** Recipient's first\
+        \ name\n  - **Last name:** Recipient's last name\n  - **Email:** Recipient's\
+        \ email address\n\n**Note:** Either `recipients` or `recipientsFile` is required,\
+        \ but only one should be specified.\n\n**Channels Supported:** SMS, WhatsApp\n\
+        \n### Message Template:\n\n#### Message selection / precedence (campaign-dependent)\n\
+        \nMessage contents are selected based on how the campaign associates the requested\
+        \ channel:\n\n- **Via a delivery profile**: accepts `message.textTemplate`,\
+        \ `message.payload`, or `message.attachments`.\n- **Via a phone number**:\
+        \ accepts `message.textTemplate`, `message.template`, or `message.attachments`.\n\
+        \nIf `message.payload` is provided for a Campaign with no delivery profile\
+        \ assigned, this attribute will be ignored.\n\nThe message text can be defined\
+        \ as a template containing variables that are expanded with values of recipient-specific\
+        \ attributes. The template can include placeholders for contact information\
+        \ and task attributes.\n\n- **Text Template:** Used for SMS messages.\n  -\
+        \ Placeholders are defined using `{}` delimiters.\n  - Variables can include\
+        \ contact information (e.g., `{contact.firstName}`) and task attributes (e.g.,\
+        \ `{Custom.attributeName}`).\n  - Reserved characters include `{}`, and the\
+        \ escape character is `\\` (e.g., `\\{`, `\\}`).\n- **Template:** \n  Channel-specific\
+        \ template details. **Required for non SMS channels.**\n  Must reference an\
+        \ approved template for the channel and adhere to its templating guidelines.\n\
+        - **Payload:** Rich controls payload for agent interactions, must conform\
+        \ to the agent rich controls schema.\n\n#### Template Structure:\n- **Template\
+        \ ID**: Identifier of the template.\n- **Arguments**: The arguments to replace\
+        \ in the template.\n  - **Name**: Parameter name/position in the template.\n\
+        \  - **Expression**: Template expression that references recipient or task\
+        \ attributes.\n  - **Value**: Optional fallback value if expression resolves\
+        \ to empty string.\n\n  **Example:**\n  ```json\n  {\n    \"templateId\":\
+        \ \"template-001\",\n    \"arguments\": [\n      {\n        \"name\": \"Argument\"\
+        ,\n        \"expression\": \"{contact.firstName}\",\n        \"value\": \"\
+        User\"\n      },\n      {\n        \"expression\": \"{code}\"\n      },\n\
+        \      {\n        \"expression\": \"Hardcoded value\"\n      }\n    ]\n  }\n\
+        \  ```\n\n### Placeholders: \nPlaceholders variables are used to populate\
+        \ the message template. Those are evaluated using the following rules:\n-\
+        \ Check if placeholder variable is one of the predefined placeholder variables\
+        \ and use corresponding value if so:\n   - contact.firstName - first name\
+        \ of the recipient\n   - contact.lastName - last name of the recipient\n \
+        \  - contact.email - e-mail of the recipient\n   - clientHandle - client handle\
+        \ of the recipient (e.g., phone number, or shortcode for SMS, WhatsApp number\
+        \ for WhatsApp)\n- Check if there is recipient attribute with the name corresponding\
+        \ to the value of placeholder and use its value if so\n- Check if there is\
+        \ task attribute with the name corresponding to the value of placeholder and\
+        \ use its value if so\n- Use empty string\n\n**_Example_**: template ```Hello\
+        \ {contact.firstName}! Use verification code {code}. You can reach support\
+        \ by dialing {supportNumber}.```\nwill produce message ```Hello Qwerty! Use\
+        \ verification code 000111. You can reach support by dialing 0000``` assuming\
+        \ the following task input arguments:\n  - Recipient: ```{\"firstName\": \"\
+        Qwerty\"}```\n  - Recipient attributes: ```{\"code\": \"000111\"}```\n  -\
+        \ Task attributes: ```{\"supportNumber\": \"0000\"}```\n\n### Throttling:\n\
+        Configure the rate at which messages are sent to prevent inbound chat bursts.\n\
+        \n### IVR Attributes:\nAttributes prefixed with `Custom.` are persisted for\
+        \ recipient/campaign and can be used in IVR scripts.\n\n### Idempotency:\n\
+        Task creation is idempotent. Multiple valid requests with the same body within\
+        \ 1 hour will return the same task ID.\n\n### Freedom Interaction\n\nInteraction\
+        \ in Freedom will be created when a message reaches a terminal status (e.g.,\
+        \ DELIVERED or FAILED). The interaction is dispositioned using the disposition\
+        \ specified in this request or a default disposition if none is specified.\
+        \ During interaction creation, the API service attempts to locate a contact\
+        \ entry for each recipient based on the provided information and creates a\
+        \ new contact entry if none is found.\n\n### IVR Scripts\n\nAttributes prefixed\
+        \ with `Custom.` are persisted for the recipient/campaign when the message\
+        \ is sent. If Engagement Workflow is enabled for the campaign, these persisted\
+        \ attributes become available as custom variables in IVR scripts when the\
+        \ recipient replies to the message. The most recent attribute value takes\
+        \ precedence in case of duplicates.\n\n### Attachments Support\n\nAttachments\
+        \ can be included in SMS messages by specifying their identifiers in the create\
+        \ task request. Attachments do not need to be fully available at the time\
+        \ of task creation. When messages are to be sent, the service checks for the\
+        \ availability of attachment files and waits up to one minute for any unavailable\
+        \ attachments. If attachments remain unavailable, the task processing terminates\
+        \ with a FAILED status. The total size of attachments must comply with provider-specific\
+        \ limits; otherwise, task processing will terminate with a FAILED status.\n\
+        \n- **SMS:** Supports attachments for MMS.\n- **WhatsApp:** Does not support\
+        \ attachments in this API.\n"
+      operationId: createMessagingTask
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        description: Payload for creating a new messaging task
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMessagingTaskRequest'
+        required: true
+      responses:
+        "202":
+          description: Request has been accepted for asynchronous processing
+          headers:
+            Location:
+              description: URL to retrieve the created messaging task
+              required: true
+              style: simple
+              explode: false
+              schema:
+                type: string
+                example: https://api.prod.us.five9.net/send-sms-svc/v1/domains/1/tasks/task_abc123
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateMessagingTaskResponse'
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+  /send-sms/v1/domains/{domainId}/tasks/{taskId}:
+    get:
+      tags:
+      - tasks
+      summary: Retrieve a specific messaging task
+      description: |
+        Retrieves detailed information about a specific messaging task by its ID within the specified domain. Disposition information is only available after freedom interaction is created.
+      operationId: getMessagingTask
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: taskId
+        in: path
+        description: Id of the messaging task
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Messaging task details retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessagingTaskInformation'
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    delete:
+      tags:
+      - tasks
+      summary: Delete a specific messaging task
+      description: |
+        This endpoint deletes a specific messaging task by its ID within the specified domain.
+        Only tasks that are not in progress can be deleted.
+        If an attempt is made to delete a task that is in progress, a 409 Conflict response code will be returned.
+      operationId: deleteMessagingTask
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: taskId
+        in: path
+        description: Id of the messaging task
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Messaging task deleted successfully
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+  /send-sms/v1/domains/{domainId}/tasks/{taskId}:cancel:
+    post:
+      tags:
+      - tasks
+      summary: Cancel a specific messaging task
+      description: "Cancels a specific messaging task by its ID within the specified\
+        \ domain. The task must be in a state that allows cancellation.\n\n**Conditions\
+        \ for Cancellation:**\n - Task must be in `SCHEDULED` or `CANCELLED` state.\
+        \ This operation becomes a no-op if the task is already cancelled. \n"
+      operationId: cancelMessagingTask
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: taskId
+        in: path
+        description: Id of the messaging task
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Messaging task cancelled successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessagingTaskInformation'
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+  /send-sms/v1/domains/{domainId}/tasks/{taskId}/messages:
+    get:
+      tags:
+      - messages
+      summary: List messages for a specific messaging task
+      description: |
+        Retrieves all messages associated with a specific messaging task. The maximum number of messages returned is 400.
+
+        **Filter Parameters:**
+        - `status`: Filter messages by their current status (e.g., SCHEDULED, SENT, DELIVERED, FAILED, UNKNOWN, CANCELLED)
+        - `clientHandle`: Filter messages by the client handle. Depending on the channel, it can be a phone number, or a shortcode.
+      operationId: listTaskMessages
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: taskId
+        in: path
+        description: Id of the messaging task
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        description: |
+          Current status of the message: (SCHEDULED, SENT, DELIVERED, FAILED, UNKNOWN, CANCELLED)
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: clientHandle
+        in: query
+        description: "Client handle for the recipient. Depending on the channel, it\
+          \ can be a phone number, or a shortcode."
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The number of items to return as requested by the service consumer
+          for each page.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+      - name: pageCursor
+        in: query
+        description: "This is an arbitrary string that allows the server to continue\
+          \ processing of the query for the next page. If absent, the first page will\
+          \ be returned"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: A list of messages associated with the messaging task
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListTaskMessagesResponse'
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+  /send-sms/v1/domains/{domainId}/tasks/{taskId}/messages/{messageId}:
+    get:
+      tags:
+      - messages
+      summary: Retrieve a specific message status
+      description: |
+        Retrieves the status of a specific message within a messaging task.
+      operationId: getTaskMessage
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: taskId
+        in: path
+        description: Id of the messaging task
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: messageId
+        in: path
+        description: Id of the message
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Message status retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskMessage'
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+components:
+  schemas:
+    CreateSendSmsTaskRequest:
+      allOf:
+      - $ref: '#/components/schemas/SendSmsTask'
+      - type: object
+        properties:
+          recipients:
+            maxItems: 500
+            type: array
+            description: SMS message recipients
+            items:
+              $ref: '#/components/schemas/Recipient'
+          recipientsFile:
+            $ref: '#/components/schemas/RecipientsFile'
+          attachments:
+            maxItems: 8
+            type: array
+            description: SMS message attachments
+            items:
+              $ref: '#/components/schemas/Attachment'
+    CreateSendSmsTaskResponse:
+      required:
+      - sendSmsTaskId
+      - uri
+      type: object
+      properties:
+        sendSmsTaskId:
+          type: string
+          description: Identifier that will be used for the send SMS request being
+            created
+        uri:
+          type: string
+          description: Location of the resource representing send SMS request being
+            created
+    MessagingTaskInformation:
+      description: Detailed information about a messaging task. Disposition object
+        will only be available after freedom interaction is created.
+      allOf:
+      - $ref: '#/components/schemas/Audited'
+      - required:
+        - status
+        - taskId
+        - taskProgress
+        type: object
+        properties:
+          taskId:
+            type: string
+            description: Identifier of the messaging task.
+            example: task_abc123
+          name:
+            type: string
+            description: Optional name of the task.
+            example: Holiday Messaging Campaign
+          uri:
+            type: string
+            description: Resource URI for the domain
+            example: /v1/domains/123/tasks/123
+          status:
+            type: string
+            description: "Status of the messaging task (SCHEDULED, PROCESSING, COMPLETED,\
+              \ FAILED, CANCELLED)"
+            example: SCHEDULED
+          campaign:
+            $ref: '#/components/schemas/CampaignResource'
+          disposition:
+            $ref: '#/components/schemas/DispositionResource'
+          domain:
+            $ref: '#/components/schemas/DomainResource'
+          channel:
+            type: string
+            description: |
+              Communication channel. Supported values: "WHATSAPP", "SMS".
+            example: WHATSAPP
+          scheduledTime:
+            type: string
+            description: |
+              Timestamp when the task is scheduled to run. If absent, messages will be sent immediately.
+            format: date-time
+            example: 2024-12-01T10:00:00Z
+          maxMessagesPerMinute:
+            type: integer
+            description: |
+              Rate limiting setting (throttling). The maximum number of messages that can be sent per minute. `0` means no limit.
+            format: int32
+            example: 2
+          taskProgress:
+            type: array
+            description: Total of messages by status.
+            items:
+              $ref: '#/components/schemas/TaskProgress'
+          attributes:
+            type: array
+            description: |
+              Common attributes applied to all recipients. Recipient-specific attributes take precedence.
+            items:
+              $ref: '#/components/schemas/Attribute'
+          message:
+            $ref: '#/components/schemas/MessagingTaskInformation_message'
+          skipConsentCheck:
+            type: boolean
+            description: |
+              Indicates whether opt-in consent verification was skipped for recipients.
+            default: false
+    TemplateResponse:
+      allOf:
+      - $ref: '#/components/schemas/TemplateResource'
+      - type: object
+        properties:
+          arguments:
+            type: array
+            items:
+              $ref: '#/components/schemas/TemplateArgument'
+    ListMessagingTasksResponse:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          maxItems: 400
+          minItems: 1
+          type: array
+          description: List of messaging tasks.
+          items:
+            $ref: '#/components/schemas/MessagingTaskInformation'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    TemplateResource:
+      type: object
+      properties:
+        templateId:
+          type: string
+          description: Unique identifier of the template
+          example: template_123
+        templateName:
+          type: string
+          description: Name of the template
+          example: welcome_message
+        templateUri:
+          type: string
+          description: Resource URI for the template
+          example: /templates/v1/domains/123/templates/456
+    CampaignResource:
+      type: object
+      properties:
+        campaignId:
+          type: string
+          description: Unique identifier of the campaign
+          example: campaign_456
+        campaignName:
+          type: string
+          description: Name of the campaign
+          example: Holiday Promotion
+        campaignUri:
+          type: string
+          description: Resource URI for the campaign
+          example: /campaigns/v1/domains/123/campaign/456
+        campaignHandle:
+          type: string
+          description: Handle used as the message sender for this campaign
+          example: "+5551234567"
+    DispositionResource:
+      type: object
+      properties:
+        dispositionId:
+          type: string
+          description: Unique identifier of the disposition
+          example: disp_789
+        dispositionName:
+          type: string
+          description: Name of the disposition
+          example: MESSAGE_SENT
+        dispositionUri:
+          type: string
+          description: Resource URI for the disposition
+          example: /dispositions/v1/domains/123/dispositions/789
+    DomainResource:
+      type: object
+      properties:
+        domainId:
+          type: string
+          description: Unique identifier of the domain
+          example: domain_123
+        domainUri:
+          type: string
+          description: Resource URI for the domain
+          example: /domains/v1/domains/123
+    UpdateSendSmsTaskRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          description: New send SMS Task status
+    ListSendSmsTasksResponse:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          maxItems: 400
+          minItems: 1
+          type: array
+          description: List of SMS tasks
+          items:
+            $ref: '#/components/schemas/SendSmsTaskInformation'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    ListSendSmsTaskMessagesResponse:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          maxItems: 400
+          minItems: 1
+          type: array
+          description: List of messages
+          items:
+            $ref: '#/components/schemas/Message'
+        paging:
+          $ref: '#/components/schemas/Paging'
+      example:
+        items:
+        - messageId: abc
+          status: DELIVERED
+        paging:
+          pageLimit: 100
+          next: cw==
+    SendSmsTask:
+      required:
+      - campaignName
+      type: object
+      properties:
+        campaignName:
+          maxLength: 512
+          minLength: 1
+          type: string
+          description: Name of the existing SMS-enabled campaign to use when sending
+            SMS
+        dispositionName:
+          maxLength: 512
+          minLength: 1
+          type: string
+          description: Name of the disposition to use for interactions created
+        message:
+          maxLength: 2048
+          minLength: 1
+          type: string
+          description: "Message template, required if attachments are not specified"
+        scheduledTime:
+          type: string
+          description: "Time when messages will be sent. If absent, messages will\
+            \ be sent immediately"
+          format: date-time
+        maxMessagesPerMinute:
+          maximum: 10000
+          minimum: 0
+          type: integer
+          description: Rate limiting setting. The max number of messages that can
+            be sent per minute. 0 means no limit.
+          format: int32
+        attributes:
+          type: object
+          additionalProperties:
+            type: string
+          description: "Map of custom task attributes, max 32 entries, key of each\
+            \ entry has length less than 100 characters, value of each entry has length\
+            \ less than 256 characters"
+        name:
+          maxLength: 512
+          minLength: 1
+          type: string
+          description: Task name
+        skipConsentCheck:
+          type: boolean
+          description: |
+            When set to true, opt-in consent verification is skipped for recipients. Requires the skip-consent-check feature flag to be enabled for the domain. If the feature flag is disabled and this field is set to true, a 400 Bad Request is returned.
+          default: false
+    SendSmsTaskInformation:
+      allOf:
+      - $ref: '#/components/schemas/Audited'
+      - $ref: '#/components/schemas/SendSmsTask'
+      - required:
+        - sendSmsTaskId
+        - status
+        - taskProgress
+        type: object
+        properties:
+          sendSmsTaskId:
+            type: string
+            description: SendSmsTask Id
+            readOnly: true
+          status:
+            type: string
+            description: "SendSmsTask status (SCHEDULED, PROCESSING, COMPLETED, FAILED,\
+              \ CANCELLED)"
+            readOnly: true
+          taskProgress:
+            type: array
+            description: Total of messages by status
+            readOnly: true
+            items:
+              $ref: '#/components/schemas/TaskProgress'
+    Message:
+      required:
+      - messageId
+      - status
+      type: object
+      properties:
+        messageId:
+          type: string
+          description: Message Id
+        recipient:
+          $ref: '#/components/schemas/Recipient'
+        status:
+          type: string
+          description: "SCHEDULED, SENT, DELIVERED, FAILED, UNKNOWN, CANCELLED"
+        failureReason:
+          type: string
+          description: "Reason, in case of failure (UNKNOWN, ERROR, INVALID_PHONE,\
+            \ OPTED_OUT, NO_PROVIDER_INFO, DESTINATION_NOT_ALLOWED, ATTACHMENT_UNAVAILABLE,\
+            \ ATTACHMENT_TOO_LARGE, ATTACHMENT_TFN_FORBIDDEN, TCR_REGISTRATION_MISSING,\
+            \ MALFORMED_INVALID_ENCODING, MALFORMED_INVALID_FROM_NUMBER, MALFORMED_INVALID_TO_NUMBER,\
+            \ MALFORMED_FOR_DESTINATION, MESSAGE_NOT_SENT_EXPIRATION_DATE_PASSED,\
+            \ REJECTED_ROUTING_ERROR, REJECTED_FORBIDDEN_FROM_NUMBER, REJECTED_FORBIDDEN_TO_NUMBER,\
+            \ REJECTED_UNALLOCATED_FROM_NUMBER, REJECTED_UNALLOCATED_TO_NUMBER, REJECTED_ACCOUNT_NOT_DEFINED_FROM_NUMBER,\
+            \ REJECTED_ACCOUNT_NOT_DEFINED_TO_NUMBER, REJECTED_INVALID_FROM_PROFILE,\
+            \ MEDIA_CONTENT_TYPE_INVALID, REJECTED_CARRIER_DOES_NOT_EXIST, REJECTED_FORBIDDEN_NO_DESTINATION,\
+            \ REJECTED_FORBIDDEN_SHORTCODE, REJECTED_FORBIDDEN_COUNTRY, REJECTED_FORBIDDEN_TOLLFREE_FOR_RECIPIENT,\
+            \ FORBIDDEN_TOO_MANY_RECIPIENTS, REJECTED_WRONG_USER_ID, REJECTED_WRONG_APPLICATION_ID,\
+            \ REJECTED_SPAM_DETECTED, REJECTED_FROM_NUMBER_IN_BLACKLIST, REJECTED_TO_NUMBER_IN_BLACKLIST,\
+            \ REJECT_EMERGENCY, REJECTED_UNAUTHORIZED, INVALID_SERVICE_TYPE, DESTINATION_SERVICE_UNAVAILABLE,\
+            \ DESTINATION_SUBSCRIBER_UNAVAILABLE, REJECTED_MESSAGE_SIZE_LIMIT_EXCEEDED,\
+            \ MEDIA_CONTENT_INVALID, INVALID_DESTINATION_ADDRESS, DESTINATION_TN_DEACTIVATED,\
+            \ NO_ROUTE_TO_DESTINATION_CARRIER, INVALID_SOURCE_ADDRESS_ADDRESS, DESTINATION_REJECTED_MESSAGE,\
+            \ DESTINATION_REJECTED_MESSAGE_SIZE_INVALID, DESTINATION_REJECTED_MALFORMED,\
+            \ DESTINATION_SPAM_DETECTED, REJECTED_SHORTENED_URL, VOLUME_VIOLATION_TMO,\
+            \ VOLUME_VIOLATION_ATT,VOLUMETRIC_VIOLATION,DESTINATION_REJECTED_SC_NOT_ALLOWED,\
+            \ DESTINATION_REJECTED_CAMPAIGN_NOT_ALLOWED, DESTINATION_REJECTED_SC_NOT_PROVISIONED,\
+            \ DESTINATION_REJECTED_SC_EXPIRED, TFN_NOT_VERIFIED, IMPOSSIBLE_TO_ROUTE,\
+            \ DELIVERY_RECEIPT_EXPIRED, INVALID_REQUEST_TYPE, CAMPAIGNID_NOT_PROVISIONED,\
+            \ INVALID_GLOBAL_CAMPAIGN_ID, CAMPAIGN_BLACKLIST, FAILED_MESSAGE_DELIVERY,\
+            \ GENERIC_OPERATOR_ERROR, TEMPLATE_DOES_NOT_EXIST, TEMPLATE_NOT_APPROVED,\
+            \ TEMPLATE_MISSING_PLACEHOLDERS)"
+    TaskMessage:
+      required:
+      - messageId
+      - status
+      type: object
+      properties:
+        messageId:
+          type: string
+          description: ID of the message.
+          example: msg_xyz789
+        recipient:
+          $ref: '#/components/schemas/MessagingRecipient'
+        status:
+          type: string
+          description: "SCHEDULED, SENT, DELIVERED, FAILED, UNKNOWN, CANCELLED"
+        failureReason:
+          type: string
+          description: "Reason, in case of failure (UNKNOWN, ERROR, INVALID_PHONE,\
+            \ OPTED_OUT, NO_PROVIDER_INFO, DESTINATION_NOT_ALLOWED, ATTACHMENT_UNAVAILABLE,\
+            \ ATTACHMENT_TOO_LARGE, ATTACHMENT_TFN_FORBIDDEN, TCR_REGISTRATION_MISSING,\
+            \ MALFORMED_INVALID_ENCODING, MALFORMED_INVALID_FROM_NUMBER, MALFORMED_INVALID_TO_NUMBER,\
+            \ MALFORMED_FOR_DESTINATION, MESSAGE_NOT_SENT_EXPIRATION_DATE_PASSED,\
+            \ REJECTED_ROUTING_ERROR, REJECTED_FORBIDDEN_FROM_NUMBER, REJECTED_FORBIDDEN_TO_NUMBER,\
+            \ REJECTED_UNALLOCATED_FROM_NUMBER, REJECTED_UNALLOCATED_TO_NUMBER, REJECTED_ACCOUNT_NOT_DEFINED_FROM_NUMBER,\
+            \ REJECTED_ACCOUNT_NOT_DEFINED_TO_NUMBER, REJECTED_INVALID_FROM_PROFILE,\
+            \ MEDIA_CONTENT_TYPE_INVALID, REJECTED_CARRIER_DOES_NOT_EXIST, REJECTED_FORBIDDEN_NO_DESTINATION,\
+            \ REJECTED_FORBIDDEN_SHORTCODE, REJECTED_FORBIDDEN_COUNTRY, REJECTED_FORBIDDEN_TOLLFREE_FOR_RECIPIENT,\
+            \ FORBIDDEN_TOO_MANY_RECIPIENTS, REJECTED_WRONG_USER_ID, REJECTED_WRONG_APPLICATION_ID,\
+            \ REJECTED_SPAM_DETECTED, REJECTED_FROM_NUMBER_IN_BLACKLIST, REJECTED_TO_NUMBER_IN_BLACKLIST,\
+            \ REJECT_EMERGENCY, REJECTED_UNAUTHORIZED, INVALID_SERVICE_TYPE, DESTINATION_SERVICE_UNAVAILABLE,\
+            \ DESTINATION_SUBSCRIBER_UNAVAILABLE, REJECTED_MESSAGE_SIZE_LIMIT_EXCEEDED,\
+            \ MEDIA_CONTENT_INVALID, INVALID_DESTINATION_ADDRESS, DESTINATION_TN_DEACTIVATED,\
+            \ NO_ROUTE_TO_DESTINATION_CARRIER, INVALID_SOURCE_ADDRESS_ADDRESS, DESTINATION_REJECTED_MESSAGE,\
+            \ DESTINATION_REJECTED_MESSAGE_SIZE_INVALID, DESTINATION_REJECTED_MALFORMED,\
+            \ DESTINATION_SPAM_DETECTED, REJECTED_SHORTENED_URL, VOLUME_VIOLATION_TMO,\
+            \ VOLUME_VIOLATION_ATT,VOLUMETRIC_VIOLATION,DESTINATION_REJECTED_SC_NOT_ALLOWED,\
+            \ DESTINATION_REJECTED_CAMPAIGN_NOT_ALLOWED, DESTINATION_REJECTED_SC_NOT_PROVISIONED,\
+            \ DESTINATION_REJECTED_SC_EXPIRED, TFN_NOT_VERIFIED, IMPOSSIBLE_TO_ROUTE,\
+            \ DELIVERY_RECEIPT_EXPIRED)"
+    ListTaskMessagesResponse:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          maxItems: 400
+          minItems: 1
+          type: array
+          description: List of messages associated with the task.
+          items:
+            $ref: '#/components/schemas/TaskMessage'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    TaskProgress:
+      required:
+      - count
+      - status
+      type: object
+      properties:
+        count:
+          type: integer
+          description: Number of messages by status
+          format: int32
+        status:
+          type: string
+          description: "Message status (SCHEDULED, SENT, DELIVERED, FAILED, UNKNOWN,\
+            \ CANCELLED)"
+    Recipient:
+      required:
+      - toPhoneNumber
+      type: object
+      properties:
+        toPhoneNumber:
+          type: string
+          description: Recipient phone number
+        contact:
+          $ref: '#/components/schemas/Contact'
+        attributes:
+          type: object
+          additionalProperties:
+            type: string
+          description: "Map of custom task attributes, max 32 entries, key of each\
+            \ entry has length less than 100 characters, value of each entry has length\
+            \ less than 256 characters"
+    Attachment:
+      required:
+      - attachmentId
+      type: object
+      properties:
+        attachmentId:
+          maxLength: 128
+          minLength: 1
+          type: string
+          description: Attachment id
+    Contact:
+      type: object
+      properties:
+        firstName:
+          maxLength: 64
+          minLength: 1
+          type: string
+          description: First name
+        lastName:
+          maxLength: 64
+          minLength: 1
+          type: string
+          description: Last name
+        email:
+          maxLength: 128
+          minLength: 1
+          type: string
+          description: E-mail address
+      description: Recipient contact information
+      example:
+        firstName: John
+        lastName: Doe
+        email: jdoe@five9.com
+    MessagingContact:
+      type: object
+      properties:
+        firstName:
+          maxLength: 64
+          minLength: 1
+          type: string
+          description: First name
+        lastName:
+          maxLength: 64
+          minLength: 1
+          type: string
+          description: Last name
+        email:
+          maxLength: 128
+          minLength: 1
+          type: string
+          description: E-mail address
+        contactId:
+          maxLength: 64
+          minLength: 1
+          type: string
+          description: |
+            Identifier of an existing contact record to bind the interaction to. When provided, the
+            interaction is attached to this specific contact instead of being resolved by phone-number
+            lookup. Currently carries the VCC contact id; will carry a cloud contacts-svc id post-GA.
+      description: "Recipient contact information for the multichannel tasks API.\
+        \ Accepts either the attribute fields (`firstName`, `lastName`, `email`) or\
+        \ a `contactId` — never both."
+      example:
+        firstName: John
+        lastName: Doe
+        email: jdoe@five9.com
+    RecipientsFile:
+      required:
+      - id
+      type: object
+      properties:
+        id:
+          maxLength: 64
+          minLength: 1
+          type: string
+          description: Identifier of file containing recipients data
+      description: External recipients files
+    CreateMessagingTaskRequest:
+      required:
+      - campaignName
+      - channel
+      - message
+      type: object
+      properties:
+        name:
+          maxLength: 512
+          minLength: 1
+          type: string
+          description: Optional name of the task.
+          example: Holiday Messaging Campaign
+        dispositionName:
+          maxLength: 512
+          minLength: 1
+          type: string
+          description: Name of the disposition to use for interactions created. Must
+            be associated with provided campaign
+        campaignName:
+          maxLength: 512
+          minLength: 1
+          type: string
+          description: Name of the existing campaign to use when sending messages.
+          example: Holiday Campaign
+        channel:
+          maxLength: 512
+          minLength: 1
+          type: string
+          description: |
+            Communication channel. Supported values: "WHATSAPP", "SMS".
+          example: WHATSAPP
+        scheduledTime:
+          type: string
+          description: |
+            Timestamp when the task is scheduled to run. If absent, messages will be sent immediately.
+          format: date-time
+          example: 2024-12-01T10:00:00Z
+        maxMessagesPerMinute:
+          maximum: 10000
+          minimum: 0
+          type: integer
+          description: |
+            Rate limiting setting (throttling). The maximum number of messages that can be sent per minute. `0` means no limit.
+          format: int32
+          example: 2
+        attributes:
+          maxItems: 32
+          type: array
+          description: |
+            Common attributes applied to all recipients. Recipient-specific attributes take precedence.
+          items:
+            $ref: '#/components/schemas/Attribute'
+        message:
+          $ref: '#/components/schemas/CreateMessagingTaskRequest_message'
+        recipients:
+          maxItems: 500
+          type: array
+          description: |
+            List of recipients. **Maximum of 500 items.** Mutually exclusive with `recipientsFile`.
+          items:
+            $ref: '#/components/schemas/MessagingRecipient'
+        recipientsFile:
+          $ref: '#/components/schemas/MessagingRecipientsFile'
+        skipConsentCheck:
+          type: boolean
+          description: |
+            When set to true, opt-in consent verification is skipped for recipients. Requires the skip-consent-check feature flag to be enabled for the domain. If the feature flag is disabled and this field is set to true, a 400 Bad Request is returned.
+          default: false
+    CreateMessagingTaskResponse:
+      required:
+      - taskId
+      - uri
+      type: object
+      properties:
+        taskId:
+          type: string
+          description: Identifier of the created messaging task.
+          example: task_abc123
+        uri:
+          type: string
+          description: Location of the resource representing the created messaging
+            task.
+    MessagingRecipient:
+      required:
+      - clientHandle
+      type: object
+      properties:
+        clientHandle:
+          maxLength: 512
+          minLength: 1
+          type: string
+          description: "Client handle for the recipient. Depending on the channel,\
+            \ it can be a phone number, or a shortcode."
+          example: "+5551234567"
+        contact:
+          $ref: '#/components/schemas/MessagingContact'
+        attributes:
+          maxItems: 32
+          type: array
+          description: List of custom recipient-specific attributes.
+          items:
+            $ref: '#/components/schemas/Attribute'
+    MessagingRecipientsFile:
+      required:
+      - recipientsFileId
+      type: object
+      properties:
+        recipientsFileId:
+          maxLength: 64
+          minLength: 1
+          type: string
+          description: Identifier of the CSV file containing recipients data stored
+            in the file service.
+          example: file_67890
+      description: External recipients file reference.
+    Attribute:
+      required:
+      - attributeName
+      - attributeValue
+      type: object
+      properties:
+        attributeName:
+          maxLength: 512
+          minLength: 1
+          type: string
+          description: Name of the attribute.
+          example: custom.x
+        attributeValue:
+          maxLength: 512
+          minLength: 1
+          type: string
+          description: Value of the attribute.
+          example: outbound
+    TextTemplate:
+      maxLength: 2048
+      type: string
+      description: |
+        Template for the message text with placeholders. **Required for SMS channel.**
+        For non SMS channels, use `template` instead.
+        Placeholders are defined using `{}` delimiters and can reference recipient or task attributes.
+
+        ### Templating Rules:
+        1. **Predefined Placeholders:** `contact.firstName`, `contact.lastName`, `contact.email`, `toPhoneNumber`
+        2. **Recipient Attributes:** Referenced using their attribute names.
+        3. **Task Attributes:** Referenced using their attribute names.
+        4. **Fallback:** If no matching attribute is found, an empty string is used.
+
+        **Example:**
+        ```plaintext
+        Hello {contact.firstName}! Your verification code is {code}.
+        ```
+        With recipient attributes:
+        ```json
+        {
+          "contact": { "firstName": "Alice" },
+          "attributes": { "code": "123456" }
+        }
+        ```
+        The resulting message:
+        ```plaintext
+        Hello Alice! Your verification code is 123456.
+        ```
+
+        **Escaping Reserved Characters:**
+        - `\{` to include a literal `{`
+        - `\}` to include a literal `}`
+        - `\\` to include a literal `\`
+
+        **Example:**
+        ```plaintext
+        Escape it using \{birthday\}
+        ```
+        Results in:
+        ```plaintext
+        Escape it using {birthday}
+        ```
+      example: "Hello {contact.firstName}, your code is {code}."
+    TemplateRequest:
+      required:
+      - arguments
+      - templateId
+      type: object
+      properties:
+        templateId:
+          maxLength: 512
+          minLength: 1
+          type: string
+          description: Identifier of the approved template
+          example: WHATSAPP-TEMPLATE-ID
+        arguments:
+          maxItems: 32
+          type: array
+          items:
+            $ref: '#/components/schemas/TemplateArgument'
+    TemplateArgument:
+      type: object
+      properties:
+        name:
+          maxLength: 512
+          minLength: 1
+          type: string
+          description: Optional parameter name/position
+          example: "1"
+        expression:
+          maxLength: 512
+          minLength: 1
+          type: string
+          description: Template expression that references recipient or task attributes
+          example: "{contact.firstName}"
+        value:
+          maxLength: 512
+          minLength: 1
+          type: string
+          description: Optional fallback value if expression resolves to empty string
+          example: User
+      description: |
+        Channel-specific template details. **Required for non SMS channels.**
+        Must reference an approved template for the channel and adhere to its templating guidelines.
+    Attachments:
+      maxItems: 8
+      type: array
+      description: |
+        Attachments used by SMS for MMS. **Not used by other Channels.**
+        Each attachment must be pre-uploaded to the file service, and its `attachmentId` must be referenced here.
+
+        ### Attachment Constraints:
+        - **Maximum of 8 attachments per task.**
+        - Supported file types and sizes depend on the SMS provider.
+
+        ### Attachment Processing:
+        - Attachments do not need to be fully available at the time of task creation.
+        - When sending messages, the service verifies the availability of each attachment.
+        - If attachments are unavailable, the service waits up to one minute for them to become available.
+        - Unavailable attachments after one minute will cause task processing to terminate with a FAILED status.
+      items:
+        $ref: '#/components/schemas/Attachment'
+    HTTPError:
+      required:
+      - traceId
+      type: object
+      properties:
+        traceId:
+          type: string
+          description: A tracing identifier to allow the message as received by a
+            client to be correlated with the error messages on the server.
+        details:
+          type: array
+          description: Additional details that indicates the cause of the error.
+          items:
+            $ref: '#/components/schemas/HTTPErrorDetail'
+    HTTPErrorDetail:
+      required:
+      - code
+      - message
+      type: object
+      properties:
+        code:
+          type: string
+          description: Error code associated to the error detail.
+        message:
+          type: string
+          description: Error message associated to the error detail.
+        path:
+          type: string
+          description: "Path to the path paremeter, query parameter, request object\
+            \ or attribute that caused this error detail."
+        invalidValue:
+          type: string
+          description: The value of the item that caused the error.
+    Audited:
+      required:
+      - createdBy
+      - createdOn
+      - lastModifiedBy
+      - lastModifiedOn
+      type: object
+      properties:
+        createdOn:
+          type: string
+          description: The datetime that the resource was created on.
+          format: date-time
+          readOnly: true
+        createdBy:
+          type: string
+          description: The user who created the resource.
+          readOnly: true
+        lastModifiedOn:
+          type: string
+          description: The datetime that the resource was last modified on.
+          format: date-time
+          readOnly: true
+        lastModifiedBy:
+          type: string
+          description: The user who last modified the task.
+          readOnly: true
+    Paging:
+      required:
+      - pageLimit
+      type: object
+      properties:
+        next:
+          type: string
+          description: The URI to the next page. next is optional in the response.
+        pageLimit:
+          type: integer
+          description: The pageLimit that was effectively used. pageLimit is mandatory
+            in the response if paging is present.
+    MessagingTaskInformation_message:
+      type: object
+      properties:
+        textTemplate:
+          $ref: '#/components/schemas/TextTemplate'
+        template:
+          $ref: '#/components/schemas/TemplateResponse'
+        attachments:
+          $ref: '#/components/schemas/Attachments'
+    CreateMessagingTaskRequest_message:
+      type: object
+      properties:
+        textTemplate:
+          $ref: '#/components/schemas/TextTemplate'
+        template:
+          $ref: '#/components/schemas/TemplateRequest'
+        attachments:
+          $ref: '#/components/schemas/Attachments'
+        payload:
+          type: object
+          additionalProperties:
+            type: object
+          description: |
+            Rich controls payload for agent interactions. Must conform to the agent rich controls schema:
+            https://cdn.prod.us.five9.net/messaging/api/stable/schema-agent.json
+  responses:
+    BadRequestErrorResponse:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    UnauthorizedErrorResponse:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    ForbiddenErrorResponse:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    NotFoundErrorResponse:
+      description: Not Found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    TooManyRequestsErrorResponse:
+      description: Too Many Requests
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    InternalServerErrorResponse:
+      description: Internal Server Error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    ServiceUnavailableErrorResponse:
+      description: Service Unavailable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    ConflictErrorResponse:
+      description: Conflict
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+  parameters:
+    domainIdParam:
+      name: domainId
+      in: path
+      description: Id of the domain
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+    taskIdParam:
+      name: taskId
+      in: path
+      description: Id of the messaging task
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+    messageIdParam:
+      name: messageId
+      in: path
+      description: Id of the message
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+    sendSmsTaskIdParam:
+      name: sendSmsTaskId
+      in: path
+      description: Id of the existing send SMS task
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+    campaignNameParam:
+      name: campaignName
+      in: query
+      description: Name of the campaign to list send SMS tasks for
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    channelParam:
+      name: channel
+      in: query
+      description: "Filter tasks by specific channel (e.g., SMS, WhatsApp)"
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    clientHandleParam:
+      name: clientHandle
+      in: query
+      description: "Client handle for the recipient. Depending on the channel, it\
+        \ can be a phone number, or a shortcode."
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    taskNameParam:
+      name: name
+      in: query
+      description: Name of send SMS tasks to list
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    excludeUnnamedParam:
+      name: excludeUnnamed
+      in: query
+      description: Send SMS tasks that do not have names will not be returned when
+        this parameter is set to ```true```
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: boolean
+    statusParam:
+      name: status
+      in: query
+      description: |
+        Current status of the submitted task: (SCHEDULED, PROCESSING, COMPLETED, FAILED, CANCELLED)
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    messageStatusParam:
+      name: status
+      in: query
+      description: |
+        Current status of the message: (SCHEDULED, SENT, DELIVERED, FAILED, UNKNOWN, CANCELLED)
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    fromTimeParam:
+      name: fromTime
+      in: query
+      description: Filter tasks created on or after this date
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        format: date-time
+    toTimeParam:
+      name: toTime
+      in: query
+      description: Filter tasks created on or before this date
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        format: date-time
+    pageLimitParam:
+      name: pageLimit
+      in: query
+      description: The number of items to return as requested by the service consumer
+        for each page.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: integer
+    pageCursorParam:
+      name: pageCursor
+      in: query
+      description: "This is an arbitrary string that allows the server to continue\
+        \ processing of the query for the next page. If absent, the first page will\
+        \ be returned"
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+  securitySchemes:
+    bearerAuth:
+      type: apiKey
+      name: Authorization
+      in: header

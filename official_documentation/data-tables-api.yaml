@@ -1,0 +1,2260 @@
+openapi: 3.0.3
+info:
+  title: Data Tables API
+  description: |
+    Introduction</br>
+        The Data Tables API enables you to create, manage, and query data tables. Use this API to build, organize, and maintain custom data sets for your applications.
+
+    Capabilities:</br>
+    • Create, update, retrieve, and delete data tables in your domain.</br>
+    • Define custom attributes for each table and manage their order.</br>
+    • Retrieve and update data rows.</br>
+
+    Resource Collections:</br>
+    • Data Tables: Create, update, list, and delete tables in your domain.</br>
+    • Attributes: Define and manage the fields.</br>
+    • Data Rows: Retrieve and update actual records in your tables.</br>
+    • Queries: Retrieve queries for your data tables.</br>
+
+    Note: To create and manage saved queries, use the [Admin Console Query Builder](https://documentation.five9.com/bundle/admin-console/page/admin-console/context-services/saved-query.htm)
+
+    > ### Important
+    > **JSON Object Field Order is Not Guaranteed**
+    >
+    > The order of fields in JSON responses is **not guaranteed** and may vary between API calls. The same object may return fields in different orders (for example, `domainId`/`uri` or `uri`/`domainId`). New fields may be added in future versions.
+    >
+    > **Do not assume a static field order or use position based parsing** (for example, regex patterns). Use a standard JSON parser and extract fields by name, not by position.
+  contact:
+    name: Five9 Support
+    url: https://community.five9.com/
+  license:
+    name: Five9
+  version: 2.0.3
+servers:
+- url: https://api.prod.us.five9.net/data-tables
+  description: API endpoint for US production domains
+- url: https://api.alpha.us.five9.net/data-tables
+  description: API base endpoint for US alpha domains
+- url: https://api.prod.ca.five9.net/data-tables
+  description: API base endpoint for CA production domains
+- url: https://api.prod.eu.five9.net/data-tables
+  description: API base endpoint for EU production domains
+- url: https://api.prod.in.five9.net/data-tables
+  description: API base endpoint for India production domains
+- url: https://api.prod.uk.five9.net/data-tables
+  description: API base endpoint for UK production domains
+security:
+- bearerAuth: []
+tags:
+- name: data-tables
+  description: "Endpoints to create, list, get, update, and soft delete data tables.\
+    \ Use these endpoints to manage table lifecycles in a domain."
+- name: data-tables-attributes
+  description: "Endpoints to create, list, get, update, and soft delete attributes\
+    \ (columns) for a data table. Use these endpoints to define schema and constraints."
+- name: data-tables-data
+  description: Endpoints to retrieve data rows from a data table. You can list all
+    rows or get a specific row by ID.
+- name: data-tables-queries
+  description: Endpoints to list and get saved queries and execute a query. Use these
+    endpoints to run predefined filters against a data table.
+paths:
+  /v1/domains/{domainId}/data-tables:schedule-domain-sync-tasks: {}
+  /v1/domains/{domainId}/data-tables/{dataTableId}:permanently-delete-30-day-old-soft-deleted-entities: {}
+  /v1/domains/{domainId}/data-tables/{dataTableId}:refresh-cache: {}
+  /v1/domains/{domainId}/data-tables/entitlements: {}
+  /v1/domains/{domainId}/data-tables/entitlements:refresh-domain-datastore-resource-status: {}
+  /v1/domains/{domainId}/data-tables/entitlements:create-application-credentials: {}
+  /v1/domains/{domainId}/data-tables/entitlements:rotate-credentials: {}
+  /v1/domains/{domainId}/data-tables/entitlements/auth-profiles:update-auth-profile: {}
+  /v1/domains/{domainId}/data-tables/entitlements:create-authprofile: {}
+  /v1/domains/{domainId}/data-tables/entitlements/credentials/{credentialId}:revoke: {}
+  /v1/domains/{domainId}/data-tables:
+    get:
+      tags:
+      - data-tables
+      summary: List data tables for the domain
+      description: Retrieves a paginated list of data tables in the specified domain.
+      operationId: getAllDataTables
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: pageCursor
+        in: query
+        description: The page cursor
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The page limit (default 100)
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+          example: 75
+      - name: orderByName
+        in: query
+        description: The name of the attribute or column to order the result set by.
+          Audit column names are listed in enum.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: CREATED_ON
+          enum:
+          - CREATED_ON
+          - CREATED_BY
+          - LAST_MODIFIED_ON
+          - LAST_MODIFIED_BY
+          - DELETED_ON
+          - DELETED_BY
+          - IS_DELETED
+      - name: orderByDirection
+        in: query
+        description: The direction to order by. Either ASCENDING or DESCENDING. Default
+          ASCENDING.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: DESCENDING
+          enum:
+          - ASCENDING
+          - DESCENDING
+      - name: tagIds
+        in: query
+        description: |
+          Filter by a list of tag IDs (max count: 10, max length: 36).
+          Allowed characters: [a-zA-Z0-9-].
+          Maximum ID length: 36.
+          If used, other filter/sort fields are ignored.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            type: string
+            example: 5ae7ad92-6fb5-41e8-b9ab-22dad734a72e
+      responses:
+        "200":
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataTables'
+        "400":
+          description: |
+            Indicates error in the request cause by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller has incorrect role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: Entity was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    post:
+      tags:
+      - data-tables
+      summary: Create a data table in the domain
+      description: Creates a data table within the specified domain and return it.
+      operationId: createDataTable
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DataTable'
+        required: true
+      responses:
+        "201":
+          description: Successful creation operation.
+          headers:
+            ETag:
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataTable'
+        "400":
+          description: |
+            Indicates error in the request cause by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller has incorrect role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "425":
+          description: Too Early.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /v1/domains/{domainId}/data-tables/{dataTableId}:
+    get:
+      tags:
+      - data-tables
+      summary: Get a data table by ID
+      description: Retrieves the data table identified by dataTableId.
+      operationId: fetchDataTable
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: dataTableId
+        in: path
+        description: UUID of the data table.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      responses:
+        "200":
+          description: Successful operation.
+          headers:
+            ETag:
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataTable'
+        "400":
+          description: |
+            Indicates error in the request cause by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller has incorrect role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: Entity was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    put:
+      tags:
+      - data-tables
+      summary: Update a data table by ID
+      description: Updates the data table identified by dataTableId and return the
+        updated resource.
+      operationId: updateDataTable
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: dataTableId
+        in: path
+        description: UUID of the data table.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      - name: If-Match
+        in: header
+        description: The object optimistic locking fingerprint.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DataTable'
+        required: true
+      responses:
+        "200":
+          description: Successful operation.
+          headers:
+            ETag:
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataTable'
+        "400":
+          description: |
+            Indicates error in the request cause by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller has incorrect role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: Entity was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    delete:
+      tags:
+      - data-tables
+      summary: Soft delete a data table by ID
+      description: Soft deletes the data table and all its rows.
+      operationId: deleteDataTable
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: dataTableId
+        in: path
+        description: UUID of the data table.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      - name: If-Match
+        in: header
+        description: The object optimistic locking fingerprint.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Indicates that the data table has been soft deleted successfully.
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller has incorrect role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /v1/domains/{domainId}/data-tables/{dataTableId}/tags: {}
+  /v1/domains/{domainId}/data-tables/{dataTableId}/tags/{tagId}: {}
+  /v1/domains/{domainId}/data-tables/{dataTableId}/attributes:update-sort-order: {}
+  /v1/domains/{domainId}/data-tables/{dataTableId}/attributes:
+    get:
+      tags:
+      - data-tables-attributes
+      summary: List attributes for a data table
+      description: Retrieves a paginated list of attributes for the specified data
+        table
+      operationId: getAttributes
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: dataTableId
+        in: path
+        description: UUID of the data table.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      - name: pageCursor
+        in: query
+        description: The page cursor
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The page limit (default 100)
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+          example: 75
+      - name: orderByName
+        in: query
+        description: The name of the attribute or column to order the result set by.
+          Audit column names are listed in enum.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: CREATED_ON
+          enum:
+          - CREATED_ON
+          - CREATED_BY
+          - LAST_MODIFIED_ON
+          - LAST_MODIFIED_BY
+          - DELETED_ON
+          - DELETED_BY
+          - IS_DELETED
+      - name: orderByDirection
+        in: query
+        description: The direction to order by. Either ASCENDING or DESCENDING. Default
+          ASCENDING.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: DESCENDING
+          enum:
+          - ASCENDING
+          - DESCENDING
+      responses:
+        "200":
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attributes'
+        "400":
+          description: |
+            Indicates error in the request cause by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller has incorrect role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: Entity was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    post:
+      tags:
+      - data-tables-attributes
+      summary: Create an attribute for a data table
+      description: Creates an attribute on the specified data table and return it.
+      operationId: createAttribute
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: dataTableId
+        in: path
+        description: UUID of the data table.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Attribute'
+        required: true
+      responses:
+        "201":
+          description: Successful creation operation.
+          headers:
+            ETag:
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attribute'
+        "400":
+          description: |
+            Indicates error in the request cause by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller has incorrect role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "425":
+          description: Too Early.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /v1/domains/{domainId}/data-tables/{dataTableId}/attributes/{attributeId}:
+    get:
+      tags:
+      - data-tables-attributes
+      summary: Get an attribute by ID
+      description: Retrieves the attribute identified by attributeId on the specified
+        data table.
+      operationId: getAttribute
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: dataTableId
+        in: path
+        description: UUID of the data table.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      - name: attributeId
+        in: path
+        description: UUID of the attribute.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      responses:
+        "200":
+          description: Successful operation.
+          headers:
+            ETag:
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attribute'
+        "400":
+          description: |
+            Indicates error in the request cause by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller has incorrect role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: Entity was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    put:
+      tags:
+      - data-tables-attributes
+      summary: Update an attribute by ID
+      description: Updates the attribute identified by attributeId and return the
+        updated attribute.
+      operationId: updateAttribute
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: dataTableId
+        in: path
+        description: UUID of the data table.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      - name: attributeId
+        in: path
+        description: UUID of the attribute.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      - name: If-Match
+        in: header
+        description: The object optimistic locking fingerprint.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Attribute'
+        required: true
+      responses:
+        "200":
+          description: Successful operation.
+          headers:
+            ETag:
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attribute'
+        "400":
+          description: |
+            Indicates error in the request cause by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller has incorrect role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: Entity was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    delete:
+      tags:
+      - data-tables-attributes
+      summary: Soft delete an attribute by ID
+      description: Soft deletes the attribute by its ID.
+      operationId: deleteAttribute
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: dataTableId
+        in: path
+        description: UUID of the data table.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      - name: attributeId
+        in: path
+        description: UUID of the attribute.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      - name: If-Match
+        in: header
+        description: The object optimistic locking fingerprint.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Indicates that the attribute has been soft deleted successfully.
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller has incorrect role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /v1/domains/{domainId}/data-tables/{dataTableId}/attributes/{attributeId}/tags: {}
+  /v1/domains/{domainId}/data-tables/{dataTableId}/attributes/{attributeId}/tags/{tagId}: {}
+  /v1/domains/{domainId}/data-tables/{dataTableId}/data:
+    get:
+      tags:
+      - data-tables-data
+      summary: Retrieve a list of data rows by ID
+      description: |
+        Fetches data rows for the specified query. **Important:** This endpoint is intended for direct CRUD operations
+        on individual data rows. **It is NOT designed for searching or filtering data**.
+
+        For most domains, the server may enforce an upper limit of 100 rows per page.
+
+        If the requested pageLimit exceeds the maximum allowed for your domain,
+        the server may cap the page size and return a partial result with
+        partialResultCode set to TOO_MANY.
+
+        If you require a higher maximum pageLimit (greater than 100) for your domain, contact your
+        Five9 account manager.
+      operationId: getAllData
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: dataTableId
+        in: path
+        description: UUID of the data table.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      - name: pageCursor
+        in: query
+        description: The page cursor
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The page limit (default 100)
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+          example: 75
+      - name: orderByName
+        in: query
+        description: The name of the attribute or column to order the result set by.
+          Audit column names are listed in enum.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: CREATED_ON
+          enum:
+          - CREATED_ON
+          - CREATED_BY
+          - LAST_MODIFIED_ON
+          - LAST_MODIFIED_BY
+          - DELETED_ON
+          - DELETED_BY
+          - IS_DELETED
+      - name: orderByDirection
+        in: query
+        description: The direction to order by. Either ASCENDING or DESCENDING. Default
+          ASCENDING.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: DESCENDING
+          enum:
+          - ASCENDING
+          - DESCENDING
+      - name: filterByAttribute
+        in: query
+        description: The attribute name to filter by. If used all other filter & sorting
+          parameters will be ignored.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: ATTRIBUTE_NAME
+      - name: filterByAttributeValue
+        in: query
+        description: The attribute value to filter by. If used all other filter sorting
+          parameters will be ignored.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: Sales Department
+      - name: targetAttributes
+        in: query
+        description: The attributes to return in the response. Sort order will be
+          preserved based the order of the targetAttributes.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: array
+          example:
+          - ATTRIBUTE_NAME_1
+          - ATTRIBUTE_NAME_2
+          items:
+            type: string
+      responses:
+        "200":
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataRows'
+        "400":
+          description: |
+            Indicates error in the request cause by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller has incorrect role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: Entity was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /v1/domains/{domainId}/data-tables/{dataTableId}/data/{dataId}:
+    get:
+      tags:
+      - data-tables-data
+      summary: Retrieve a data row by ID
+      description: Returns the full details of a specific data row using its unique
+        identifier.
+      operationId: getDataRow
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: dataTableId
+        in: path
+        description: UUID of the data table.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      - name: dataId
+        in: path
+        description: UUID of the data row.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      responses:
+        "200":
+          description: Successful operation.
+          headers:
+            ETag:
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataRow'
+        "400":
+          description: |
+            Indicates error in the request cause by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller has incorrect role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: Entity was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    put:
+      tags:
+      - data-tables-data
+      summary: Update a data table row by UUID
+      description: |
+        Replaces all attributes of the specified data table row with the values provided in the request body.
+        WARNING: This operation performs a full replacement of the data table row. All existing attribute values will be overwritten. Omitted optional attributes may be set to null or cleared.
+      operationId: updateDataRow
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: dataTableId
+        in: path
+        description: UUID of the data table.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      - name: dataId
+        in: path
+        description: UUID of the data row.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      - name: If-Match
+        in: header
+        description: The object optimistic locking fingerprint.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DataRow'
+        required: true
+      responses:
+        "200":
+          description: Successful operation.
+          headers:
+            ETag:
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataRow'
+        "400":
+          description: |
+            Indicates error in the request cause by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller has incorrect role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: Entity was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /v1/domains/{domainId}/data-tables/{dataTableId}/queries:
+    get:
+      tags:
+      - data-tables-queries
+      summary: List queries for a data table
+      description: Retrieves a paginated list of queries defined for the specified
+        data table.
+      operationId: getQueries
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: dataTableId
+        in: path
+        description: UUID of the data table.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      - name: pageCursor
+        in: query
+        description: The page cursor
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The page limit (default 100)
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+          example: 75
+      - name: orderByName
+        in: query
+        description: The name of the attribute or column to order the result set by.
+          Audit column names are listed in enum.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: CREATED_ON
+          enum:
+          - CREATED_ON
+          - CREATED_BY
+          - LAST_MODIFIED_ON
+          - LAST_MODIFIED_BY
+          - DELETED_ON
+          - DELETED_BY
+          - IS_DELETED
+      - name: orderByDirection
+        in: query
+        description: The direction to order by. Either ASCENDING or DESCENDING. Default
+          ASCENDING.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: DESCENDING
+          enum:
+          - ASCENDING
+          - DESCENDING
+      responses:
+        "200":
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Queries'
+        "400":
+          description: |
+            Indicates error in the request cause by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller has incorrect role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: Entity was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /v1/domains/{domainId}/data-tables/{dataTableId}/queries/{queryId}:
+    get:
+      tags:
+      - data-tables-queries
+      summary: Get a query by ID
+      description: Retrieves the query identified by queryId for the specified data
+        table.
+      operationId: getQuery
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: dataTableId
+        in: path
+        description: UUID of the data table.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      - name: queryId
+        in: path
+        description: UUID of the query.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      responses:
+        "200":
+          description: Successful operation.
+          headers:
+            ETag:
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Query'
+        "400":
+          description: |
+            Indicates error in the request cause by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller has incorrect role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: Entity was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /v1/domains/{domainId}/data-tables/{dataTableId}/queries/{queryId}:execute:
+    post:
+      tags:
+      - data-tables-queries
+      summary: Execute a query by ID
+      description: |
+        Executes the specified query and returns matching data rows. You can filter query results at runtime by passing
+        up to 30 query parameters. Parameter names correspond to column names defined in the query. Multiple values for
+        the same parameter are supported. Example: /queries/{queryId}:execute?CITY=Apple%20City&CITY=Fargo
+
+        You can dynamically filter query results by passing column names and values as query parameters in the request
+        URL. This is useful for building interactive search experiences without creating a new query for every filter
+        combination.
+      operationId: executeQuery
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: dataTableId
+        in: path
+        description: UUID of the data table.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      - name: queryId
+        in: path
+        description: UUID of the query.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      responses:
+        "200":
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataRows'
+        "202":
+          description: Accepted but indexes are not ready. Try again once indexes
+            are ready.
+        "400":
+          description: |
+            Indicates error in the request cause by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Caller has incorrect role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: Entity was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "425":
+          description: Too Early.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /v1/domains/{domainId}/data-tables/{dataTableId}/queries/{queryId}/query-composite-filters: {}
+  /v1/domains/{domainId}/data-tables/{dataTableId}/queries/{queryId}/query-composite-filters/{queryCompositeFilterId}: {}
+  ? /v1/domains/{domainId}/data-tables/{dataTableId}/queries/{queryId}/query-composite-filters/{queryCompositeFilterId}/query-property-filters
+  : {}
+  ? /v1/domains/{domainId}/data-tables/{dataTableId}/queries/{queryId}/query-composite-filters/{queryCompositeFilterId}/query-property-filters/{queryPropertyFilterId}
+  : {}
+components:
+  schemas:
+    DataTable:
+      required:
+      - dataTableName
+      type: object
+      properties:
+        domain:
+          $ref: '#/components/schemas/DomainRef'
+        dataTableId:
+          type: string
+          readOnly: true
+          example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+        dataTableName:
+          type: string
+          example: DATA_TABLE_NAME
+        dataTableDescription:
+          type: string
+          example: A user supplied description describing this data table.
+        createdOn:
+          type: string
+          format: date-time
+          readOnly: true
+        lastModifiedOn:
+          type: string
+          format: date-time
+          readOnly: true
+        rowCount:
+          type: integer
+          format: int32
+          readOnly: true
+          example: 5
+        uri:
+          type: string
+          description: The URI to data table resource.
+          readOnly: true
+          example: https://api.prod.us.five9.net/data-tables/v1/domains/87000000001079/data-tables/22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      description: |
+        Data table object. Note: JSON field ordering is not guaranteed and may
+        vary between calls. Use standard JSON parsing and extract fields by
+        name, not by position.
+    DataTables:
+      type: object
+      properties:
+        domain:
+          $ref: '#/components/schemas/DomainRef'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DataTable'
+        paging:
+          $ref: '#/components/schemas/Paging'
+        partialResults:
+          type: array
+          items:
+            $ref: '#/components/schemas/PartialResult'
+    Attributes:
+      type: object
+      properties:
+        domain:
+          $ref: '#/components/schemas/DomainRef'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attribute'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    Attribute:
+      required:
+      - attributeName
+      - dataType
+      type: object
+      properties:
+        domain:
+          $ref: '#/components/schemas/DomainRef'
+        dataTableId:
+          type: string
+          readOnly: true
+          example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+        attributeId:
+          type: string
+          readOnly: true
+          example: 97ba50b4-bf77-11ed-afa1-0242ac120002
+        attributeName:
+          type: string
+          example: COLUMN_A
+        attributeDefaultValue:
+          type: string
+          example: "500"
+        attributeMinimumValue:
+          type: string
+          example: "0"
+        attributeMaximumValue:
+          type: string
+          example: "1000"
+        unique:
+          type: boolean
+          description: If true this attribute is unique. An error on data insert will
+            be thrown if a duplicate data value already exists for this attribute.
+          example: false
+        indexed:
+          type: boolean
+          description: If true this attribute is indexed. Cannot be changed after
+            creation.
+          example: true
+        sortOrderNumber:
+          type: integer
+          description: The sort order number for this attribute. Will be used to sort
+            result set columns.
+          format: int32
+          example: 5
+        required:
+          type: boolean
+          description: If true this attribute will be required to have a non-null
+            value when creating a row in a data table.
+          example: false
+        containsSensitiveData:
+          type: boolean
+          description: |
+            A flag that indicates whether this attribute contains sensitive data.
+
+            **Note:** This property is currently inactive and ignored by the API.
+          example: false
+        allowedValues:
+          type: array
+          description: A list of allowed values for this attribute.
+          items:
+            type: string
+        dataType:
+          type: string
+          example: INTEGER_64_BIT
+          enum:
+          - STRING
+          - INTEGER_64_BIT
+          - DECIMAL_64_BIT
+          - BOOLEAN
+          - TIMESTAMP
+        createdOn:
+          type: string
+          format: date-time
+          readOnly: true
+        lastModifiedOn:
+          type: string
+          format: date-time
+          readOnly: true
+        uri:
+          type: string
+          description: The URI to attribute resource.
+          readOnly: true
+          example: https://api.prod.us.five9.net/data-tables/v1/domains/87000000001079/data-tables/22dad734-6fb5-41e8-b9ab-5ae7ad92a72e/attributes/97ba50b4-bf77-11ed-afa1-0242ac120002
+      description: |
+        Attribute object. Note: JSON field ordering is not guaranteed and may
+        vary between calls. Use standard JSON parsing and extract fields by
+        name, not by position.
+    DataRow:
+      required:
+      - attributeDataValues
+      type: object
+      properties:
+        domain:
+          $ref: '#/components/schemas/DomainRef'
+        dataTableId:
+          type: string
+          readOnly: true
+          example: 8787a1a4-0d3d-4cb7-88be-a689f5b6db3e
+        dataId:
+          type: string
+          readOnly: false
+          example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+        attributeDataValues:
+          type: object
+          additionalProperties:
+            type: object
+        uri:
+          type: string
+          description: The URI to data row resource.
+          readOnly: true
+          example: https://api.prod.us.five9.net/data-tables/v1/domains/87000000001079/data-tables/22dad734-6fb5-41e8-b9ab-5ae7ad92a72e/data/97ba50b4-bf77-11ed-afa1-0242ac120002
+      description: |
+        Data row object containing custom attribute values. Note: JSON field
+        ordering is not guaranteed and may vary between calls. Use standard JSON
+        parsing and extract fields by name, not by position.
+    DataRows:
+      type: object
+      properties:
+        domain:
+          $ref: '#/components/schemas/DomainRef'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DataRows_items'
+        paging:
+          $ref: '#/components/schemas/Paging'
+        partialResults:
+          type: array
+          items:
+            $ref: '#/components/schemas/PartialResult'
+    QueryCompositeFilter:
+      required:
+      - queryCompositeFilterType
+      type: object
+      properties:
+        domain:
+          $ref: '#/components/schemas/DomainRef'
+        dataTableId:
+          type: string
+          readOnly: true
+          example: 8787a1a4-0d3d-4cb7-88be-a689f5b6db3e
+        queryId:
+          type: string
+          readOnly: true
+          example: 97ba50b4-bf77-11ed-afa1-0242ac120002
+        queryCompositeFilterId:
+          type: string
+          readOnly: true
+          example: 57f2f232-e2b9-11ed-b5ea-0242ac120002
+        parentQueryCompositeFilter:
+          $ref: '#/components/schemas/QueryCompositeFilterRef'
+        queryCompositeFilterType:
+          type: string
+          example: AND
+          enum:
+          - AND
+          - OR
+          - UNKNOWN
+        propertyFilters:
+          type: array
+          readOnly: true
+          items:
+            $ref: '#/components/schemas/QueryPropertyFilter'
+        childCompositeFilters:
+          type: array
+          readOnly: true
+          items:
+            $ref: '#/components/schemas/QueryCompositeFilter'
+        uri:
+          type: string
+          description: The URI to QueryCompositeFilter resource.
+          readOnly: true
+          example: https://api.prod.us.five9.net/data-tables/v1/domains/87000000001079/data-tables/22dad734-6fb5-41e8-b9ab-5ae7ad92a72e/queries/97ba50b4-bf77-11ed-afa1-0242ac120002/query-composite-filter/57f2f232-e2b9-11ed-b5ea-0242ac120002
+    QueryPropertyFilter:
+      required:
+      - attributeId
+      - queryPropertyFilterType
+      type: object
+      properties:
+        domain:
+          $ref: '#/components/schemas/DomainRef'
+        dataTableId:
+          type: string
+          readOnly: true
+          example: 8787a1a4-0d3d-4cb7-88be-a689f5b6db3e
+        queryId:
+          type: string
+          readOnly: true
+          example: 97ba50b4-bf77-11ed-afa1-0242ac120002
+        queryCompositeFilterId:
+          type: string
+          readOnly: true
+          example: 57f2f232-e2b9-11ed-b5ea-0242ac120002
+        queryPropertyFilterId:
+          type: string
+          readOnly: true
+          example: 57f2f232-e2b9-11ed-b5ea-0242ac120002
+        attributeId:
+          type: string
+          example: 97ba50b4-bf77-11ed-afa1-0242ac120002
+        attributeName:
+          type: string
+          description: The name of the attribute. This name will also be used as the
+            'key' for query parameter mapping.
+          example: attributeName3
+        defaultAttributeValues:
+          type: array
+          description: The default value to be used if no query param is provided
+            along side the operator. Must match the attribute's data type.
+          items: {}
+        queryPropertyFilterType:
+          type: string
+          example: EQUAL
+          enum:
+          - EQUAL
+          - NOT_EQUAL
+          - LESS_THAN
+          - LESS_THAN_OR_EQUAL
+          - GREATER_THAN
+          - GREATER_THAN_OR_EQUAL
+          - IN
+          - NOT_IN
+          - UNKNOWN
+        createdOn:
+          type: string
+          format: date-time
+          readOnly: true
+        lastModifiedOn:
+          type: string
+          format: date-time
+          readOnly: true
+        uri:
+          type: string
+          description: The URI to QueryPropertyFilter row resource.
+          readOnly: true
+          example: https://api.prod.us.five9.net/data-tables/v1/domains/87000000001079/data-tables/22dad734-6fb5-41e8-b9ab-5ae7ad92a72e/queries/97ba50b4-bf77-11ed-afa1-0242ac120002/query-composite-filter/57f2f232-e2b9-11ed-b5ea-0242ac120002/query-proprety-filter/3fb26146-89ef-4b2d-8482-43feeef49193
+    Query:
+      required:
+      - query
+      - queryName
+      type: object
+      properties:
+        domain:
+          $ref: '#/components/schemas/DomainRef'
+        queryId:
+          type: string
+          readOnly: true
+          example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+        dataTableId:
+          type: string
+          readOnly: true
+          example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+        queryName:
+          type: string
+          example: Name of the Query
+        queryDescription:
+          type: string
+          example: A description by the user describing the query.
+        queryCompositeFilter:
+          $ref: '#/components/schemas/QueryCompositeFilterRef'
+        orderByAttribute:
+          $ref: '#/components/schemas/AttributeRef'
+        targetAttributes:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttributeRef'
+        orderBySortType:
+          type: string
+          example: DESCENDING
+          enum:
+          - UNKNOWN
+          - ASCENDING
+          - DESCENDING
+        rowLimit:
+          type: integer
+          format: int32
+          example: 5
+        createdOn:
+          type: string
+          format: date-time
+          readOnly: true
+        lastModifiedOn:
+          type: string
+          format: date-time
+          readOnly: true
+        uri:
+          type: string
+          description: The URI to query resource.
+          readOnly: true
+          example: https://api.prod.us.five9.net/data-tables/v1/domains/87000000001079/data-tables/22dad734-6fb5-41e8-b9ab-5ae7ad92a72e/queries/22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+      description: |
+        Query object. Note: JSON field ordering is not guaranteed and may vary
+        between calls. Use standard JSON parsing and extract fields by name,
+        not by position.
+    Queries:
+      type: object
+      properties:
+        domain:
+          $ref: '#/components/schemas/DomainRef'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Query'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    Paging:
+      type: object
+      properties:
+        pageLimit:
+          type: integer
+          description: "The pageLimit used, the pageLimit may be smaller than requested\
+            \ because of a system imposed limit."
+          format: int32
+          example: 75
+        next:
+          type: string
+          description: The system-generated URI to retrieve the next page of items
+          readOnly: true
+          example: https://api.prod.us.five9.net/data-tables/v1/domains/87000000001079/data-tables/22dad734-6fb5-41e8-b9ab-5ae7ad92a72e/data?pageCursor=AQEADvF_74uzm_RspRkCJ4dfurDAnrRVAF6rzS4Rln8tLwlkNqnsV-Wi8TXYSsMHGis8&pageLimit=75
+    DomainRef:
+      type: object
+      properties:
+        domainId:
+          type: string
+          description: The domain identifier.
+          readOnly: true
+          example: "87000000001079"
+        uri:
+          type: string
+          description: The URI to the domain resource.
+          readOnly: true
+          example: https://api.prod.us.five9.net/domains/v1/domains/87000000001079
+      description: |
+        Domain reference object. Note: JSON field ordering is not guaranteed.
+        Fields may be returned in any order (domainId/uri or uri/domainId).
+        Use standard JSON parsing and extract by field name, not by position.
+      readOnly: true
+    AttributeRef:
+      required:
+      - attributeId
+      type: object
+      properties:
+        attributeId:
+          type: string
+          description: The Attribute identifier.
+          example: 97ba50b4-bf77-11ed-afa1-0242ac120002
+        uri:
+          type: string
+          description: The URI to the Attribute resource.
+          readOnly: true
+          example: https://api.prod.us.five9.net/data-tables/v1/domains/87000000001079/data-tables/22dad734-6fb5-41e8-b9ab-5ae7ad92a72e/attributes/97ba50b4-bf77-11ed-afa1-0242ac120002
+    QueryCompositeFilterRef:
+      required:
+      - queryCompositeFilterRefId
+      type: object
+      properties:
+        queryCompositeFilterRefId:
+          type: string
+          description: The QueryCompositeFilter identifier.
+          example: 97ba50b4-bf77-11ed-afa1-0242ac120002
+        uri:
+          type: string
+          description: The URI to the QueryCompositeFilter resource.
+          readOnly: true
+          example: https://api.prod.us.five9.net/data-tables/v1/domains/87000000001079/data-tables/22dad734-6fb5-41e8-b9ab-5ae7ad92a72e/queries/97ba50b4-bf77-11ed-afa1-0242ac120002/query-composite-filters/57f2f232-e2b9-11ed-b5ea-0242ac120002
+    PartialResult:
+      type: string
+      description: |
+        Indicates that not all of the stored data is available.
+        The possible values are 0 or more of the following:
+          * 'TIMEOUT' - Results are reduced due to query timeout
+          * 'TOO_MANY' - Results are reduced due to query upper limit
+          * 'RESOURCE_TAGS' - Results are filtered by resource tags
+      readOnly: true
+      example: RESOURCE_TAGS
+    HttpError:
+      required:
+      - traceId
+      type: object
+      properties:
+        traceId:
+          type: string
+          description: A tracing identifier to allow the message as received by a
+            client to be correlated with the error messages on the server.
+        details:
+          type: array
+          description: Additional details that indicates the cause of the error.
+          items:
+            $ref: '#/components/schemas/HttpErrorDetail'
+    HttpErrorDetail:
+      required:
+      - code
+      - message
+      type: object
+      properties:
+        code:
+          type: string
+          description: Error code associated to the error detail.
+        message:
+          type: string
+          description: Error message associated to the error detail.
+        path:
+          type: string
+          description: "Path to the path parameter, query parameter, request object\
+            \ or attribute that caused this error detail."
+        invalidValue:
+          type: string
+          description: The value of the item that caused the error.
+    DataRows_items:
+      required:
+      - attributeDataValues
+      type: object
+      properties:
+        dataTableId:
+          type: string
+          readOnly: true
+          example: 8787a1a4-0d3d-4cb7-88be-a689f5b6db3e
+        dataId:
+          type: string
+          readOnly: true
+          example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+        attributeDataValues:
+          type: object
+          additionalProperties:
+            type: object
+        uri:
+          type: string
+          description: The URI to data row resource.
+          readOnly: true
+          example: https://api.prod.us.five9.net/data-tables/v1/domains/87000000001079/data-tables/22dad734-6fb5-41e8-b9ab-5ae7ad92a72e/data/97ba50b4-bf77-11ed-afa1-0242ac120002
+  parameters:
+    tagIdsParm:
+      name: tagIds
+      in: query
+      description: |
+        Filter by a list of tag IDs (max count: 10, max length: 36).
+        Allowed characters: [a-zA-Z0-9-].
+        Maximum ID length: 36.
+        If used, other filter/sort fields are ignored.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: array
+        items:
+          type: string
+          example: 5ae7ad92-6fb5-41e8-b9ab-22dad734a72e
+    ifMatch:
+      name: If-Match
+      in: header
+      description: The object optimistic locking fingerprint.
+      required: false
+      style: simple
+      explode: false
+      schema:
+        type: string
+    orderByNameParam:
+      name: orderByName
+      in: query
+      description: The name of the attribute or column to order the result set by.
+        Audit column names are listed in enum.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        example: CREATED_ON
+        enum:
+        - CREATED_ON
+        - CREATED_BY
+        - LAST_MODIFIED_ON
+        - LAST_MODIFIED_BY
+        - DELETED_ON
+        - DELETED_BY
+        - IS_DELETED
+    orderByDirectionParam:
+      name: orderByDirection
+      in: query
+      description: The direction to order by. Either ASCENDING or DESCENDING. Default
+        ASCENDING.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        example: DESCENDING
+        enum:
+        - ASCENDING
+        - DESCENDING
+    pageCursorParam:
+      name: pageCursor
+      in: query
+      description: The page cursor
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    pageLimitParam:
+      name: pageLimit
+      in: query
+      description: The page limit (default 100)
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: integer
+        format: int32
+        example: 75
+    targetAttributes:
+      name: targetAttributes
+      in: query
+      description: The attributes to return in the response. Sort order will be preserved
+        based the order of the targetAttributes.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: array
+        example:
+        - ATTRIBUTE_NAME_1
+        - ATTRIBUTE_NAME_2
+        items:
+          type: string
+    filterByAttribute:
+      name: filterByAttribute
+      in: query
+      description: The attribute name to filter by. If used all other filter & sorting
+        parameters will be ignored.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        example: ATTRIBUTE_NAME
+    filterByAttributeValue:
+      name: filterByAttributeValue
+      in: query
+      description: The attribute value to filter by. If used all other filter sorting
+        parameters will be ignored.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        example: Sales Department
+    domainIdParam:
+      name: domainId
+      in: path
+      description: Id of the domain.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+      example: "87000000001079"
+    credentialIdParam:
+      name: credentialId
+      in: path
+      description: Credential Id
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+    queryIdParam:
+      name: queryId
+      in: path
+      description: UUID of the query.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+      example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+    queryCompositeFilterIdParam:
+      name: queryCompositeFilterId
+      in: path
+      description: UUID of the query composite filter.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+      example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+    queryPropertyFilterIdParam:
+      name: queryPropertyFilterId
+      in: path
+      description: UUID of the query proprety filter.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+      example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+    dataTableIdParam:
+      name: dataTableId
+      in: path
+      description: UUID of the data table.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+      example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+    tagIdParam:
+      name: tagId
+      in: path
+      description: UUID of the tag.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+      example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+    attributeIdParam:
+      name: attributeId
+      in: path
+      description: UUID of the attribute.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+      example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+    dataIdParam:
+      name: dataId
+      in: path
+      description: UUID of the data row.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+      example: 22dad734-6fb5-41e8-b9ab-5ae7ad92a72e
+  securitySchemes:
+    bearerAuth:
+      type: apiKey
+      name: Authorization
+      in: header

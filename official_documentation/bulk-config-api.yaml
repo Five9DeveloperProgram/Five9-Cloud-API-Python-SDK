@@ -1,0 +1,1733 @@
+openapi: 3.0.3
+info:
+  title: Genius Routing Bulk Config API
+  description: |
+    Assign users to queues and attributes to users in batches, and remove such assignments.
+
+    ## How it works
+
+    Every bulk request (`POST` or `DELETE`) is accepted at once with `202 Accepted` and a ticket.
+    The batch is then processed in the background.
+
+    1. Send the bulk request. The ticket in the response carries the operation `id`.
+    2. Poll `GET /bulk-ops/{operationId}` until `state` is `FINISHED`. The counters `itemsSucceed`
+       and `itemsFailed` show the progress.
+    3. Read `GET /bulk-ops/{operationId}/items` for the result of each item. By default it returns
+       the failed items only.
+
+    Operations of a domain are queued. An operation stays `READY` until the domain has a free
+    execution slot. A domain runs a limited number of operations at a time (3 by default), and only
+    operations of the same type run in parallel.
+
+    A finished operation and its item results are kept for a limited period (8 days by default).
+    After that, the status and items endpoints return `404`.
+
+    ## Addressing attributes
+
+    An attribute sits on a path: zero or more collection groups, then the attribute. The
+    dot-separated form of a path lists the group names, then the attribute name, for example
+    `Language.English`.
+
+    ### Assign attributes to a User: `pathRefs`
+
+    `POST users/{userUid}/attributes:bulk` takes `pathRefs`: the URIs of the path, the outermost
+    group first, the attribute last.
+
+    - Attribute outside groups: one URI, `/task-router/v1/domains/{domainId}/attributes/{attributeId}`,
+      with `attributeId` from `listAttributes`.
+    - Attribute inside groups: copy `pathRefs` of an existing assignment of the attribute from
+      `listUserAttributes`. To assign an attribute inside groups that no User has yet, use
+      `attribute-paths/{pathId}/users:bulk`.
+
+    ### Other attribute requests: `pathId`
+
+    `attribute-paths/{pathId}/users:bulk` and `DELETE users/{userUid}/attributes:bulk` take `pathId`.
+
+    - To remove: take `pathId` of the assignment from `listUserAttributes`.
+    - To assign: get `pathId` from `resolveHierarchicalAttribute` (`POST /attribute-paths` with
+      `{"path": "Language.English"}`). It returns the existing path or creates a new one, and returns
+      the same `pathId` on every call. It needs the permission to create attribute configuration.
+
+    ## Processing rules
+
+    - Items of one operation are processed independently. A failed item does not stop the others.
+    - An item that fails with a transient error is retried with a growing delay. It stays `READY`
+      until it succeeds or the attempts run out.
+    - Assigning an attribute that the User already has with the same value succeeds. Assigning it
+      with a different value fails for that item with `ACD-00004094`; to change the value, update
+      the existing assignment.
+    - A remove item whose User, queue, attribute or assignment is not found succeeds and reports
+      `ACD-00000404` in `error`.
+    - `DELETE` requests carry a JSON body with the items to remove.
+    - The `POST` requests of `attribute-paths/{pathId}/users:bulk` and
+      `users/{userUid}/attributes:bulk` take a JSON array as the body. All other requests take a
+      JSON object.
+    - The bulk requests return `451` when bulk operations are not enabled for the domain.
+
+    ## Item error codes
+
+    | Code           | Meaning                                                  |
+    |----------------|----------------------------------------------------------|
+    | `ACD-00000001` | The item is invalid, for example a value out of range.   |
+    | `ACD-00000002` | A dependent service rejected the item.                   |
+    | `ACD-00000404` | The User, queue or attribute is not found.               |
+    | `ACD-00004094` | The attribute is already assigned with a different value. |
+    | `ACD-00004500` | Processing failed after all attempts.                    |
+
+    ## Limits
+
+    | Request body                                         | Maximum items |
+    |------------------------------------------------------|---------------|
+    | Users (`userUids`, or the array of users and values) | 500           |
+    | Queues (`queueIds`)                                  | 500           |
+    | Attributes (`pathIds`, or the array of attributes)   | 256           |
+  version: 4.0.0
+servers:
+- url: "http://{host}"
+  variables:
+    host:
+      description: Host name and port of the service.
+      default: localhost:8080
+tags:
+- name: bulk-operations
+  description: "Bulk assignment of users to queues and of attributes to users, and\
+    \ the progress of each batch."
+- name: attribute-lookup
+  description: Lookups of the `pathRefs` and `pathId` values that the attribute bulk
+    requests take.
+paths:
+  /task-router/v1/domains/{domainId}/queues/{queueId}/users:bulk:
+    post:
+      tags:
+      - bulk-operations
+      summary: Assign Users to a queue
+      description: Assigns each listed User to the queue.
+      operationId: bulkAddUsersToQueue
+      parameters:
+      - name: domainId
+        in: path
+        description: ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: queueId
+        in: path
+        description: ID of the queue.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUidList'
+            example:
+              userUids:
+              - user-1
+              - user-2
+              - user-3
+        required: true
+      responses:
+        "202":
+          description: The operation is created and queued. `operation` matches the
+            bulk request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AsyncOperationTicket'
+              example:
+                id: 8d3f1c2e-5b7a-4e0b-9c1d-2a6f4b8e7d10
+                operation: ADD_USERS_TO_QUEUE
+                createdAt: 2026-01-15T10:30:00Z
+        "400":
+          description: The request is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: "The domain, queue, User, attribute path or operation is not\
+            \ found."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests in a given amount of time. Retry later.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "451":
+          description: Bulk operations are not enabled for the domain.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: The server failed to process the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    delete:
+      tags:
+      - bulk-operations
+      summary: Remove users from a queue
+      description: Removes each listed User from the queue.
+      operationId: bulkRemoveUsersFromQueue
+      parameters:
+      - name: domainId
+        in: path
+        description: ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: queueId
+        in: path
+        description: ID of the queue.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUidList'
+            example:
+              userUids:
+              - user-1
+              - user-2
+        required: true
+      responses:
+        "202":
+          description: The operation is created and queued. `operation` matches the
+            bulk request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AsyncOperationTicket'
+              example:
+                id: 8d3f1c2e-5b7a-4e0b-9c1d-2a6f4b8e7d10
+                operation: ADD_USERS_TO_QUEUE
+                createdAt: 2026-01-15T10:30:00Z
+        "400":
+          description: The request is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: "The domain, queue, User, attribute path or operation is not\
+            \ found."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests in a given amount of time. Retry later.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "451":
+          description: Bulk operations are not enabled for the domain.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: The server failed to process the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /task-router/v1/domains/{domainId}/users/{userUid}/queues:bulk:
+    post:
+      tags:
+      - bulk-operations
+      summary: Assign a User to queues
+      description: Assigns the User to each listed queue.
+      operationId: bulkAddUserToQueues
+      parameters:
+      - name: domainId
+        in: path
+        description: ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: userUid
+        in: path
+        description: ID of the User.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QueueIdList'
+            example:
+              queueIds:
+              - queue-1
+              - queue-2
+        required: true
+      responses:
+        "202":
+          description: The operation is created and queued. `operation` matches the
+            bulk request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AsyncOperationTicket'
+              example:
+                id: 8d3f1c2e-5b7a-4e0b-9c1d-2a6f4b8e7d10
+                operation: ADD_USERS_TO_QUEUE
+                createdAt: 2026-01-15T10:30:00Z
+        "400":
+          description: The request is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: "The domain, queue, User, attribute path or operation is not\
+            \ found."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests in a given amount of time. Retry later.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "451":
+          description: Bulk operations are not enabled for the domain.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: The server failed to process the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    delete:
+      tags:
+      - bulk-operations
+      summary: Remove a User from queues
+      description: Removes the User from each listed queue.
+      operationId: bulkRemoveUserFromQueues
+      parameters:
+      - name: domainId
+        in: path
+        description: ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: userUid
+        in: path
+        description: ID of the User.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QueueIdList'
+            example:
+              queueIds:
+              - queue-1
+              - queue-2
+        required: true
+      responses:
+        "202":
+          description: The operation is created and queued. `operation` matches the
+            bulk request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AsyncOperationTicket'
+              example:
+                id: 8d3f1c2e-5b7a-4e0b-9c1d-2a6f4b8e7d10
+                operation: ADD_USERS_TO_QUEUE
+                createdAt: 2026-01-15T10:30:00Z
+        "400":
+          description: The request is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: "The domain, queue, User, attribute path or operation is not\
+            \ found."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests in a given amount of time. Retry later.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "451":
+          description: Bulk operations are not enabled for the domain.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: The server failed to process the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /task-router/v1/domains/{domainId}/attribute-paths/{pathId}/users:bulk:
+    post:
+      tags:
+      - bulk-operations
+      summary: Assign an attribute to Users
+      description: Assigns the attribute to each listed User with the given value.
+        Get `pathId` as described in "Addressing attributes".
+      operationId: bulkAddAttributeToUsers
+      parameters:
+      - name: domainId
+        in: path
+        description: ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: pathId
+        in: path
+        description: ID of the attribute path.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserValueList'
+            examples:
+              numeric:
+                summary: Numeric attribute
+                value:
+                - userUid: user-1
+                  value: 5
+                - userUid: user-2
+                  value: 10
+              boolean:
+                summary: "Boolean attribute, without a value"
+                value:
+                - userUid: user-1
+                - userUid: user-2
+        required: true
+      responses:
+        "202":
+          description: The operation is created and queued. `operation` matches the
+            bulk request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AsyncOperationTicket'
+              example:
+                id: 8d3f1c2e-5b7a-4e0b-9c1d-2a6f4b8e7d10
+                operation: ADD_USERS_TO_QUEUE
+                createdAt: 2026-01-15T10:30:00Z
+        "400":
+          description: The request is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: "The domain, queue, User, attribute path or operation is not\
+            \ found."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests in a given amount of time. Retry later.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "451":
+          description: Bulk operations are not enabled for the domain.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: The server failed to process the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    delete:
+      tags:
+      - bulk-operations
+      summary: Remove an attribute from Users
+      description: Removes the attribute from each listed User.
+      operationId: bulkRemoveAttributeFromUsers
+      parameters:
+      - name: domainId
+        in: path
+        description: ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: pathId
+        in: path
+        description: ID of the attribute path.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUidList'
+            example:
+              userUids:
+              - user-1
+              - user-2
+        required: true
+      responses:
+        "202":
+          description: The operation is created and queued. `operation` matches the
+            bulk request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AsyncOperationTicket'
+              example:
+                id: 8d3f1c2e-5b7a-4e0b-9c1d-2a6f4b8e7d10
+                operation: ADD_USERS_TO_QUEUE
+                createdAt: 2026-01-15T10:30:00Z
+        "400":
+          description: The request is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: "The domain, queue, User, attribute path or operation is not\
+            \ found."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests in a given amount of time. Retry later.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "451":
+          description: Bulk operations are not enabled for the domain.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: The server failed to process the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /task-router/v1/domains/{domainId}/users/{userUid}/attributes:bulk:
+    post:
+      tags:
+      - bulk-operations
+      summary: Assign attributes to a User
+      description: Assigns each listed attribute to the User with the given value.
+        Build `pathRefs` as described in "Addressing attributes".
+      operationId: bulkAddAttributesToUser
+      parameters:
+      - name: domainId
+        in: path
+        description: ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: userUid
+        in: path
+        description: ID of the User.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttributesToAssign'
+            examples:
+              numeric:
+                summary: Numeric attribute inside a collection group
+                value:
+                - pathRefs:
+                  - /task-router/v1/domains/1/collection-groups/group-1
+                  - /task-router/v1/domains/1/attributes/attribute-1
+                  value: 7
+              boolean:
+                summary: "Boolean attribute outside groups, without a value"
+                value:
+                - pathRefs:
+                  - /task-router/v1/domains/1/attributes/attribute-2
+              mixed:
+                summary: Several attributes in one request
+                value:
+                - pathRefs:
+                  - /task-router/v1/domains/1/collection-groups/group-1
+                  - /task-router/v1/domains/1/attributes/attribute-1
+                  value: 7
+                - pathRefs:
+                  - /task-router/v1/domains/1/attributes/attribute-2
+        required: true
+      responses:
+        "202":
+          description: The operation is created and queued. `operation` matches the
+            bulk request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AsyncOperationTicket'
+              example:
+                id: 8d3f1c2e-5b7a-4e0b-9c1d-2a6f4b8e7d10
+                operation: ADD_USERS_TO_QUEUE
+                createdAt: 2026-01-15T10:30:00Z
+        "400":
+          description: The request is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: "The domain, queue, User, attribute path or operation is not\
+            \ found."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests in a given amount of time. Retry later.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "451":
+          description: Bulk operations are not enabled for the domain.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: The server failed to process the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    delete:
+      tags:
+      - bulk-operations
+      summary: Remove attributes from a User
+      description: Removes each listed attribute from the User.
+      operationId: bulkRemoveAttributesFromUser
+      parameters:
+      - name: domainId
+        in: path
+        description: ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: userUid
+        in: path
+        description: ID of the User.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PathIdList'
+            example:
+              pathIds:
+              - path-1
+              - path-2
+        required: true
+      responses:
+        "202":
+          description: The operation is created and queued. `operation` matches the
+            bulk request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AsyncOperationTicket'
+              example:
+                id: 8d3f1c2e-5b7a-4e0b-9c1d-2a6f4b8e7d10
+                operation: ADD_USERS_TO_QUEUE
+                createdAt: 2026-01-15T10:30:00Z
+        "400":
+          description: The request is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: "The domain, queue, User, attribute path or operation is not\
+            \ found."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests in a given amount of time. Retry later.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "451":
+          description: Bulk operations are not enabled for the domain.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: The server failed to process the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /task-router/v1/domains/{domainId}/bulk-ops:
+    get:
+      tags:
+      - bulk-operations
+      summary: List bulk operations
+      description: "Returns a page of bulk operation statuses, optionally filtered\
+        \ by type, state and target."
+      operationId: retrieveBulkOperationsList
+      parameters:
+      - name: domainId
+        in: path
+        description: ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: pageCursor
+        in: query
+        description: "Cursor of the page to return. Omit it for the first page. To\
+          \ get the next page, follow `paging.next` of the previous response: it already\
+          \ carries the cursor."
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: Maximum number of items per page. The service may return fewer.
+        required: false
+        style: form
+        explode: true
+        schema:
+          maximum: 1000
+          minimum: 1
+          type: integer
+          format: int32
+          default: 100
+      - name: operationType
+        in: query
+        description: Filter by operation type.
+        required: false
+        style: form
+        explode: true
+        schema:
+          $ref: '#/components/schemas/AsyncOperationType'
+      - name: operationState
+        in: query
+        description: Filter by operation state. `FINISHED` leaves out operations that
+          were aborted.
+        required: false
+        style: form
+        explode: true
+        schema:
+          $ref: '#/components/schemas/AsyncOperationState'
+      - name: entityId
+        in: query
+        description: "Filter by target, the queue, User or attribute path in the URL\
+          \ of the bulk request."
+        required: false
+        style: form
+        explode: true
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      responses:
+        "200":
+          description: A page of bulk operation statuses.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlicedBulkOperationStatuses'
+        "400":
+          description: The request is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: "The domain, queue, User, attribute path or operation is not\
+            \ found."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests in a given amount of time. Retry later.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: The server failed to process the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /task-router/v1/domains/{domainId}/bulk-ops/{operationId}:
+    get:
+      tags:
+      - bulk-operations
+      summary: Get the status of a bulk operation
+      description: Returns the state of the operation and the counts of succeeded
+        and failed items.
+      operationId: retrieveBulkOperationStatus
+      parameters:
+      - name: domainId
+        in: path
+        description: ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: operationId
+        in: path
+        description: "ID of the bulk operation, from the ticket."
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      responses:
+        "200":
+          description: The status of the operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkOperationStatus'
+        "400":
+          description: The request is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: "The domain, queue, User, attribute path or operation is not\
+            \ found."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests in a given amount of time. Retry later.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: The server failed to process the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /task-router/v1/domains/{domainId}/bulk-ops/{operationId}/items:
+    get:
+      tags:
+      - bulk-operations
+      summary: List the items of a bulk operation
+      description: "Returns a page of item results. Each result has a state and, for\
+        \ a failed item, an error."
+      operationId: retrieveBulkOperationItems
+      parameters:
+      - name: domainId
+        in: path
+        description: ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: operationId
+        in: path
+        description: "ID of the bulk operation, from the ticket."
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: pageCursor
+        in: query
+        description: "Cursor of the page to return. Omit it for the first page. To\
+          \ get the next page, follow `paging.next` of the previous response: it already\
+          \ carries the cursor."
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: Maximum number of items per page. The service may return fewer.
+        required: false
+        style: form
+        explode: true
+        schema:
+          maximum: 1000
+          minimum: 1
+          type: integer
+          format: int32
+          default: 100
+      - name: includeStates
+        in: query
+        description: Item results to include.
+        required: false
+        style: form
+        explode: true
+        schema:
+          $ref: '#/components/schemas/BulkOperationResultsInclusion'
+      responses:
+        "200":
+          description: A page of item results.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlicedBulkOperationResults'
+        "400":
+          description: The request is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: "The domain, queue, User, attribute path or operation is not\
+            \ found."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests in a given amount of time. Retry later.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: The server failed to process the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /task-router/v1/domains/{domainId}/attributes:
+    get:
+      tags:
+      - attribute-lookup
+      summary: List attributes
+      description: Returns a page of the attributes of the domain with their IDs and
+        types.
+      operationId: listAttributes
+      parameters:
+      - name: domainId
+        in: path
+        description: ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: pageCursor
+        in: query
+        description: "Cursor of the page to return. Omit it for the first page. To\
+          \ get the next page, follow `paging.next` of the previous response: it already\
+          \ carries the cursor."
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: Maximum number of items per page. The service may return fewer.
+        required: false
+        style: form
+        explode: true
+        schema:
+          maximum: 1000
+          minimum: 1
+          type: integer
+          format: int32
+          default: 100
+      - name: filter
+        in: query
+        description: "RSQL filter by `type` or `name`, for example `type==numeric`\
+          \ or `name=='Eng*'`. Quote an argument that contains reserved characters\
+          \ or spaces."
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: A page of attributes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlicedAttributes'
+        "400":
+          description: The request is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: "The domain, queue, User, attribute path or operation is not\
+            \ found."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: The server failed to process the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /task-router/v1/domains/{domainId}/attribute-paths:
+    post:
+      tags:
+      - attribute-lookup
+      summary: Get or create an attribute path
+      description: Returns the attribute path for a dot-separated path and creates
+        the path when it does not exist yet. Needs the permission to create attribute
+        configuration.
+      operationId: resolveHierarchicalAttribute
+      parameters:
+      - name: domainId
+        in: path
+        description: ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolvePath'
+            example:
+              path: Language.English
+        required: true
+      responses:
+        "201":
+          description: "The attribute path, existing or new."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttributePath'
+              example:
+                pathId: path-1
+                dotPath: Language.English
+                attribute:
+                  attributeId: attribute-1
+                  name: English
+                  attributeType: numeric
+        "400":
+          description: The request is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: "The domain, queue, User, attribute path or operation is not\
+            \ found."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: The server failed to process the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /task-router/v1/domains/{domainId}/users/{userUid}/attributes:
+    get:
+      tags:
+      - attribute-lookup
+      summary: List the attributes of a User
+      description: "Returns the attribute assignments of the User, each with its `pathRefs`\
+        \ and `pathId`."
+      operationId: listUserAttributes
+      parameters:
+      - name: domainId
+        in: path
+        description: ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: userUid
+        in: path
+        description: ID of the User.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      responses:
+        "200":
+          description: The attribute assignments of the User.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignedAttributes'
+        "404":
+          description: "The domain, queue, User, attribute path or operation is not\
+            \ found."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: The server failed to process the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+components:
+  schemas:
+    ResourceId:
+      maxLength: 36
+      minLength: 1
+      pattern: "^[0-9A-Za-z_-]{1,36}$"
+      type: string
+      description: Unique resource ID.
+    UserUidList:
+      required:
+      - userUids
+      type: object
+      properties:
+        userUids:
+          maxItems: 500
+          minItems: 1
+          uniqueItems: true
+          type: array
+          description: IDs of the Users.
+          items:
+            $ref: '#/components/schemas/ResourceId'
+      description: Users the operation applies to.
+    QueueIdList:
+      required:
+      - queueIds
+      type: object
+      properties:
+        queueIds:
+          maxItems: 500
+          minItems: 1
+          uniqueItems: true
+          type: array
+          description: IDs of the queues.
+          items:
+            $ref: '#/components/schemas/ResourceId'
+      description: Queues the operation applies to.
+    PathIdList:
+      required:
+      - pathIds
+      type: object
+      properties:
+        pathIds:
+          maxItems: 256
+          minItems: 1
+          uniqueItems: true
+          type: array
+          description: IDs of the attribute paths.
+          items:
+            $ref: '#/components/schemas/ResourceId'
+      description: Attributes the operation applies to.
+    UserValueList:
+      maxItems: 500
+      minItems: 1
+      type: array
+      description: "Users to assign the attribute to, each with its value."
+      items:
+        $ref: '#/components/schemas/UserValue'
+    UserValue:
+      required:
+      - userUid
+      type: object
+      properties:
+        userUid:
+          $ref: '#/components/schemas/ResourceId'
+        value:
+          $ref: '#/components/schemas/Value'
+      description: A User and the attribute value for that User.
+    AttributesToAssign:
+      maxItems: 256
+      minItems: 1
+      type: array
+      description: "Attributes to assign to the User, each with its value."
+      items:
+        $ref: '#/components/schemas/AttributeToAssign'
+    AttributeToAssign:
+      required:
+      - pathRefs
+      type: object
+      properties:
+        pathRefs:
+          minItems: 1
+          type: array
+          description: "URIs of the attribute path, the outermost group first, the\
+            \ attribute last. See \"Addressing attributes\"."
+          items:
+            type: string
+            format: uri-reference
+            example: /task-router/v1/domains/1/attributes/attribute-1
+        value:
+          $ref: '#/components/schemas/Value'
+      description: An attribute and its value.
+    Value:
+      maximum: 99
+      minimum: 1
+      type: integer
+      description: "Attribute value. Required for a numeric attribute: one of its\
+        \ allowed values, or any value from 1 to 99 when the attribute defines none.\
+        \ Omitted for a boolean attribute."
+      format: int32
+      example: 5
+    AsyncOperationTicket:
+      required:
+      - createdAt
+      - id
+      - operation
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/ResourceId'
+        operation:
+          $ref: '#/components/schemas/AsyncOperationType'
+        createdAt:
+          type: string
+          description: Time the operation was created.
+          format: date-time
+      description: The accepted operation. Use its `id` to follow the progress and
+        read the item results.
+    AsyncOperationType:
+      type: string
+      description: Type of the operation.
+      enum:
+      - ADD_USERS_TO_QUEUE
+      - REMOVE_USERS_FROM_QUEUE
+      - ADD_USER_TO_QUEUES
+      - REMOVE_USER_FROM_QUEUES
+      - ADD_ATTRIBUTE_TO_USERS
+      - REMOVE_ATTRIBUTE_FROM_USERS
+      - ADD_ATTRIBUTES_TO_USER
+      - REMOVE_ATTRIBUTES_FROM_USER
+    AsyncOperationState:
+      type: string
+      description: State of the operation. `READY` means the operation is queued and
+        waits for a free execution slot in the domain.
+      enum:
+      - READY
+      - RUNNING
+      - FINISHED
+    BulkOperationStatus:
+      required:
+      - createdAt
+      - id
+      - operation
+      - state
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/ResourceId'
+        operation:
+          $ref: '#/components/schemas/AsyncOperationType'
+        state:
+          $ref: '#/components/schemas/AsyncOperationState'
+        entityId:
+          description: "ID of the queue, User or attribute path in the URL of the\
+            \ bulk request."
+          allOf:
+          - $ref: '#/components/schemas/ResourceId'
+        createdAt:
+          type: string
+          description: Time the operation was created.
+          format: date-time
+        finishedAt:
+          type: string
+          description: Time the operation finished.
+          format: date-time
+        itemsNumber:
+          type: integer
+          description: Number of items in the operation.
+        itemsSucceed:
+          type: integer
+          description: Number of succeeded items.
+        itemsFailed:
+          type: integer
+          description: Number of failed items.
+        errors:
+          type: array
+          description: "Errors of the operation as a whole, for example when it was\
+            \ aborted. Errors of single items are in the item results."
+          items:
+            $ref: '#/components/schemas/AsyncOperationError'
+      description: Status of a bulk operation.
+      example:
+        id: 8d3f1c2e-5b7a-4e0b-9c1d-2a6f4b8e7d10
+        operation: ADD_USERS_TO_QUEUE
+        state: FINISHED
+        entityId: queue-1
+        createdAt: 2026-01-15T10:30:00Z
+        finishedAt: 2026-01-15T10:30:04Z
+        itemsNumber: 3
+        itemsSucceed: 2
+        itemsFailed: 1
+    SlicedBulkOperationStatuses:
+      required:
+      - operations
+      type: object
+      properties:
+        operations:
+          type: array
+          items:
+            $ref: '#/components/schemas/BulkOperationStatus'
+        paging:
+          $ref: '#/components/schemas/Paging'
+      description: A page of bulk operation statuses.
+    BulkOperationResultsInclusion:
+      type: string
+      description: |-
+        Item results to include:
+        - `ERRORS`: failed items (default).
+        - `FINISHED`: succeeded and failed items.
+        - `ALL`: all items, including the ones still in progress.
+      default: ERRORS
+      enum:
+      - ERRORS
+      - FINISHED
+      - ALL
+    SlicedBulkOperationResults:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BulkOperationItemResult'
+        paging:
+          $ref: '#/components/schemas/Paging'
+      description: A page of item results of one bulk operation.
+    BulkOperationItemResult:
+      required:
+      - itemId
+      - state
+      type: object
+      properties:
+        itemId:
+          description: |-
+            ID of the item. Its kind depends on the operation type:
+            - User ID: `ADD_USERS_TO_QUEUE`, `REMOVE_USERS_FROM_QUEUE`, `ADD_ATTRIBUTE_TO_USERS`, `REMOVE_ATTRIBUTE_FROM_USERS`.
+            - Queue ID: `ADD_USER_TO_QUEUES`, `REMOVE_USER_FROM_QUEUES`.
+            - Attribute ID: `ADD_ATTRIBUTES_TO_USER`.
+            - Attribute path ID: `REMOVE_ATTRIBUTES_FROM_USER`.
+          allOf:
+          - $ref: '#/components/schemas/ResourceId'
+        state:
+          $ref: '#/components/schemas/BulkOperationItemState'
+        error:
+          $ref: '#/components/schemas/AsyncOperationError'
+      description: Result of one item.
+      example:
+        itemId: user-3
+        state: FAILED
+        error:
+          code: ACD-00000404
+          message: User not found
+    BulkOperationItemState:
+      type: string
+      description: State of one item. `READY` means the item is still in progress.
+      enum:
+      - READY
+      - SUCCEEDED
+      - FAILED
+    AsyncOperationError:
+      required:
+      - code
+      - message
+      type: object
+      properties:
+        code:
+          type: string
+          description: "Machine-readable error code, see \"Item error codes\"."
+          example: ACD-00000404
+        message:
+          type: string
+          description: Human-readable error message.
+      description: "Error reported while processing. A succeeded remove item can carry\
+        \ one too, see \"Processing rules\"."
+    Attribute:
+      required:
+      - attributeId
+      - attributeType
+      - name
+      type: object
+      properties:
+        attributeId:
+          $ref: '#/components/schemas/ResourceId'
+        name:
+          type: string
+          example: English
+        attributeType:
+          type: string
+          description: '`numeric` or `boolean`. A numeric attribute takes a `value`
+            on assignment.'
+          example: numeric
+      description: An attribute of the domain.
+    SlicedAttributes:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attribute'
+        paging:
+          $ref: '#/components/schemas/Paging'
+      description: A page of attributes.
+    ResolvePath:
+      required:
+      - path
+      type: object
+      properties:
+        path:
+          type: string
+          description: "Dot-separated path, the group names first, the attribute name\
+            \ last."
+          example: Language.English
+      description: The attribute path to get or create.
+    AttributePath:
+      required:
+      - pathId
+      type: object
+      properties:
+        pathId:
+          $ref: '#/components/schemas/ResourceId'
+        dotPath:
+          type: string
+          description: "Dot-separated path, the group names first, the attribute name\
+            \ last."
+          example: Language.English
+        attribute:
+          $ref: '#/components/schemas/Attribute'
+      description: An attribute path.
+    AssignedAttributes:
+      type: object
+      properties:
+        assignedAttributes:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssignedAttribute'
+      description: The attribute assignments of a User.
+    AssignedAttribute:
+      type: object
+      properties:
+        pathId:
+          $ref: '#/components/schemas/ResourceId'
+        pathRefs:
+          type: array
+          description: "URIs of the attribute path, ready to use in `pathRefs` of\
+            \ a bulk request."
+          example:
+          - /task-router/v1/domains/1/collection-groups/group-1
+          - /task-router/v1/domains/1/attributes/attribute-1
+          items:
+            type: string
+            format: uri-reference
+        dotPath:
+          type: string
+          description: "Dot-separated path, the group names first, the attribute name\
+            \ last."
+          example: Language.English
+        value:
+          $ref: '#/components/schemas/Value'
+      description: One attribute assignment of a User.
+    Paging:
+      type: object
+      properties:
+        pageLimit:
+          type: integer
+          description: The page limit applied. It can be smaller than requested because
+            of a system limit.
+          format: int32
+          example: 75
+        next:
+          type: string
+          description: "URI of the next page, relative to the host. Absent on the\
+            \ last page."
+          format: uri-reference
+          example: /task-router/v1/domains/1/bulk-ops?pageCursor=CpUBChgK&pageLimit=100
+      description: Paging of a list response.
+    HttpError:
+      required:
+      - traceId
+      type: object
+      properties:
+        traceId:
+          type: string
+          description: Tracing identifier that correlates the request with the server
+            log.
+          example: 6F9619FF-8B86-D011-B42D-00CF4FC964FF
+        details:
+          type: array
+          description: Causes of the error.
+          items:
+            $ref: '#/components/schemas/HttpErrorDetail'
+      description: Error response.
+    HttpErrorDetail:
+      required:
+      - code
+      - message
+      type: object
+      properties:
+        code:
+          type: string
+          description: Error code.
+        message:
+          type: string
+          description: Error message.
+        path:
+          type: string
+          description: "Path parameter, query parameter or request field that caused\
+            \ the error."
+        invalidValue:
+          type: string
+          description: Value that caused the error.
+      description: One cause of the error.
+  responses:
+    Accepted:
+      description: The operation is created and queued. `operation` matches the bulk
+        request.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AsyncOperationTicket'
+          example:
+            id: 8d3f1c2e-5b7a-4e0b-9c1d-2a6f4b8e7d10
+            operation: ADD_USERS_TO_QUEUE
+            createdAt: 2026-01-15T10:30:00Z
+    BadRequest:
+      description: The request is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    NotFound:
+      description: "The domain, queue, User, attribute path or operation is not found."
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    TooManyRequests:
+      description: Too many requests in a given amount of time. Retry later.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    FeatureDisabled:
+      description: Bulk operations are not enabled for the domain.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    InternalServerError:
+      description: The server failed to process the request.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+  parameters:
+    DomainId:
+      name: domainId
+      in: path
+      description: ID of the domain.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        $ref: '#/components/schemas/ResourceId'
+    QueueId:
+      name: queueId
+      in: path
+      description: ID of the queue.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        $ref: '#/components/schemas/ResourceId'
+    UserUid:
+      name: userUid
+      in: path
+      description: ID of the User.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        $ref: '#/components/schemas/ResourceId'
+    PathId:
+      name: pathId
+      in: path
+      description: ID of the attribute path.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        $ref: '#/components/schemas/ResourceId'
+    OperationId:
+      name: operationId
+      in: path
+      description: "ID of the bulk operation, from the ticket."
+      required: true
+      style: simple
+      explode: false
+      schema:
+        $ref: '#/components/schemas/ResourceId'
+    PageCursor:
+      name: pageCursor
+      in: query
+      description: "Cursor of the page to return. Omit it for the first page. To get\
+        \ the next page, follow `paging.next` of the previous response: it already\
+        \ carries the cursor."
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    PageLimit:
+      name: pageLimit
+      in: query
+      description: Maximum number of items per page. The service may return fewer.
+      required: false
+      style: form
+      explode: true
+      schema:
+        maximum: 1000
+        minimum: 1
+        type: integer
+        format: int32
+        default: 100
+    OperationType:
+      name: operationType
+      in: query
+      description: Filter by operation type.
+      required: false
+      style: form
+      explode: true
+      schema:
+        $ref: '#/components/schemas/AsyncOperationType'
+    OperationState:
+      name: operationState
+      in: query
+      description: Filter by operation state. `FINISHED` leaves out operations that
+        were aborted.
+      required: false
+      style: form
+      explode: true
+      schema:
+        $ref: '#/components/schemas/AsyncOperationState'
+    EntityId:
+      name: entityId
+      in: query
+      description: "Filter by target, the queue, User or attribute path in the URL\
+        \ of the bulk request."
+      required: false
+      style: form
+      explode: true
+      schema:
+        $ref: '#/components/schemas/ResourceId'
+    IncludeStates:
+      name: includeStates
+      in: query
+      description: Item results to include.
+      required: false
+      style: form
+      explode: true
+      schema:
+        $ref: '#/components/schemas/BulkOperationResultsInclusion'
+    AttributeFilter:
+      name: filter
+      in: query
+      description: "RSQL filter by `type` or `name`, for example `type==numeric` or\
+        \ `name=='Eng*'`. Quote an argument that contains reserved characters or spaces."
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string

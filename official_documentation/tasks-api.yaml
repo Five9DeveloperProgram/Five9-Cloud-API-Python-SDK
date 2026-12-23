@@ -1,0 +1,966 @@
+openapi: 3.0.3
+info:
+  title: Tasks API
+  description: |
+    The Tasks API integrates Five9 task management into your applications and workflows.  Use it to list tasks and actions, retrieve details, and update task status to In Progress, Completed, or Cancelled.  Filter and sort results with RSQL queries and paging options.  These capabilities help supervisors track workloads, enable agents to manage tasks,  and allow external systems to automate task creation.
+  contact:
+    url: https://www.five9.com/about/contact
+    email: cases@five9.com
+  version: 0.1.8
+servers:
+- url: https://api.prod.us.five9.net
+  description: API endpoint for US production domains
+- url: https://api.alpha.us.five9.net
+  description: API base endpoint for US alpha domains
+- url: https://api.prod.ca.five9.net
+  description: API base endpoint for CA production domains
+- url: https://api.prod.eu.five9.net
+  description: API base endpoint for EU production domains
+- url: https://api.prod.in.five9.net
+  description: API base endpoint for India production domains
+- url: https://api.prod.uk.five9.net
+  description: API base endpoint for UK production domains
+security:
+- bearerAuth: []
+tags:
+- name: tasks
+  description: |
+    Operations for managing tasks in a domain or for the current user.  Use these endpoints to integrate task workflows into your applications.
+- name: actions
+  description: |
+    Operations for managing actions linked to tasks. Actions represent steps or triggers associated with tasks.
+paths:
+  /tasks/v1/domains/{domainId}/tasks:
+    get:
+      tags:
+      - tasks
+      summary: List tasks in a domain
+      description: |
+        Returns a list of tasks for the specified domain. You can optionally filter by up to 50 task IDs.  If you provide task IDs, other filter and pagination parameters are ignored.
+      operationId: listTasks
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain ID where the request is executed.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: taskId
+        in: query
+        description: "Filter by a list of task IDs (max count: 50).  \nIf used, other\
+          \ filter fields are ignored.\n"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskId'
+      - name: filter
+        in: query
+        description: RSQL Query for filtering.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: sort
+        in: query
+        description: Field to sort by. Prefix with ‘-’ for descending order.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: Maximum number of records to return. Defaults to 100.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          default: 100
+      - name: pageCursor
+        in: query
+        description: Use this cursor to fetch the next page of results.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The request was successful.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskList'
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    x-five9-release-stage: ca
+  /tasks/v1/domains/{domainId}/tasks/{taskId}:
+    get:
+      tags:
+      - tasks
+      summary: Get task details
+      description: Returns details for the specified task.
+      operationId: retrieveTask
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain ID where the request is executed.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: taskId
+        in: path
+        description: The task ID for the request.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The request was successful.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    x-five9-release-stage: ca
+  /tasks/v1/domains/{domainId}/tasks/{taskId}:cancel:
+    post:
+      tags:
+      - tasks
+      summary: Cancel a task
+      description: Updates the task status to Cancelled.
+      operationId: cancelTask
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain ID where the request is executed.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: taskId
+        in: path
+        description: The task ID for the request.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The request was successful.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    x-five9-release-stage: ca
+  /tasks/v1/domains/{domainId}/tasks/{taskId}:complete:
+    post:
+      tags:
+      - tasks
+      summary: Mark task as completed
+      description: Updates the task status to Completed.
+      operationId: completeTask
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain ID where the request is executed.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: taskId
+        in: path
+        description: The task ID for the request.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The request was successful.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    x-five9-release-stage: ca
+  /tasks/v1/domains/{domainId}/tasks/{taskId}:in-progress:
+    post:
+      tags:
+      - tasks
+      summary: Mark task as in progress
+      description: Updates the task status to In Progress.
+      operationId: inProgressTask
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain ID where the request is executed.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: taskId
+        in: path
+        description: The task ID for the request.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The request was successful.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    x-five9-release-stage: ca
+  /tasks/v1/domains/{domainId}/my-tasks:
+    get:
+      tags:
+      - tasks
+      summary: List user tasks in a domain
+      description: Returns a list of tasks assigned to the current user.
+      operationId: listMyTasks
+      parameters:
+      - name: filter
+        in: query
+        description: RSQL Query for filtering.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: sort
+        in: query
+        description: Field to sort by. Prefix with ‘-’ for descending order.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: Maximum number of records to return. Defaults to 100.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          default: 100
+      - name: pageCursor
+        in: query
+        description: Use this cursor to fetch the next page of results.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: domainId
+        in: path
+        description: The domain ID where the request is executed.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The request was successful.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskList'
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    x-five9-release-stage: ca
+  /tasks/v1/domains/{domainId}/actions:
+    get:
+      tags:
+      - actions
+      summary: List actions in a domain
+      description: Returns a list of actions for the specified domain.
+      operationId: listActions
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain ID where the request is executed.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: filter
+        in: query
+        description: RSQL Query for filtering.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: sort
+        in: query
+        description: Field to sort by. Prefix with ‘-’ for descending order.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: Maximum number of records to return. Defaults to 100.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          default: 100
+      - name: pageCursor
+        in: query
+        description: Use this cursor to fetch the next page of results.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: actionId
+        in: query
+        description: "Filter by a list of action IDs (max count: 50). \nIf used, other\
+          \ filter fields are ignored.\n"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActionId'
+      responses:
+        "200":
+          description: The request was successful.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionList'
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    x-five9-release-stage: ca
+  /tasks/v1/domains/{domainId}/actions/{actionId}:
+    get:
+      tags:
+      - actions
+      summary: Get action details
+      description: Returns details for the specified action.
+      operationId: retrieveAction
+      parameters:
+      - name: domainId
+        in: path
+        description: The domain ID where the request is executed.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: actionId
+        in: path
+        description: The action ID for the request.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The request was successful.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Action'
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    x-five9-release-stage: ga
+components:
+  schemas:
+    Task:
+      required:
+      - action
+      - description
+      - name
+      - priority
+      type: object
+      properties:
+        taskId:
+          type: string
+          description: The unique identifier for this task
+          readOnly: true
+        name:
+          maxLength: 256
+          type: string
+          description: The task name that is to be displayed.
+        description:
+          maxLength: 1024
+          type: string
+          description: A detailed description of the task.
+        priority:
+          type: string
+          description: |
+            Task priority. Valid values: HIGH, MEDIUM, LOW. Default: LOW.
+          default: LOW
+        action:
+          $ref: '#/components/schemas/ActionRef'
+        resources:
+          type: array
+          description: References to the resource(s) that the action applies too
+          example:
+          - rel: users
+            method: GET
+            uri: /users/v1/domains/654/users/123
+          - rel: skills
+            method: GET
+            uri: /skills/v1/domains/654/skills/789
+          items:
+            $ref: '#/components/schemas/Link'
+        uri:
+          type: string
+          description: The URI to the resource
+          readOnly: true
+        status:
+          type: string
+          description: |
+            Task status. Valid values: Pending, In Progress, Completed, Cancelled.
+          readOnly: true
+        state:
+          type: string
+          description: |
+            Task state. Possible values: Open, Closed.
+          readOnly: true
+        statusModifiedBy:
+          type: string
+          description: The user who last modified the state of the task
+          readOnly: true
+        statusModifiedOn:
+          type: string
+          description: The date-time on which the state of task was last modified
+          format: date-time
+          readOnly: true
+        links:
+          type: array
+          description: List of operations that a user can perform on a particular
+            task
+          readOnly: true
+          example:
+          - rel: task;COMPLETED
+            method: POST
+            uri: /tasks/v1/domains/domainId1/tasks/6efa3156-5hjd-4f89-3bdd-f07eaa6de370:complete
+          items:
+            $ref: '#/components/schemas/Link'
+        createdOn:
+          type: string
+          description: The date-time on which this object was first created
+          format: date-time
+          readOnly: true
+        createdBy:
+          type: string
+          description: The user who first created this object
+          readOnly: true
+        domain:
+          $ref: '#/components/schemas/DomainRef'
+        assignedUser:
+          $ref: '#/components/schemas/UserRef'
+      description: A Task object.
+    ActionRef:
+      required:
+      - actionId
+      type: object
+      properties:
+        actionId:
+          type: string
+          description: The unique identifier for this action
+        uri:
+          type: string
+          description: The URI to the resource
+          readOnly: true
+      description: A reference to an action
+    Link:
+      required:
+      - method
+      - rel
+      - uri
+      type: object
+      properties:
+        rel:
+          type: string
+          description: Relationship/target of the link
+          example: campaigns
+        method:
+          type: string
+          description: Method. Usually http methods
+          example: GET
+        uri:
+          type: string
+          description: The URI to the resource
+          example: /campaigns/v1/domains/4321/campaigns/5678
+      description: The link to some resource/method
+    DomainRef:
+      type: object
+      properties:
+        domainId:
+          type: string
+          description: The domain identifier
+          readOnly: true
+        uri:
+          type: string
+          description: The URI to the resource
+          readOnly: true
+      description: A reference to a domain
+    Paging:
+      type: object
+      properties:
+        pageLimit:
+          type: integer
+          description: "The pageLimit used, the pageLimit may be smaller than requested\
+            \ because of a system imposed limit."
+          format: int32
+          example: 75
+        next:
+          type: string
+          description: The system-generated URI to retrieve the next page of items
+    TaskList:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    TaskId:
+      pattern: "^[a-zA-Z0-9-]*$"
+      type: string
+      description: |
+        The task identifier.
+        Allowed characters: [a-zA-Z0-9-].
+    ActionId:
+      type: string
+      description: The action identifier.
+    Action:
+      required:
+      - actionId
+      type: object
+      properties:
+        name:
+          type: string
+          description: user-friendly name summary of the action
+        actionId:
+          type: string
+          description: The unique identifier for this action
+        uri:
+          type: string
+          description: The URI to the resource
+          readOnly: true
+      description: An Action object
+    ActionList:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Action'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    UserRef:
+      required:
+      - userUID
+      type: object
+      properties:
+        userUID:
+          type: string
+          description: The user identifier
+        uri:
+          type: string
+          description: The URI to the resource
+          readOnly: true
+      description: A reference to a user
+    HttpError:
+      required:
+      - traceId
+      type: object
+      properties:
+        traceId:
+          type: string
+          description: |
+            A tracing identifier to allow the message as received by a client to be correlated with the error messages on the server.
+        details:
+          type: array
+          description: Additional details that indicates the cause of the error.
+          items:
+            $ref: '#/components/schemas/HttpErrorDetail'
+    HttpErrorDetail:
+      required:
+      - code
+      - message
+      type: object
+      properties:
+        code:
+          type: string
+          description: Error code associated to the error detail.
+        message:
+          type: string
+          description: Error message associated to the error detail.
+        path:
+          type: string
+          description: |
+            Path to the path parameter, query parameter, request object or attribute that caused this error detail.
+        invalidValue:
+          type: string
+          description: The value of the item that caused the error.
+  responses:
+    BadRequest:
+      description: Bad Request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    InternalServerError:
+      description: Internal Server Error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+  parameters:
+    domainId:
+      name: domainId
+      in: path
+      description: The domain ID where the request is executed.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+    taskId:
+      name: taskId
+      in: path
+      description: The task ID for the request.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+    actionId:
+      name: actionId
+      in: path
+      description: The action ID for the request.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+    pageCursor:
+      name: pageCursor
+      in: query
+      description: Use this cursor to fetch the next page of results.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    pageLimit:
+      name: pageLimit
+      in: query
+      description: Maximum number of records to return. Defaults to 100.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: integer
+        default: 100
+    sort:
+      name: sort
+      in: query
+      description: Field to sort by. Prefix with ‘-’ for descending order.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    filter:
+      name: filter
+      in: query
+      description: RSQL Query for filtering.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

@@ -1,0 +1,1464 @@
+openapi: 3.0.3
+info:
+  title: Circles API
+  description: "The Circles API creates and manages  user groups called circles. Circles\
+    \ organize users into meaningful collections based on roles, interests, or permissions.\
+    \ Use this API to enable targeted communication, collaboration, and access control\
+    \ across your domain. These properties are granted to users via the Sets that\
+    \ are assigned to the Circle.    \nCapabilities:\n  - Create new circles, update\
+    \ their metadata, and delete circles you no longer need. \n  - Add, remove, or\
+    \ update members in a circle. \n  - List available circles. \n\nResource Collections\
+    \ \n  - Circles are a collection of user properties useful for repeated bulk assignment.\
+    \ A user can be assigned to more than one circle and can also be manually assigned\
+    \ properties beyond what they inherit from the Circle. \n\nSupported Resource\
+    \ Types: When associating resources with Circles via the API, the following resource\
+    \ types are currently supported: \n  - \"users\" \n  - \"roles\" \n  - \"application-sets\"\
+    \ \n  - \"skill-sets\" \n  - \"media-type-sets\" \n\n They are visible in the\
+    \ response bodies of relevant endpoints.\n"
+  contact:
+    name: Five9 Support
+    url: https://community.five9.com/
+  license:
+    name: Five9
+  version: 1.26.2
+servers:
+- url: https://api.prod.us.five9.net
+  description: API endpoint for US production domains
+- url: https://api.alpha.us.five9.net
+  description: API base endpoint for US alpha domains
+- url: https://api.prod.ca.five9.net
+  description: API base endpoint for CA production domains
+- url: https://api.prod.eu.five9.net
+  description: API base endpoint for EU production domains
+- url: https://api.prod.in.five9.net
+  description: API base endpoint for India production domains
+- url: https://api.prod.uk.five9.net
+  description: API base endpoint for UK production domains
+tags:
+- name: circles
+  description: "Circles are used to group and manage user attributes across the platform.\
+    \ Use these endpoints to create, retrieve, update, and associate circles with\
+    \ various resources such as permission sets, applications, skills, media channels,\
+    \ and reason codes. You can also associate users with circles, granting them all\
+    \ the properties that are part of that circle. \n"
+paths:
+  /circles/v1/domains/{domainId}/circles:
+    get:
+      tags:
+      - circles
+      summary: List circles
+      description: Returns the list of circles. Supports pagination and RSQL filters.
+      operationId: listCircles
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: filter
+        in: query
+        description: RSQL query. Next fields can be used - "id"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: sort
+        in: query
+        description: "Fields to sort by. (use '-' to indicate descending order) <br\
+          \ /><br /><b>For example:</b> sort=lastName, -firstName"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The page limit
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+          example: 100
+          default: 100
+      - name: pageCursor
+        in: query
+        description: Encrypted page cursor
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: AgEAEzV72ghFEjT-A_hMzT3xAAaqgToU5mg95VyJqXqtOmES5ol5l7JMt3S3sCOWq_512Jtl2y8YXJ1EEHp0HTZVyQxWoJE42-8EpXt9qonl2Tkv6I5HyT2RZVF4HJpO1wE5Dt1JbKSSSg5bZE3KnlfixGG9cdOn5ITRGMHouEFz5kJnIVyCY81MTrSk4dVHk5lNTh0x
+      - name: pageOffset
+        in: query
+        description: The page offset
+        required: false
+        style: form
+        explode: true
+        schema:
+          minimum: 0
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CircleList'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    post:
+      tags:
+      - circles
+      summary: Create a circle
+      description: Creates a new circle
+      operationId: createCircle
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        description: Circle create information
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Circle'
+        required: true
+      responses:
+        "201":
+          description: Successfully created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Circle'
+        "400":
+          description: |
+            Indicates an error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "409":
+          description: |
+            The item already exists and does not match the creation request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+  /circles/v1/domains/{domainId}/circles/{circleId}:
+    get:
+      tags:
+      - circles
+      summary: Get circle details
+      description: Retrieves the details of a specific circle
+      operationId: retrieveCircle
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: circleId
+        in: path
+        description: Unique ID of the circle
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Circle'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    put:
+      tags:
+      - circles
+      summary: Update a circle
+      description: Updates the circle and applies changes to all associated users.
+      operationId: updateCircle
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: circleId
+        in: path
+        description: Unique ID of the circle
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        description: Circle update information
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Circle'
+        required: true
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Circle'
+        "400":
+          description: |
+            Indicates an error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "409":
+          description: |
+            The item already exists and does not match the creation request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    delete:
+      tags:
+      - circles
+      summary: Delete a circle
+      description: Deletes the circle after disassociating users from its resources.
+      operationId: deleteCircle
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: circleId
+        in: path
+        description: Unique ID of the circle
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Successfully deleted
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    patch:
+      tags:
+      - circles
+      summary: Partially update a circle
+      description: Applies partial updates to the circle and propagates them to all
+        associated users.
+      operationId: partialUpdateCircle
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: circleId
+        in: path
+        description: Unique ID of the circle
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        description: Circle update information
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Circle'
+        required: true
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Circle'
+        "400":
+          description: |
+            Indicates an error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "409":
+          description: |
+            The item already exists and does not match the creation request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+  /circles/v1/domains/{domainId}/circles/users/{userUID}:
+    get:
+      tags:
+      - circles
+      summary: Returns the list of circles for specific user
+      description: |
+        This endpoint is deprecated and will be removed in future versions. Please use `/circles/v1/domains/{domainId}/{resource}/{resourceId}/circles` instead.
+      operationId: listCirclesForUser
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: userUID
+        in: path
+        description: Unique ID of the user
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The page limit
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+          example: 100
+          default: 100
+      - name: pageCursor
+        in: query
+        description: Encrypted page cursor
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: AgEAEzV72ghFEjT-A_hMzT3xAAaqgToU5mg95VyJqXqtOmES5ol5l7JMt3S3sCOWq_512Jtl2y8YXJ1EEHp0HTZVyQxWoJE42-8EpXt9qonl2Tkv6I5HyT2RZVF4HJpO1wE5Dt1JbKSSSg5bZE3KnlfixGG9cdOn5ITRGMHouEFz5kJnIVyCY81MTrSk4dVHk5lNTh0x
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CircleList'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      deprecated: true
+      x-five9-release-stage: ca
+  /circles/v1/domains/{domainId}/{resource}/{resourceId}/circles:
+    get:
+      tags:
+      - circles
+      summary: List circles for a resource
+      description: Lists all circles associated with the specified resource.
+      operationId: listCirclesForResource
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: resource
+        in: path
+        description: Specific type of a resource associated with the circle
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "users, roles, applications, verint-package-sets, skill-sets, media-type-sets,\
+            \ reason-code-sets, agent-group-sets, canned-report-sets"
+      - name: resourceId
+        in: path
+        description: Unique ID of a resource associated with the circle
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CircleList'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+  /circles/v1/domains/{domainId}/circles/{circleId}/{resource}/{resourceId}:
+    get:
+      tags:
+      - circles
+      summary: Get circle resource details
+      description: Retrieves details for a specific resource associated with the circle.
+      operationId: retrieveCircleResourceAssociation
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: circleId
+        in: path
+        description: Unique ID of the circle
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: resource
+        in: path
+        description: Specific type of a resource associated with the circle
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "users, roles, applications, verint-package-sets, skill-sets, media-type-sets,\
+            \ reason-code-sets, agent-group-sets, canned-report-sets"
+      - name: resourceId
+        in: path
+        description: Unique ID of a resource associated with the circle
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceRef'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    post:
+      tags:
+      - circles
+      summary: Associate circle with resource
+      description: Creates an association between the circle and the specified resource.
+      operationId: createCircleResourceAssociation
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: circleId
+        in: path
+        description: Unique ID of the circle
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: resource
+        in: path
+        description: Specific type of a resource associated with the circle
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "users, roles, applications, verint-package-sets, skill-sets, media-type-sets,\
+            \ reason-code-sets, agent-group-sets, canned-report-sets"
+      - name: resourceId
+        in: path
+        description: Unique ID of a resource associated with the circle
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "201":
+          description: Successfully created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceRef'
+        "400":
+          description: |
+            Indicates an error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "409":
+          description: |
+            The item already exists and does not match the creation request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    delete:
+      tags:
+      - circles
+      summary: Remove circle resource association
+      description: Removes the association between the circle and the specified resource.
+      operationId: removeCircleResourceAssociation
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: circleId
+        in: path
+        description: Unique ID of the circle
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: resource
+        in: path
+        description: Specific type of a resource associated with the circle
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "users, roles, applications, verint-package-sets, skill-sets, media-type-sets,\
+            \ reason-code-sets, agent-group-sets, canned-report-sets"
+      - name: resourceId
+        in: path
+        description: Unique ID of a resource associated with the circle
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Successfully deleted
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+  /circles/v1/domains/{domainId}/circles/{circleId}/{resource}:
+    get:
+      tags:
+      - circles
+      summary: List circle resources
+      description: Lists resources of the specified type associated with the circle.
+      operationId: listCircleResourceAssociation
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: circleId
+        in: path
+        description: Unique ID of the circle
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: resource
+        in: path
+        description: Specific type of a resource associated with the circle
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: "users, roles, applications, verint-package-sets, skill-sets, media-type-sets,\
+            \ reason-code-sets, agent-group-sets, canned-report-sets"
+      - name: filter
+        in: query
+        description: RSQL query. Next fields can be used - "id"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: sort
+        in: query
+        description: "Fields to sort by. (use '-' to indicate descending order) <br\
+          \ /><br /><b>For example:</b> sort=lastName, -firstName"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: The page limit
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+          example: 100
+          default: 100
+      - name: pageCursor
+        in: query
+        description: Encrypted page cursor
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: AgEAEzV72ghFEjT-A_hMzT3xAAaqgToU5mg95VyJqXqtOmES5ol5l7JMt3S3sCOWq_512Jtl2y8YXJ1EEHp0HTZVyQxWoJE42-8EpXt9qonl2Tkv6I5HyT2RZVF4HJpO1wE5Dt1JbKSSSg5bZE3KnlfixGG9cdOn5ITRGMHouEFz5kJnIVyCY81MTrSk4dVHk5lNTh0x
+      - name: pageOffset
+        in: query
+        description: The page offset
+        required: false
+        style: form
+        explode: true
+        schema:
+          minimum: 0
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceRefList'
+        "401":
+          description: |
+            Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: |
+            Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: |
+            Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+components:
+  schemas:
+    CircleList:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Circle'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    Circle:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier for the circle
+        name:
+          maxLength: 1000
+          minLength: 1
+          type: string
+          description: User-friendly name for the circle
+        description:
+          type: string
+          description: Description of the circle
+        status:
+          type: string
+          description: Status of the circle (ACTIVE or INACTIVE)
+        useTags:
+          type: array
+          description: Indicates the origin of the creation request. It includes GROUP
+            if the circle was created through SCIM.
+          nullable: true
+          items:
+            type: string
+        links:
+          $ref: '#/components/schemas/LinkList'
+        createdOn:
+          type: string
+          description: Datetime the circle was created
+          format: date-time
+          readOnly: true
+        createdBy:
+          type: string
+          description: User who created the circle
+          readOnly: true
+        lastModifiedOn:
+          type: string
+          description: Datetime the circle was last modified
+          format: date-time
+          readOnly: true
+        lastModifiedBy:
+          type: string
+          description: User who last modified the circle
+          readOnly: true
+        uri:
+          type: string
+          description: The URI of the resource
+          readOnly: true
+    ResourceRef:
+      type: object
+      properties:
+        id:
+          type: string
+          description: The unique identifier of the resource.
+        uri:
+          type: string
+          description: The URI of the resource.
+        name:
+          type: string
+          description: The name of the resource
+    ResourceRefList:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResourceRef'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    Link:
+      type: object
+      properties:
+        rel:
+          type: string
+        uri:
+          type: string
+      description: Reference to the assigned sub-resource
+    LinkList:
+      type: array
+      description: Holds references to the assigned sub-resources
+      readOnly: true
+      items:
+        $ref: '#/components/schemas/Link'
+    Paging:
+      type: object
+      properties:
+        pageLimit:
+          type: integer
+          description: "The pageLimit used, the pageLimit may be smaller than requested\
+            \ because of a system imposed limit."
+          format: int32
+          example: 100
+          default: 100
+        next:
+          type: string
+          description: The URI needed to retrieve the next page of items
+          readOnly: true
+          example: /v1/domains/1/circles?pageCursor=AgEAEzV72ghFEjT-A_hMzT3xAAaqgToU5mg95VyJqXqtOmES5ol5l7JMt3S3sCOWq_512Jtl2y8YXJ1EEHp0HTZVyQxWoJE42-8EpXt9qonl2Tkv6I5HyT2RZVF4HJpO1wE5Dt1JbKSSSg5bZE3KnlfixGG9cdOn5ITRGMHouEFz5kJnIVyCY81MTrSk4dVHk5lNTh0x&pageLimit=100
+        totalResults:
+          type: integer
+          description: Specifies the total number of results matching the client query
+          format: int64
+          example: 1000
+    HttpError:
+      required:
+      - traceId
+      type: object
+      properties:
+        traceId:
+          type: string
+          description: A tracing identifier to allow the message as received by a
+            client to be correlated with the error messages on the server.
+        details:
+          type: array
+          description: Additional details that indicates the cause of the error.
+          items:
+            $ref: '#/components/schemas/HttpErrorDetail'
+    HttpErrorDetail:
+      required:
+      - code
+      - message
+      type: object
+      properties:
+        code:
+          type: string
+          description: Error code associated to the error detail.
+        message:
+          type: string
+          description: Error message associated to the error detail.
+        path:
+          type: string
+          description: "Path to the path parameter, query parameter, request object\
+            \ or attribute that caused this error detail."
+        invalidValue:
+          type: string
+          description: The value of the item that caused the error.
+  responses:
+    "400":
+      description: |
+        Indicates an error in the client request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    "401":
+      description: |
+        Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    "403":
+      description: |
+        Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    "404":
+      description: |
+        Not Found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    "409":
+      description: |
+        The item already exists and does not match the creation request.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    "500":
+      description: |
+        Internal Server Error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    TooManyRequests:
+      description: "Too many requests, retry the request only after `RetryAfter` if\
+        \ present"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    ServiceUnavailable:
+      description: "Service unavailable, retry the request only after `RetryAfter`\
+        \ if present"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+  parameters:
+    pageLimit:
+      name: pageLimit
+      in: query
+      description: The page limit
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: integer
+        format: int32
+        example: 100
+        default: 100
+    pageCursor:
+      name: pageCursor
+      in: query
+      description: Encrypted page cursor
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        example: AgEAEzV72ghFEjT-A_hMzT3xAAaqgToU5mg95VyJqXqtOmES5ol5l7JMt3S3sCOWq_512Jtl2y8YXJ1EEHp0HTZVyQxWoJE42-8EpXt9qonl2Tkv6I5HyT2RZVF4HJpO1wE5Dt1JbKSSSg5bZE3KnlfixGG9cdOn5ITRGMHouEFz5kJnIVyCY81MTrSk4dVHk5lNTh0x
+    pageOffset:
+      name: pageOffset
+      in: query
+      description: The page offset
+      required: false
+      style: form
+      explode: true
+      schema:
+        minimum: 0
+        type: integer
+        format: int32
+    domainId:
+      name: domainId
+      in: path
+      description: Unique ID of the domain
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+    circleId:
+      name: circleId
+      in: path
+      description: Unique ID of the circle
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+    userUID:
+      name: userUID
+      in: path
+      description: Unique ID of the user
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+    resource:
+      name: resource
+      in: path
+      description: Specific type of a resource associated with the circle
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+        example: "users, roles, applications, verint-package-sets, skill-sets, media-type-sets,\
+          \ reason-code-sets, agent-group-sets, canned-report-sets"
+    resourceId:
+      name: resourceId
+      in: path
+      description: Unique ID of a resource associated with the circle
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+    filter:
+      name: filter
+      in: query
+      description: RSQL query. Next fields can be used - "id"
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    sort:
+      name: sort
+      in: query
+      description: "Fields to sort by. (use '-' to indicate descending order) <br\
+        \ /><br /><b>For example:</b> sort=lastName, -firstName"
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string

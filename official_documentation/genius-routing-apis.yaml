@@ -1,0 +1,4055 @@
+openapi: 3.0.3
+info:
+  title: Genius Routing APIs
+  description: |-
+    **Note**: Available for select customers only, contact Five9 for more information.
+
+    Use the Genius Routing APIs to configure and manage routing configuration and control. You can manage retrieve tasks, list tasks within a domain, cancel tasks and remove agent assignments, and read the current state of tasks.
+    Resource collections include: • Queues: Manage queues and retrieve queue details within a domain.
+    • Tasks: Access, modify, and manage individual tasks, including their states, assignments, and lifecycle within a domain.
+  contact:
+    name: Five9 Support
+    url: https://community.five9.com/
+  license:
+    name: Five9
+  version: 3.0.0
+  x-five9-release-stage: ca
+servers:
+- url: https://api.prod.us.five9.net
+  description: API endpoint for US production domains
+- url: https://api.alpha.us.five9.net
+  description: API base endpoint for US alpha domains
+- url: https://api.prod.ca.five9.net
+  description: API base endpoint for CA production domains
+- url: https://api.prod.eu.five9.net
+  description: API base endpoint for EU production domains
+- url: https://api.prod.in.five9.net
+  description: API base endpoint for India production domains
+- url: https://api.prod.uk.five9.net
+  description: API base endpoint for UK production domains
+tags:
+- name: attribute
+  description: General routing attributes definitions
+- name: attribute-numeric
+  description: Routing attributes with numeric values
+- name: agent
+  description: Endpoint(s) for managing the relationship between agents and their
+    assigned queues.
+- name: queue
+  description: "Endpoints for managing routing queues, including retrieving lists\
+    \ and details of queues within a domain."
+- name: attribute-to-agent
+  description: Attributes to agent assigment
+- name: task
+  description: "Endpoints for accessing, managing, and updating tasks, including retrieving\
+    \ tasks, canceling tasks and managing task states within a domain. Also, updating\
+    \ task properties."
+paths:
+  /task-router/v1/domains/{domainId}/attributes:
+    summary: Attributes have been configured for the domain.
+    get:
+      tags:
+      - attribute
+      summary: Obtain collection of attributes.
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Returns collection of all routing attributes defined in the domain.
+      operationId: listAttributes
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: pageCursor
+        in: query
+        description: |
+          The value returned by the previous page response in "continuationToken" attribute; indicates that this is a continuation of a prior list call, and that the system should return the next page of data. If not set then a service will return the first page of data
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: Maximum number of items to return per page. Service may return
+          less items than indicated.
+        required: false
+        style: form
+        explode: true
+        schema:
+          maximum: 1000
+          minimum: 1
+          type: integer
+          format: int32
+          example: 10
+          default: 100
+      - name: filter
+        in: query
+        description: |
+          RSQL query filter. Filter argument that does not contain any reserved character or a white space can be unquoted, other arguments must be enclosed in single or double quotes. Available fields for filter are: * 'type' - filter attributes by type: filter=type==numeric * 'name' - filter attributes by type: filter=name=='attribute num*"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: name=='attribute num*
+      - name: sort
+        in: query
+        description: |
+          Field to sort by. Use '-' to indicate descending order
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: "-id1,id2"
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlicedAttributes'
+        "400":
+          description: Server cannot process request due to client error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    post:
+      tags:
+      - attribute
+      summary: Creates a new routing attribute.
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Creates a new attribute.
+      operationId: createAttribute
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Attribute'
+        required: true
+      responses:
+        "201":
+          description: An attribute definition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attribute'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    x-five9-release-stage: ca
+  /task-router/v1/domains/{domainId}/attributes/{attributeId}:
+    summary: Per-attributes operations for the domain.
+    get:
+      tags:
+      - attribute
+      summary: Retrieve attribute definition.
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Returns defined attribute value in the domain.
+      operationId: retrieveAttribute
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: attributeId
+        in: path
+        description: Id of the attribute
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      responses:
+        "200":
+          description: An attribute definition.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attribute'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    put:
+      tags:
+      - attribute
+      summary: Update attribute definition
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Replaces attribute definition with provided values Operation consistency is controlled by version ETag
+      operationId: updateAttribute
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: attributeId
+        in: path
+        description: Id of the attribute
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: If-Match
+        in: header
+        description: |
+          Strong ETag value validator of the resource. It is used for concurrent modification protection of a resource. Value must be equals to the latest version of the resource returned by service. If the resource is modified by a concurrent request the actual version must be retrieved from service. We only perform version check if the header is provided.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: '"686897696a7c876b7e"'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Attribute'
+        required: true
+      responses:
+        "200":
+          description: An attribute definition.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attribute'
+        "400":
+          description: Server cannot process request due to client error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "412":
+          description: |
+            ETag version of a resource on server is not matched a version passed in "If-Match" header of the request. Client should request the latest version of a resource from server and then sent the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    delete:
+      tags:
+      - attribute
+      summary: Delete attribute.
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Deletes the attribute.
+      operationId: deleteAttribute
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: attributeId
+        in: path
+        description: Id of the attribute
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: If-Match
+        in: header
+        description: |
+          Strong ETag value validator of the resource. It is used for concurrent modification protection of a resource. Value must be equals to the latest version of the resource returned by service. If the resource is modified by a concurrent request the actual version must be retrieved from service. We only perform version check if the header is provided.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: '"686897696a7c876b7e"'
+      responses:
+        "204":
+          description: Successful operation
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    x-five9-release-stage: ca
+  /task-router/v1/domains/{domainId}/attributes/{attributeId}/numeric:
+    summary: Per-item operations for numeric content in attribute for the domain.
+    get:
+      tags:
+      - attribute-numeric
+      summary: Retrieves allowed numeric items.
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Retrieves allowed numeric items. Empty collection means no limitations.
+      operationId: listNumericItems
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: attributeId
+        in: path
+        description: Id of the attribute
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      responses:
+        "200":
+          description: List of identified proficiencies
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NumericItems'
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    put:
+      tags:
+      - attribute-numeric
+      summary: Updates captions and values of all already existent items in numeric
+        attribute. New items cannot be added.
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Updates items in the numeric attribute.
+      operationId: updateNumericItems
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: attributeId
+        in: path
+        description: Id of the attribute
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: If-Match
+        in: header
+        description: |
+          Strong ETag value validator of the resource. It is used for concurrent modification protection of a resource. Value must be equals to the latest version of the resource returned by service. If the resource is modified by a concurrent request the actual version must be retrieved from service. We only perform version check if the header is provided.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: '"686897696a7c876b7e"'
+      requestBody:
+        description: Request body for the numeric items
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NumericItems'
+        required: true
+      responses:
+        "200":
+          description: List of identified proficiencies
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NumericItems'
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "412":
+          description: |
+            ETag version of a resource on server is not matched a version passed in "If-Match" header of the request. Client should request the latest version of a resource from server and then sent the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    post:
+      tags:
+      - attribute-numeric
+      summary: Adds new allowed items to the numeric attribute.
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Adds new allowed items to the numeric attribute.
+      operationId: addNumericItems
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: attributeId
+        in: path
+        description: Id of the attribute
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      requestBody:
+        description: Request body for the numeric items
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NumericItems'
+        required: true
+      responses:
+        "201":
+          description: List of identified proficiencies
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NumericItems'
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    delete:
+      tags:
+      - attribute-numeric
+      summary: Cleans allowed numeric items.
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Makes all numeric values allowed in range 1-99.
+      operationId: deleteNumericItems
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: attributeId
+        in: path
+        description: Id of the attribute
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: If-Match
+        in: header
+        description: |
+          Strong ETag value validator of the resource. It is used for concurrent modification protection of a resource. Value must be equals to the latest version of the resource returned by service. If the resource is modified by a concurrent request the actual version must be retrieved from service. We only perform version check if the header is provided.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: '"686897696a7c876b7e"'
+      responses:
+        "204":
+          description: Successful operation
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    x-five9-release-stage: ca
+  /task-router/v1/domains/{domainId}/attributes/{attributeId}/numeric/{itemId}:
+    summary: Per-value operations for numeric attribute for the domain.
+    get:
+      tags:
+      - attribute-numeric
+      summary: Retrieve a numeric item.
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Retrieve a numeric item
+      operationId: retrieveNumericItem
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: attributeId
+        in: path
+        description: Id of the attribute
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: itemId
+        in: path
+        description: Id of the item in the numeric attribute.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      responses:
+        "200":
+          description: An identified numeric item
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NumericItem'
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    put:
+      tags:
+      - attribute-numeric
+      summary: replaces numeric item contents
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Replaces numeric item contents with provided value
+      operationId: updateNumericItem
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: attributeId
+        in: path
+        description: Id of the attribute
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: itemId
+        in: path
+        description: Id of the item in the numeric attribute.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: If-Match
+        in: header
+        description: |
+          Strong ETag value validator of the resource. It is used for concurrent modification protection of a resource. Value must be equals to the latest version of the resource returned by service. If the resource is modified by a concurrent request the actual version must be retrieved from service. We only perform version check if the header is provided.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: '"686897696a7c876b7e"'
+      requestBody:
+        description: Request body for the numeric item
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NumericItem'
+        required: true
+      responses:
+        "200":
+          description: An identified numeric item
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NumericItem'
+        "400":
+          description: Server cannot process request due to client error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "412":
+          description: |
+            ETag version of a resource on server is not matched a version passed in "If-Match" header of the request. Client should request the latest version of a resource from server and then sent the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    delete:
+      tags:
+      - attribute-numeric
+      summary: Removes the item from the numeric attribute allowed values.
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Removes item from the numeric attribute.
+      operationId: deleteNumericItem
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: attributeId
+        in: path
+        description: Id of the attribute
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: itemId
+        in: path
+        description: Id of the item in the numeric attribute.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: If-Match
+        in: header
+        description: |
+          Strong ETag value validator of the resource. It is used for concurrent modification protection of a resource. Value must be equals to the latest version of the resource returned by service. If the resource is modified by a concurrent request the actual version must be retrieved from service. We only perform version check if the header is provided.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: '"686897696a7c876b7e"'
+      responses:
+        "204":
+          description: Successful operation
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    x-five9-release-stage: ca
+  /task-router/v1/domains/{domainId}/users/{userUid}/queues:
+    summary: Agents's assigned queue manipulation operations
+    get:
+      tags:
+      - agent
+      summary: List queues assigned to the agent
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Returns a list of queue resource IDs currently assigned to the specified agent.
+      operationId: listUserAssignedQueues
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: userUid
+        in: path
+        description: Id of the agent
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: pageCursor
+        in: query
+        description: |
+          The value returned by the previous page response in "continuationToken" attribute; indicates that this is a continuation of a prior list call, and that the system should return the next page of data. If not set then a service will return the first page of data
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: Maximum number of items to return per page. Service may return
+          less items than indicated.
+        required: false
+        style: form
+        explode: true
+        schema:
+          maximum: 1000
+          minimum: 1
+          type: integer
+          format: int32
+          example: 10
+          default: 100
+      - name: filter
+        in: query
+        description: |
+          RSQL query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: distributionAlgorithm==LONGEST_READY_TIME
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlicedQueuesResources'
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    x-five9-release-stage: ca
+  /task-router/v1/domains/{domainId}/queues:
+    summary: Get a paginated list of queues
+    get:
+      tags:
+      - queue
+      summary: Get a paginated list of queues
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Retrieves a paginated collection of routing queues defined within the specified domain.
+      operationId: listQueues
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: pageCursor
+        in: query
+        description: |
+          The value returned by the previous page response in "continuationToken" attribute; indicates that this is a continuation of a prior list call, and that the system should return the next page of data. If not set then a service will return the first page of data
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: Maximum number of items to return per page. Service may return
+          less items than indicated.
+        required: false
+        style: form
+        explode: true
+        schema:
+          maximum: 1000
+          minimum: 1
+          type: integer
+          format: int32
+          example: 10
+          default: 100
+      - name: filter
+        in: query
+        description: |
+          RSQL query filter. Filter argument that does not contain any reserved character or a white space can be unquoted, other arguments must be enclosed in single or double quotes. Available fields for filter are: * 'name' - filter attributes by type: filter=name=='queue num*"
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: name=='queue num*
+      - name: sort
+        in: query
+        description: |
+          Field to sort by. Use '-' to indicate descending order
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: "-id1,id2"
+      - name: queueIds
+        in: query
+        description: A comma-separated list of queue ids.
+        required: false
+        style: form
+        explode: false
+        schema:
+          maxItems: 25
+          type: array
+          items:
+            maxLength: 36
+            minLength: 1
+            pattern: "^[0-9A-Za-z_-]{1,36}$"
+            type: string
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlicedQueues'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    post:
+      tags:
+      - queue
+      summary: Create a new Queue
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Create a new routing Queue
+      operationId: createQueue
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Queue'
+        required: true
+      responses:
+        "201":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Queue'
+        "400":
+          description: Server cannot process request due to client error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+              examples:
+                QueueInvalidParameter:
+                  $ref: '#/components/examples/QueueInvalidParameter'
+        "409":
+          description: The request could not be completed due to a conflict with the
+            current state of the resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+              examples:
+                QueueNameAlreadyExists:
+                  $ref: '#/components/examples/QueueNameAlreadyExists'
+                QueueDependencyNameAlreadyExists:
+                  $ref: '#/components/examples/QueueDependencyNameAlreadyExists'
+        "424":
+          description: Operation results in a dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+              examples:
+                QueueDependencyOperationFailed:
+                  $ref: '#/components/examples/QueueDependencyOperationFailed'
+                QueueDependencyMappingOperationFailed:
+                  $ref: '#/components/examples/QueueDependencyMappingOperationFailed'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    x-five9-release-stage: ca
+  /task-router/v1/domains/{domainId}/queues/{queueId}:
+    summary: Get queue details
+    get:
+      tags:
+      - queue
+      summary: Get queue details
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Retrieves detailed information for a specific task queue, identified by queue ID.
+      operationId: retrieveQueue
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: queueId
+        in: path
+        description: Id of the queue
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Queue'
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    put:
+      tags:
+      - queue
+      summary: Update a queue
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Update an existing queue
+      operationId: updateQueue
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: queueId
+        in: path
+        description: Id of the queue
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: If-Match
+        in: header
+        description: |
+          Strong ETag value validator of the resource. It is used for concurrent modification protection of a resource. Value must be equals to the latest version of the resource returned by service. If the resource is modified by a concurrent request the actual version must be retrieved from service. We only perform version check if the header is provided.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: '"686897696a7c876b7e"'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Queue'
+        required: true
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Queue'
+        "400":
+          description: Server cannot process request due to client error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+              examples:
+                QueueInvalidParameter:
+                  $ref: '#/components/examples/QueueInvalidParameter'
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "409":
+          description: The request could not be completed due to a conflict with the
+            current state of the resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+              examples:
+                QueueNameAlreadyExists:
+                  $ref: '#/components/examples/QueueNameAlreadyExists'
+                QueueDependencyNameAlreadyExists:
+                  $ref: '#/components/examples/QueueDependencyNameAlreadyExists'
+        "412":
+          description: |
+            ETag version of a resource on server is not matched a version passed in "If-Match" header of the request. Client should request the latest version of a resource from server and then sent the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "424":
+          description: Operation results in a dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+              examples:
+                QueueDependencyOperationFailed:
+                  $ref: '#/components/examples/QueueDependencyOperationFailed'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    delete:
+      tags:
+      - queue
+      summary: Delete a queue
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Delete a queue
+      operationId: deleteQueue
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: queueId
+        in: path
+        description: Id of the queue
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: If-Match
+        in: header
+        description: |
+          Strong ETag value validator of the resource. It is used for concurrent modification protection of a resource. Value must be equals to the latest version of the resource returned by service. If the resource is modified by a concurrent request the actual version must be retrieved from service. We only perform version check if the header is provided.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: '"686897696a7c876b7e"'
+      responses:
+        "204":
+          description: Successful operation
+        "400":
+          description: Server cannot process request due to client error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+              examples:
+                QueueDependencyInvalidState:
+                  $ref: '#/components/examples/QueueDependencyInvalidState'
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "424":
+          description: Operation results in a dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+              examples:
+                QueueDependencyOperationFailed:
+                  $ref: '#/components/examples/QueueDependencyOperationFailed'
+                QueueDependencyMappingOperationFailed:
+                  $ref: '#/components/examples/QueueDependencyMappingOperationFailed'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    x-five9-release-stage: ca
+  /task-router/v1/domains/{domainId}/queues/{queueId}/users:
+    summary: Queue's assigned agent manipulation operations
+    get:
+      tags:
+      - queue
+      summary: Reads resource ids of agents assigned with this queue
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Returns a set of agents ids who are currently associated with the queue
+      operationId: listQueueAssignedUsers
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: queueId
+        in: path
+        description: Id of the queue
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: pageCursor
+        in: query
+        description: |
+          The value returned by the previous page response in "continuationToken" attribute; indicates that this is a continuation of a prior list call, and that the system should return the next page of data. If not set then a service will return the first page of data
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: Maximum number of items to return per page. Service may return
+          less items than indicated.
+        required: false
+        style: form
+        explode: true
+        schema:
+          maximum: 1000
+          minimum: 1
+          type: integer
+          format: int32
+          example: 10
+          default: 100
+      - name: userIds
+        in: query
+        description: A comma-separated list of user ids.
+        required: false
+        style: form
+        explode: false
+        schema:
+          maxItems: 50
+          type: array
+          items:
+            $ref: '#/components/schemas/ResourceId'
+      responses:
+        "200":
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlicedAgentsResources'
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    x-five9-release-stage: ca
+  /task-router/v1/domains/{domainId}/queues/{queueId}/users/{userUid}:
+    summary: Operations for managing a queue's agents
+    post:
+      tags:
+      - queue
+      summary: Assigns the specified agent to the queue
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Assigns the specified agent to the queue
+      operationId: addUserToQueue
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: queueId
+        in: path
+        description: Id of the queue
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: userUid
+        in: path
+        description: Id of the agent
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: triggerTimestamp
+        in: header
+        description: timestamp of event which resulted in the http call
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "201":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentResource'
+        "400":
+          description: Server cannot process request due to client error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+              examples:
+                QueueInvalidParameter:
+                  $ref: '#/components/examples/QueueInvalidParameter'
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "424":
+          description: Operation results in a dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+              examples:
+                QueueDependencyOperationFailed:
+                  $ref: '#/components/examples/QueueDependencyOperationFailed'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    delete:
+      tags:
+      - queue
+      summary: Unassigns the specified agent from the queue
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Unassigns the specified agent from the queue
+      operationId: removeUserFromQueue
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: queueId
+        in: path
+        description: Id of the queue
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: userUid
+        in: path
+        description: Id of the agent
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: triggerTimestamp
+        in: header
+        description: timestamp of event which resulted in the http call
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Successful operation
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "424":
+          description: Operation results in a dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+              examples:
+                QueueDependencyOperationFailed:
+                  $ref: '#/components/examples/QueueDependencyOperationFailed'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    x-five9-release-stage: ca
+  /task-router/v1/domains/{domainId}/queues/{queueId}/routing-rule:
+    summary: Endpoints for managing a queue's assigned routing rule
+    get:
+      tags:
+      - queue
+      summary: Retrieves the assigned routing rule for the queue
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Retrieves the assigned routing rule for the queue
+      operationId: retrieveRoutingRule
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: queueId
+        in: path
+        description: Id of the queue
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: includeDownloadInfo
+        in: query
+        description: "If set to false, the response will not contain the download\
+          \ info for the routing rule."
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: boolean
+      responses:
+        "200":
+          description: Assigned routing rule details
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoutingRule'
+        "202":
+          description: "The request has been accepted for processing, but the processing\
+            \ is not yet complete."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "204":
+          description: "The server successfully processed the request, but the requested\
+            \ content is not available at this time."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "400":
+          description: Server cannot process request due to client error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "423":
+          description: "The resource is locked due to some condition, preventing further\
+            \ processing."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    post:
+      tags:
+      - queue
+      summary: Creates new routing rule for the queue
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Creates new routing rule for the queue
+      operationId: createRoutingRule
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: queueId
+        in: path
+        description: Id of the queue
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/queueId_routingrule_body'
+            encoding:
+              dmnFile:
+                contentType: application/xml
+                style: form
+      responses:
+        "201":
+          description: Routing rule details
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoutingRule'
+        "400":
+          description: Server cannot process request due to client error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    x-five9-release-stage: ca
+  /task-router/v1/domains/{domainId}/users-attributes:
+    summary: Represents agents having assigned attributes.
+    get:
+      tags:
+      - attribute-to-agent
+      summary: Returns all agents having assigned attributes.
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Returns all agents having assigned attributes. The result can be filtered and ordered if corresponding query params are specified.
+      operationId: listUsersWithAttributes
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: pageCursor
+        in: query
+        description: |
+          The value returned by the previous page response in "continuationToken" attribute; indicates that this is a continuation of a prior list call, and that the system should return the next page of data. If not set then a service will return the first page of data
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: Maximum number of items to return per page. Service may return
+          less items than indicated.
+        required: false
+        style: form
+        explode: true
+        schema:
+          maximum: 1000
+          minimum: 1
+          type: integer
+          format: int32
+          example: 10
+          default: 100
+      - name: filter
+        in: query
+        description: |
+          RSQL query. Supported filters are:
+            * 'dotPath' - filter agents assigned a specific attribute with 'dotPath':
+          filter=dotPath==ATTRIBUTE_PATH
+            * 'dotPath;value' - filter agents assigned a specific attribute with 'dotPath'
+          and 'value': filter=dotPath==ATTRIBUTE_PATH;value>=5
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: dotPath==ATTRIBUTE_DOT_PATH;value>=5
+      - name: sort
+        in: query
+        description: |
+          Field to sort by. Use '-' to indicate descending order
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: "-id1,id2"
+      responses:
+        "200":
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlicedAgentsResources'
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    x-five9-release-stage: ca
+  /task-router/v1/domains/{domainId}/users/{userUid}/attributes:
+    summary: Represents attributes to agents assignments.
+    get:
+      tags:
+      - attribute-to-agent
+      summary: |
+        Read attributes assigned to the agent. The result can be filtered if filter is specified.
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Returns a list attributes.
+      operationId: listUserAttributes
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: userUid
+        in: path
+        description: Id of the agent
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: filter
+        in: query
+        description: |
+          RSQL query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: distributionAlgorithm==LONGEST_READY_TIME
+      - name: sort
+        in: query
+        description: |
+          Field to sort by. Use '-' to indicate descending order
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: "-id1,id2"
+      responses:
+        "200":
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignedAttributes'
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    put:
+      tags:
+      - attribute-to-agent
+      summary: Overwrite all user attribute associations
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Overwrite all attribute associations for agent
+      operationId: updateAttributesOnUser
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: userUid
+        in: path
+        description: Id of the agent
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: If-Match
+        in: header
+        description: |
+          Strong ETag value validator of the resource. It is used for concurrent modification protection of a resource. Value must be equals to the latest version of the resource returned by service. If the resource is modified by a concurrent request the actual version must be retrieved from service. We only perform version check if the header is provided.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: '"686897696a7c876b7e"'
+      requestBody:
+        description: List of attributes for assigning
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttributesToAssign'
+        required: true
+      responses:
+        "200":
+          description: Successful operation.
+          headers:
+            Etag:
+              description: Resource version tag.
+              required: true
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignedAttributes'
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "412":
+          description: |
+            ETag version of a resource on server is not matched a version passed in "If-Match" header of the request. Client should request the latest version of a resource from server and then sent the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    post:
+      tags:
+      - attribute-to-agent
+      summary: Adds new attribute associations
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Assigns attributes to agent
+      operationId: addAttributesToUser
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: userUid
+        in: path
+        description: Id of the agent
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      requestBody:
+        description: List of attributes for assigning
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttributesToAssign'
+        required: true
+      responses:
+        "201":
+          description: Successful operation.
+          headers:
+            Etag:
+              description: Resource version tag.
+              required: true
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignedAttributes'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    delete:
+      tags:
+      - attribute-to-agent
+      summary: Delete user attributes assignments
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Remove all attributes assignment from agent
+      operationId: removeAttributesFromUser
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: userUid
+        in: path
+        description: Id of the agent
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      responses:
+        "204":
+          description: Successful operation.
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    x-five9-release-stage: ca
+  /task-router/v1/domains/{domainId}/users/{userUid}/attributes/{assignedAttributeId}:
+    get:
+      tags:
+      - attribute-to-agent
+      summary: Retrieve assigned attribute
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Returns attribute value assigned to user.
+      operationId: retrieveUserAttribute
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: userUid
+        in: path
+        description: Id of the agent
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: assignedAttributeId
+        in: path
+        description: Id of the assigned attribute to an agent
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      responses:
+        "200":
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignedAttribute'
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    put:
+      tags:
+      - attribute-to-agent
+      summary: Sets new value for numeric attribute
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Sets new value for numeric attribute assigned to user
+      operationId: updateNumericAttributeValueOnUser
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: userUid
+        in: path
+        description: Id of the agent
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: assignedAttributeId
+        in: path
+        description: Id of the assigned attribute to an agent
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: If-Match
+        in: header
+        description: |
+          Strong ETag value validator of the resource. It is used for concurrent modification protection of a resource. Value must be equals to the latest version of the resource returned by service. If the resource is modified by a concurrent request the actual version must be retrieved from service. We only perform version check if the header is provided.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: '"686897696a7c876b7e"'
+      requestBody:
+        description: Request body for the numeric attribute value update
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NumericValueUpdateRequestPayload'
+        required: true
+      responses:
+        "200":
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignedAttribute'
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "412":
+          description: |
+            ETag version of a resource on server is not matched a version passed in "If-Match" header of the request. Client should request the latest version of a resource from server and then sent the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    delete:
+      tags:
+      - attribute-to-agent
+      summary: Remove attribute assignment from agent
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Remove the specific attribute assignment from user
+      operationId: removeAttributeFromUser
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: userUid
+        in: path
+        description: Id of the agent
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: assignedAttributeId
+        in: path
+        description: Id of the assigned attribute to an agent
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      responses:
+        "204":
+          description: Successful operation.
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    x-five9-release-stage: ca
+  /task-router/v1/domains/{domainId}/tasks:
+    summary: Get a paginated list of tasks
+    get:
+      tags:
+      - task
+      summary: Get a paginated list of tasks
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Retrieves a paginated list of tasks existing within the specified domain.
+      operationId: listTasks
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: pageCursor
+        in: query
+        description: |
+          The value returned by the previous page response in "continuationToken" attribute; indicates that this is a continuation of a prior list call, and that the system should return the next page of data. If not set then a service will return the first page of data
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageLimit
+        in: query
+        description: Maximum number of items to return per page. Service may return
+          less items than indicated.
+        required: false
+        style: form
+        explode: true
+        schema:
+          maximum: 1000
+          minimum: 1
+          type: integer
+          format: int32
+          example: 10
+          default: 100
+      - name: interactionId
+        in: query
+        description: Interaction Id of tasks that should be returned.
+        required: false
+        style: form
+        explode: true
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: queueId
+        in: query
+        description: A queue id.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: state
+        in: query
+        description: Task state
+        required: false
+        style: form
+        explode: true
+        schema:
+          $ref: '#/components/schemas/TaskState'
+      responses:
+        "200":
+          description: Task list response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlicedTasks'
+        "400":
+          description: Server cannot process request due to client error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    x-five9-release-stage: ca
+  /task-router/v1/domains/{domainId}/tasks:dequeue:
+    delete:
+      tags:
+      - task
+      summary: Dequeues all tasks in a queue
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Request to delete all tasks assigned to a queue, in QUEUED state. Deletion is performed asynchronously, and only one process per domain and queue is allowed to be running at a time.
+      operationId: dequeueTasks
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: queueId
+        in: query
+        description: A queue id.
+        required: true
+        style: form
+        explode: true
+        schema:
+          maxLength: 36
+          minLength: 1
+          type: string
+      responses:
+        "202":
+          description: Tasks deletion process was started successfully.
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: Too many requests were issued in a given amount of time for
+            this API. The server is busy and cannot process the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    x-five9-release-stage: ca
+  /task-router/v1/domains/{domainId}/tasks/{taskId}:
+    summary: Get task details
+    get:
+      tags:
+      - task
+      summary: Get task details
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Retrieves detailed information for a specific task, including task attributes, assignment details, priority, expiration, and routing parameters.
+      operationId: retrieveTask
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: taskId
+        in: path
+        description: Id of the task.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      responses:
+        "200":
+          description: Task response
+          headers:
+            ETag:
+              description: Resource version tag.
+              required: true
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    put:
+      tags:
+      - task
+      summary: Updates task
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Update task. The following fields cannot be modified after task creation: taskId, capacityEntries, labels.
+      operationId: updateTask
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: taskId
+        in: path
+        description: Id of the task.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: If-Match
+        in: header
+        description: |
+          Strong ETag value validator of the resource. It is used for concurrent modification protection of a resource. Value must be equals to the latest version of the resource returned by service. If the resource is modified by a concurrent request the actual version must be retrieved from service. We only perform version check if the header is provided.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: '"686897696a7c876b7e"'
+      requestBody:
+        description: Request body for the task creation or update
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Task'
+        required: true
+      responses:
+        "200":
+          description: Task response
+          headers:
+            ETag:
+              description: Resource version tag.
+              required: true
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "412":
+          description: |
+            ETag version of a resource on server is not matched a version passed in "If-Match" header of the request. Client should request the latest version of a resource from server and then sent the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    delete:
+      tags:
+      - task
+      summary: Cancel a task and remove agent assignment
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Deletes the specified task, removes any associated agent assignment, and updates the agent state.  The agent availability per channel is increased. You can read a deleted/cancelled task for a configurable duration, but you can’t update it.
+      operationId: deleteTask
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: taskId
+        in: path
+        description: Id of the task.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: If-Match
+        in: header
+        description: |
+          Strong ETag value validator of the resource. It is used for concurrent modification protection of a resource. Value must be equals to the latest version of the resource returned by service. If the resource is modified by a concurrent request the actual version must be retrieved from service. We only perform version check if the header is provided.
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          example: '"686897696a7c876b7e"'
+      - name: triggerTimestamp
+        in: header
+        description: timestamp of event which resulted in the http call
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Successful operation
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    x-five9-release-stage: ca
+  /task-router/v1/domains/{domainId}/tasks/{taskId}/state:
+    summary: Get the current state of a task
+    get:
+      tags:
+      - task
+      summary: Get the current state of a task
+      description: |-
+        **Note**: Available for select customers only, contact Five9 for more information.
+
+        Retrieves the current state of a specific task, such as Queued, Assigned, Accepted, Completed, Cancelled, Expired, or Interrupted.
+      operationId: retrieveTaskState
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      - name: taskId
+        in: path
+        description: Id of the task.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/ResourceId'
+      responses:
+        "200":
+          description: Task state response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskStateObject'
+        "404":
+          description: Specified resource is not found. Client should not send the
+            request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: |
+            The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      x-five9-release-stage: ca
+    x-five9-release-stage: ca
+components:
+  schemas:
+    Attribute:
+      required:
+      - attributeType
+      - name
+      type: object
+      properties:
+        domain:
+          $ref: '#/components/schemas/DomainResource'
+        attributeId:
+          allOf:
+          - $ref: '#/components/schemas/ResourceId'
+        uri:
+          $ref: '#/components/schemas/ResourceURI'
+        version:
+          readOnly: true
+          allOf:
+          - $ref: '#/components/schemas/Version'
+        name:
+          $ref: '#/components/schemas/Caption'
+        attributeType:
+          $ref: '#/components/schemas/AttributeType'
+        hasUsers:
+          type: boolean
+          readOnly: true
+        hasNumericItems:
+          type: boolean
+          readOnly: true
+        useTags:
+          $ref: '#/components/schemas/UseTags'
+      description: |
+        Routing attribute. Boolean attributes definition have only names and ids. Numeric attributes can have a list of allowed values in addition. If a list of values for numeric attribute is not defined then all values from 1 to 99 are allowed.
+    SlicedAttributes:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attribute'
+        paging:
+          $ref: '#/components/schemas/Paging'
+      description: Response to retrieveAttributes.
+    AssignedAttribute:
+      type: object
+      properties:
+        assignedAttributeId:
+          $ref: '#/components/schemas/ResourceId'
+        domain:
+          $ref: '#/components/schemas/DomainResource'
+        agent:
+          $ref: '#/components/schemas/AgentResource'
+        pathId:
+          $ref: '#/components/schemas/ResourceId'
+        pathRefs:
+          type: array
+          items:
+            type: string
+            format: uri
+        dotPath:
+          type: string
+        type:
+          type: string
+        value:
+          $ref: '#/components/schemas/Value'
+        useTags:
+          $ref: '#/components/schemas/UseTags'
+    AssignedAttributes:
+      type: object
+      properties:
+        version:
+          $ref: '#/components/schemas/Version'
+        assignedAttributes:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssignedAttribute'
+    AttributeToAssign:
+      required:
+      - pathRefs
+      type: object
+      properties:
+        pathRefs:
+          $ref: '#/components/schemas/ResourceURIs'
+        pathId:
+          $ref: '#/components/schemas/ResourceId'
+        value:
+          $ref: '#/components/schemas/Value'
+        useTags:
+          $ref: '#/components/schemas/UseTags'
+    AttributesToAssign:
+      type: array
+      items:
+        $ref: '#/components/schemas/AttributeToAssign'
+    SlicedAgentsResources:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentResource'
+        paging:
+          $ref: '#/components/schemas/Paging'
+      description: Response to the Agents request
+    NumericValueUpdateRequestPayload:
+      required:
+      - value
+      type: object
+      properties:
+        value:
+          $ref: '#/components/schemas/Value'
+    DomainResource:
+      required:
+      - domainId
+      type: object
+      properties:
+        domainId:
+          $ref: '#/components/schemas/ResourceId'
+        uri:
+          $ref: '#/components/schemas/ResourceURI'
+      description: ID and URI of domain
+    AgentResource:
+      allOf:
+      - $ref: '#/components/schemas/DomainResource'
+      - required:
+        - userUid
+        type: object
+        properties:
+          userUid:
+            type: string
+    QueueResource:
+      allOf:
+      - $ref: '#/components/schemas/DomainResource'
+      - required:
+        - queueId
+        type: object
+        properties:
+          queueId:
+            type: string
+    TaskResource:
+      allOf:
+      - $ref: '#/components/schemas/DomainResource'
+      - required:
+        - taskId
+        type: object
+        properties:
+          taskId:
+            type: string
+    ResourceId:
+      maxLength: 36
+      minLength: 1
+      pattern: "^[0-9A-Za-z_-]{1,36}$"
+      type: string
+      description: Unique resource ID.
+    ResourceURI:
+      type: string
+      description: Unique resource URI.
+      format: uri
+    ResourceURIs:
+      type: array
+      items:
+        $ref: '#/components/schemas/ResourceURI'
+    Paging:
+      type: object
+      properties:
+        pageLimit:
+          type: integer
+          description: "The pageLimit used, the pageLimit may be smaller than requested\
+            \ because of a system imposed limit."
+          format: int32
+          example: 75
+        next:
+          type: string
+          description: The system-generated URI to retrieve the next page of items
+          format: uri
+          example: https://api.prod.us.five9.net/task-router/v1/domains/1/attribute/path?pageCursor=AQEADvF_74uzm_RspRkCJ4dfurDAnrRVAF6rzS4Rln8tLwlkNqnsV-Wi8TXYSsMHGis8&pageLimit=75
+    Value:
+      maximum: 99
+      minimum: 1
+      type: integer
+      description: Numeric attribute value
+      format: int32
+      nullable: false
+      example: 1
+    Caption:
+      maxLength: 128
+      minLength: 1
+      type: string
+      description: A name
+      example: name1
+    Description:
+      type: string
+      description: Some description
+      example: Maximum waiting time
+    AttributeType:
+      type: string
+      description: "One of: \"numeric\" or \"boolean\""
+      example: numeric
+    Priority:
+      maximum: 100
+      minimum: 1
+      type: integer
+      description: Task priority
+      format: int32
+      nullable: false
+      example: 60
+    InteractionType:
+      maxLength: 36
+      minLength: 1
+      type: string
+      description: |
+        Type of interaction from the dictionary of possible interaction types specified in Task Router configuration. Examples: MANUAL, OUTBOUND, AUTODIAL, PREVIEW, INBOUND, TEST_MANUAL, INTERNAL_SKILL, VISUAL
+      example: INBOUND
+    Channel:
+      maxLength: 36
+      minLength: 1
+      type: string
+      description: |
+        Channel name. Channel is configured using Task Router Configuration API. Valid channel names are hardcoded in TaskRouter - VOICE, CHAT, EMAIL, SMS, VIDEO, VOICEMAIL, OTHER. Channel is communication channel needed or used by agent to process assigned task. Agent has limited capacity per each channel, which is configured per agent. Example 1: Voice channel. Usually a human agent can handle single voice interaction. Example 2: Chat channel. Most human agents are capable of chatting with multiple people simultaneously.
+      example: VOICE
+    ChannelCapacity:
+      type: object
+      properties:
+        channel:
+          $ref: '#/components/schemas/Channel'
+        capacity:
+          maximum: 127
+          minimum: 0
+          type: integer
+          description: Channel capacity in abstract units.
+          format: int32
+          example: 1
+      description: |
+        Agent/task capacity for a channel. Agent capacity is reduced by task capacity when task is assigned to an agent. Agent capacity is increased by task capacity when task is removed from the agent. Agent capacity is hard limit. It represents technical limitations of communication channel or agent ability.
+    Labels:
+      type: object
+      additionalProperties:
+        maxLength: 63
+        type: string
+        example: "{'key':'value'}"
+      description: |
+        A map of simple metadata as described in https://cloud.google.com/resource-manager/docs/creating-managing-labels It's a map with string keys and values. Maximum number of labels is 64. Maximum length of key or value is 63 symbols. (Currently not being used for anything by TaskRouter)
+    Version:
+      maxLength: 36
+      minLength: 1
+      pattern: ^.*$
+      type: string
+      description: Unique resource version (time-based UUID v6). Also used as ETag
+        value.
+    UseTags:
+      uniqueItems: true
+      type: array
+      description: |
+        A array of well-known read-only tags that act as booleans. i.e. a value of SYSTEM_MANAGED indicates the resource is managed by the system. useTags should not be provided by or modified by a customer.
+      items:
+        $ref: '#/components/schemas/UseTagEnum'
+    UseTagEnum:
+      type: string
+      description: |
+        SYSTEM_MANAGED - indicates the resource is managed by the system.
+      enum:
+      - SYSTEM_MANAGED
+    HttpError:
+      required:
+      - traceId
+      type: object
+      properties:
+        traceId:
+          type: string
+          description: |
+            A tracing identifier to allow the message as received by a client to be correlated with the error messages on the server.
+          example: 6F9619FF-8B86-D011-B42D-00CF4FC964FF
+        details:
+          type: array
+          description: Additional details that indicates the cause of the error.
+          items:
+            $ref: '#/components/schemas/HttpErrorDetail'
+    HttpErrorDetail:
+      required:
+      - code
+      - message
+      type: object
+      properties:
+        code:
+          type: string
+          description: Error code associated to the error detail.
+          example: error.code
+        message:
+          type: string
+          description: Error message associated to the error detail.
+          example: Serious error
+        path:
+          type: string
+          description: |
+            Path to the path parameter, query parameter, request object or attribute that caused this error detail.
+          example: name
+        invalidValue:
+          type: string
+          description: The value of the item that caused the error.
+          example: Joe
+    NumericItem:
+      required:
+      - caption
+      - value
+      type: object
+      properties:
+        numericItemId:
+          $ref: '#/components/schemas/ResourceId'
+        uri:
+          readOnly: true
+          allOf:
+          - $ref: '#/components/schemas/ResourceURI'
+        value:
+          $ref: '#/components/schemas/Value'
+        caption:
+          $ref: '#/components/schemas/Caption'
+    NumericItems:
+      uniqueItems: true
+      type: array
+      description: |
+        If not defined then values for numeric attributes are in range of 1-99 If array contains a set of values then only these values are allowed for attribute
+      items:
+        $ref: '#/components/schemas/NumericItem'
+    SlicedQueues:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Queue'
+        paging:
+          $ref: '#/components/schemas/Paging'
+      description: Response to the Queues request
+    Queue:
+      required:
+      - defaultPriority
+      - name
+      type: object
+      properties:
+        domain:
+          $ref: '#/components/schemas/DomainResource'
+        queueId:
+          allOf:
+          - $ref: '#/components/schemas/ResourceId'
+        uri:
+          $ref: '#/components/schemas/ResourceURI'
+        version:
+          allOf:
+          - $ref: '#/components/schemas/Version'
+        name:
+          $ref: '#/components/schemas/Caption'
+        defaultPriority:
+          $ref: '#/components/schemas/Priority'
+        hasUsers:
+          type: boolean
+          default: false
+        labels:
+          $ref: '#/components/schemas/Labels'
+        useTags:
+          $ref: '#/components/schemas/UseTags'
+      description: |
+        Queue resource
+    SlicedQueuesResources:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueueResource'
+        paging:
+          $ref: '#/components/schemas/Paging'
+      description: Response to the Agents request
+    RoutingRule:
+      required:
+      - name
+      type: object
+      properties:
+        domain:
+          $ref: '#/components/schemas/DomainResource'
+        queue:
+          $ref: '#/components/schemas/QueueResource'
+        routingRuleId:
+          $ref: '#/components/schemas/ResourceId'
+        uri:
+          $ref: '#/components/schemas/ResourceURI'
+        name:
+          type: string
+        description:
+          type: string
+        activated:
+          type: boolean
+          description: This flag indicates whether the routing rule is active or not.
+        dmnFilename:
+          type: string
+        downloadUri:
+          type: string
+          format: uri
+          readOnly: true
+        downloadUrlExpires:
+          type: string
+          description: The moment till which the `downloadUrl` is valid.
+          format: date-time
+          readOnly: true
+        createdOn:
+          type: string
+          description: Create timestamp for the routing rule.
+          format: date-time
+          readOnly: true
+        archivedOn:
+          type: string
+          description: Archive timestamp for the routing rule.
+          format: date-time
+          readOnly: true
+      description: Metadata describing the backing DMN files.
+    TaskAttributeParameter:
+      required:
+      - attribute
+      - name
+      type: object
+      properties:
+        name:
+          $ref: '#/components/schemas/Caption'
+        attribute:
+          $ref: '#/components/schemas/ResourceURI'
+        value:
+          $ref: '#/components/schemas/Value'
+      description: |
+        Named reference to attribute and its value if applicable. name: Dot name notation. attribute: Reference to the Attribute Path Resource. value: Value of the attribute. It is used in routing expressions.
+      example:
+        name: Language.English
+        attribute: host:port/task-router/v1/domains/domainId/attribute-paths/attributeId
+        value: 30
+    Task:
+      required:
+      - capacityEntries
+      - expireOn
+      - interactionType
+      - routingParams
+      type: object
+      properties:
+        domain:
+          $ref: '#/components/schemas/DomainResource'
+        taskId:
+          readOnly: true
+          allOf:
+          - $ref: '#/components/schemas/ResourceId'
+        uri:
+          $ref: '#/components/schemas/ResourceURI'
+        version:
+          readOnly: true
+          allOf:
+          - $ref: '#/components/schemas/Version'
+        assignedAgent:
+          $ref: '#/components/schemas/AgentResource'
+        interactionType:
+          $ref: '#/components/schemas/InteractionType'
+        capacityEntries:
+          uniqueItems: true
+          type: array
+          description: |
+            Task capacity per channel that is required for processing this task. Ideally, the task will be assigned to agent having all of the listed channel capacity units available. List should contain no more than one entry per Channel. If Channel is repeated, the last value wins.
+          items:
+            $ref: '#/components/schemas/ChannelCapacity'
+        expireOn:
+          type: string
+          description: |
+            Task expiration time at which task is automatically deleted. It is set by create request. It can be updated. Get request returns last set value. If omitted during creation, configured default task expiration value is used. Default expiration is in the order of hours. (Currently not implemented)
+          format: date-time
+        priority:
+          $ref: '#/components/schemas/Priority'
+        routingParams:
+          $ref: '#/components/schemas/TaskRoutingParams'
+        acceptTimeout:
+          type: string
+          description: |
+            Agent assignment needs to be confirmed (accepted) within specified timeout to prevent agent lock-up. After timeout task is assigned to the next eligible agent or waits in the queue if there is none. Duration format is specified in https://tools.ietf.org/html/rfc3339 Default value is 'PT15S' (15 seconds).
+          format: duration
+        labels:
+          $ref: '#/components/schemas/Labels'
+        createdOn:
+          type: string
+          description: Create timestamp for task resource.
+          format: date-time
+          readOnly: true
+        deletedOn:
+          type: string
+          description: Timestamp when task resource was marked as deleted. Task state
+            has terminal value. (Eventual clean-up of task has not been implemented
+            yet)
+          format: date-time
+          readOnly: true
+        lastModifiedOn:
+          type: string
+          description: Timestamp when task resource was last modified
+          format: date-time
+          readOnly: true
+        interactionId:
+          $ref: '#/components/schemas/ResourceId'
+      description: |
+        Resource representing task that is assigned to the appropriate agent following task routing rules. If there are no matching available agents, task waits in queue. Task also could be submitted directly to a particular agent (cherry-picking) by setting "agentRef" field. (The only effect on matcher-svc cherry-picking has is the reduction of agent's availability for the task's channel. Task could've been assigned to someone else beforehand, reserving another agent. Cherry picked agent and task aren't reserved in matcher-svc right now.)
+    SlicedTasks:
+      required:
+      - items
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
+        paging:
+          $ref: '#/components/schemas/Paging'
+      description: Response to the Tasks request.
+    TaskRoutingParams:
+      required:
+      - attributeParams
+      - destinationRef
+      type: object
+      properties:
+        destinationRef:
+          description: Resource URI of queue or agentQueue
+          allOf:
+          - $ref: '#/components/schemas/ResourceURI'
+        queueTimeStart:
+          type: string
+          description: |
+            Task queue time is calculated from this timestamp. It is used for FIFO ordering. When omitted, task creation time is used. Task queue time could be calculated from this timestamp. (This value is currently not being used for anything. Task timestamp for FIFO ordering is taken from outgoing event headers.)
+          format: date-time
+        attributeParams:
+          type: array
+          description: |
+            List of attributes assigned to task parameters that are used in routing expressions. Each entry has a name and a reference to attribute path defined in the configuration.
+          items:
+            $ref: '#/components/schemas/TaskAttributeParameter'
+      description: |
+        Update of routing parameters alters future routing decision for this task. Update of routing parameters has no effect on assigned task. Task could be routed to a named queue or to a personal agent queue (what is difference?). (TaskRouter throws error if field is null, but is okay if the json struct is empty. Attribute parameter list does not have to be specified for task to be assigned. need to check behavior if queue is not set.)
+    TaskState:
+      type: string
+      description: |
+        This is read-only. There are two types of tasks:
+          *Queue Task: Submitted to a general queue.
+          *Agent Task: Submitted directly to a specific agent. If the agent is occupied, the task waits in the agent's personal queue.
+
+        Possible values are: * Queued -Task is waiting to be assigned to an agent based on routing rules. * Assigned -Task is assigned to an agent. * Accepted -Agent has accepted the task and started work. Agent availability is reduced based on the task’s channel capacity. * Completed -Task has been completed and is now closed. (Terminal state) * Cancelled -Task was cancelled before acceptance. (Terminal state) * Expired -Task was not assigned before its expiration time. (Terminal state) * Interrupted -Task was interrupted by a higher-priority task. (Terminal state)
+      readOnly: true
+    TaskStateObject:
+      required:
+      - state
+      type: object
+      properties:
+        domain:
+          $ref: '#/components/schemas/DomainResource'
+        task:
+          $ref: '#/components/schemas/TaskResource'
+        version:
+          readOnly: true
+          allOf:
+          - $ref: '#/components/schemas/Version'
+        state:
+          $ref: '#/components/schemas/TaskState'
+        interactionId:
+          $ref: '#/components/schemas/ResourceId'
+    queueId_routingrule_body:
+      required:
+      - dmnFile
+      type: object
+      properties:
+        dmnFile:
+          type: string
+          format: binary
+        name:
+          $ref: '#/components/schemas/Caption'
+        description:
+          $ref: '#/components/schemas/Description'
+        activated:
+          type: boolean
+          description: This flag indicates whether the routing rule is active or not.
+  responses:
+    HttpStatusBadRequest:
+      description: Server cannot process request due to client error.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    HttpStatusInternalServerError:
+      description: |
+        The server encountered an unexpected condition that prevented it from fulfilling the request. Client should not send the request again.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    HttpStatusPreconditionFailed:
+      description: |
+        ETag version of a resource on server is not matched a version passed in "If-Match" header of the request. Client should request the latest version of a resource from server and then sent the request again.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    HttpStatusNotFound:
+      description: Specified resource is not found. Client should not send the request
+        again.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    HttpStatusTooManyRequests:
+      description: Too many requests were issued in a given amount of time for this
+        API. The server is busy and cannot process the request.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    HttpStatusNoContent:
+      description: "The server successfully processed the request, but the requested\
+        \ content is not available at this time."
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    HttpStatusAccepted:
+      description: "The request has been accepted for processing, but the processing\
+        \ is not yet complete."
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    HttpStatusLocked:
+      description: "The resource is locked due to some condition, preventing further\
+        \ processing."
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    TooManyRequests:
+      description: "Too many requests, retry the request only after `RetryAfter` if\
+        \ present"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    ServiceUnavailable:
+      description: "Service unavailable, retry the request only after `RetryAfter`\
+        \ if present"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+  parameters:
+    TriggerTimestampHeaderParameter:
+      name: triggerTimestamp
+      in: header
+      description: timestamp of event which resulted in the http call
+      required: false
+      style: simple
+      explode: false
+      schema:
+        type: string
+    AttributeFilterQueryParameter:
+      name: filter
+      in: query
+      description: |
+        RSQL query filter. Filter argument that does not contain any reserved character or a white space can be unquoted, other arguments must be enclosed in single or double quotes. Available fields for filter are: * 'type' - filter attributes by type: filter=type==numeric * 'name' - filter attributes by type: filter=name=='attribute num*"
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        example: name=='attribute num*
+    AgentsFilterQueryParameter:
+      name: filter
+      in: query
+      description: |
+        RSQL query. Supported filters are:
+          * 'dotPath' - filter agents assigned a specific attribute with 'dotPath':
+        filter=dotPath==ATTRIBUTE_PATH
+          * 'dotPath;value' - filter agents assigned a specific attribute with 'dotPath'
+        and 'value': filter=dotPath==ATTRIBUTE_PATH;value>=5
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        example: dotPath==ATTRIBUTE_DOT_PATH;value>=5
+    UserIdsOptionalQueryParameter:
+      name: userIds
+      in: query
+      description: A comma-separated list of user ids.
+      required: false
+      style: form
+      explode: false
+      schema:
+        maxItems: 50
+        type: array
+        items:
+          $ref: '#/components/schemas/ResourceId'
+    DomainIdPathParameter:
+      name: domainId
+      in: path
+      description: Id of the domain
+      required: true
+      style: simple
+      explode: false
+      schema:
+        $ref: '#/components/schemas/ResourceId'
+    UserUidPathParameter:
+      name: userUid
+      in: path
+      description: Id of the agent
+      required: true
+      style: simple
+      explode: false
+      schema:
+        $ref: '#/components/schemas/ResourceId'
+    QueueIdPathParameter:
+      name: queueId
+      in: path
+      description: Id of the queue
+      required: true
+      style: simple
+      explode: false
+      schema:
+        $ref: '#/components/schemas/ResourceId'
+    AttributeIdPathParameter:
+      name: attributeId
+      in: path
+      description: Id of the attribute
+      required: true
+      style: simple
+      explode: false
+      schema:
+        $ref: '#/components/schemas/ResourceId'
+    AssignedAttributeIdPathParameter:
+      name: assignedAttributeId
+      in: path
+      description: Id of the assigned attribute to an agent
+      required: true
+      style: simple
+      explode: false
+      schema:
+        $ref: '#/components/schemas/ResourceId'
+    ItemIdPathParameter:
+      name: itemId
+      in: path
+      description: Id of the item in the numeric attribute.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        $ref: '#/components/schemas/ResourceId'
+    TaskIdPathParameter:
+      name: taskId
+      in: path
+      description: Id of the task.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        $ref: '#/components/schemas/ResourceId'
+    PageCursorQueryParameter:
+      name: pageCursor
+      in: query
+      description: |
+        The value returned by the previous page response in "continuationToken" attribute; indicates that this is a continuation of a prior list call, and that the system should return the next page of data. If not set then a service will return the first page of data
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    PageLimitQueryParameter:
+      name: pageLimit
+      in: query
+      description: Maximum number of items to return per page. Service may return
+        less items than indicated.
+      required: false
+      style: form
+      explode: true
+      schema:
+        maximum: 1000
+        minimum: 1
+        type: integer
+        format: int32
+        example: 10
+        default: 100
+    SortQueryParameter:
+      name: sort
+      in: query
+      description: |
+        Field to sort by. Use '-' to indicate descending order
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        example: "-id1,id2"
+    FilterQueryParameter:
+      name: filter
+      in: query
+      description: |
+        RSQL query
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        example: distributionAlgorithm==LONGEST_READY_TIME
+    IfMatchHeaderParameter:
+      name: If-Match
+      in: header
+      description: |
+        Strong ETag value validator of the resource. It is used for concurrent modification protection of a resource. Value must be equals to the latest version of the resource returned by service. If the resource is modified by a concurrent request the actual version must be retrieved from service. We only perform version check if the header is provided.
+      required: false
+      style: simple
+      explode: false
+      schema:
+        type: string
+        example: '"686897696a7c876b7e"'
+    InteractionIdQueryParameter:
+      name: interactionId
+      in: query
+      description: Interaction Id of tasks that should be returned.
+      required: false
+      style: form
+      explode: true
+      schema:
+        $ref: '#/components/schemas/ResourceId'
+    TaskStateOptionalQueryParameter:
+      name: state
+      in: query
+      description: Task state
+      required: false
+      style: form
+      explode: true
+      schema:
+        $ref: '#/components/schemas/TaskState'
+    QueueIdQueryParameter:
+      name: queueId
+      in: query
+      description: A queue id.
+      required: true
+      style: form
+      explode: true
+      schema:
+        maxLength: 36
+        minLength: 1
+        type: string
+    QueueIdOptionalQueryParameter:
+      name: queueId
+      in: query
+      description: A queue id.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    IncludeDownloadInfoQueryParameter:
+      name: includeDownloadInfo
+      in: query
+      description: "If set to false, the response will not contain the download info\
+        \ for the routing rule."
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: boolean
+    QueueIdsOptionalQueryParameter:
+      name: queueIds
+      in: query
+      description: A comma-separated list of queue ids.
+      required: false
+      style: form
+      explode: false
+      schema:
+        maxItems: 25
+        type: array
+        items:
+          maxLength: 36
+          minLength: 1
+          pattern: "^[0-9A-Za-z_-]{1,36}$"
+          type: string
+    QueueFilterQueryParameter:
+      name: filter
+      in: query
+      description: |
+        RSQL query filter. Filter argument that does not contain any reserved character or a white space can be unquoted, other arguments must be enclosed in single or double quotes. Available fields for filter are: * 'name' - filter attributes by type: filter=name=='queue num*"
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        example: name=='queue num*
+  examples:
+    QueueInvalidParameter:
+      summary: Invalid queue request input
+      value:
+        traceId: 123e4567-e89b-12d3-a456-426614174000
+        details:
+        - code: ACD-00000001
+          message: Queue configuration is invalid. Please review the provided fields.
+    QueueDependencyInvalidState:
+      summary: Invalid dependency state
+      value:
+        traceId: 123e4567-e89b-12d3-a456-426614174000
+        details:
+        - code: ACD-00004003
+          message: "The skill is currently in use (e.g., by an IVR). Please remove\
+            \ the dependency first."
+    QueueNameAlreadyExists:
+      summary: Queue name already exists
+      value:
+        traceId: 123e4567-e89b-12d3-a456-426614174000
+        details:
+        - code: ACD-00004091
+          message: A queue with this name already exists. Please choose a different
+            name.
+    QueueDependencyNameAlreadyExists:
+      summary: Dependency name already exists
+      value:
+        traceId: 123e4567-e89b-12d3-a456-426614174000
+        details:
+        - code: ACD-00004092
+          message: A skill with this name already exists. Choose a new name or delete
+            the existing one.
+    QueueDependencyOperationFailed:
+      summary: Dependency operation failed
+      value:
+        traceId: 123e4567-e89b-12d3-a456-426614174000
+        details:
+        - code: ACD-00004241
+          message: An error occurred while creating the skill. Please retry or manually
+            delete the skill.
+    QueueDependencyMappingOperationFailed:
+      summary: Dependency mapping operation failed
+      value:
+        traceId: 123e4567-e89b-12d3-a456-426614174000
+        details:
+        - code: ACD-00004242
+          message: An error occurred while creating the mapping. Please retry or manually
+            delete the queue and skill.
+  headers:
+    ETag:
+      description: Resource version tag.
+      required: false
+      style: simple
+      explode: false
+      schema:
+        maxLength: 64
+        minLength: 1
+        type: string

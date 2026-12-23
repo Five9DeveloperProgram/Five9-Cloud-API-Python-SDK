@@ -1,0 +1,823 @@
+openapi: 3.0.3
+info:
+  title: Region and Time Zone API
+  description: "Use the Region and Time Zone API to configure time zone and region\
+    \ lookup settings for a domain \nand to retrieve supported countries, states,\
+    \ and provinces.\n"
+  contact:
+    name: Five9 Support
+    url: https://community.five9.com/
+  license:
+    name: Five9
+  version: 1.38.1
+  x-five9-release-stage: beta
+servers:
+- url: https://api.prod.us.five9.net
+  description: API endpoint for US production domains
+- url: https://api.alpha.us.five9.net
+  description: API base endpoint for US alpha domains
+- url: https://api.prod.ca.five9.net
+  description: API base endpoint for CA production domains
+- url: https://api.prod.eu.five9.net
+  description: API base endpoint for EU production domains
+- url: https://api.prod.in.five9.net
+  description: API base endpoint for India production domains
+- url: https://api.prod.uk.five9.net
+  description: API base endpoint for UK production domains
+tags:
+- name: states-provinces
+  description: "Manage and retrieve the states and provinces supported for a domain.\
+    \ Use these endpoints to return valid subdivisions (for example, U.S. states or\
+    \ Canadian provinces) with their codes and names."
+- name: country-codes
+  description: Retrieve supported countries and their ISO codes. Use these endpoints
+    to return country names and codes for validation or standardization.
+- name: timezone-lookup
+  description: "Configure and retrieve time zone lookup settings for a domain. Use\
+    \ these endpoints to control whether time zones are determined by phone number,\
+    \ zip/postal code, or region."
+- name: region-lookup
+  description: Configure and retrieve region lookup settings for a domain. Use these
+    endpoints to specify whether regions are resolved directly or combined with phone
+    number or zip/postal code.
+paths:
+  /lists/v1/country-codes:
+    get:
+      tags:
+      - country-codes
+      summary: List countries and codes
+      description: Retrieve all supported countries with their ISO codes.
+      operationId: listCountryCodes
+      parameters:
+      - name: sort
+        in: query
+        description: Name of the property to sort the results by. <br />Multiple property
+          names cannot be used as the sort attribute due to their storage representation
+          in the database.<br /><br /><b>For example:</b> sort=country
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: pageCursor
+        in: query
+        description: An arbitrary string that allows server to continue processing
+          of the query for the next page. API consumer does not need to understand
+          this value only that it must be returned to the server to retrieve the next
+          page.<br/>See <i>Paging.nextCursorPage</i>.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: MTAxNTExOTQ1MjAwNzI5NDE=
+      - name: pageLimit
+        in: query
+        description: Max number of items to return.
+        required: false
+        style: form
+        explode: true
+        schema:
+          maximum: 400
+          minimum: 1
+          type: integer
+          default: 100
+      - name: filter
+        in: query
+        description: It takes a REST Query Language (RSQL) string. It can filter based
+          on the property of the schema.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Collection of Country codes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountryCodesPage'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /lists/v1/domains/{domainId}/states-or-provinces:
+    get:
+      tags:
+      - states-provinces
+      summary: List states and provinces
+      description: Retrieve supported states and provinces for the specified domain.
+      operationId: listStatesProvinces
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: pageCursor
+        in: query
+        description: An arbitrary string that allows server to continue processing
+          of the query for the next page. API consumer does not need to understand
+          this value only that it must be returned to the server to retrieve the next
+          page.<br/>See <i>Paging.nextCursorPage</i>.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: MTAxNTExOTQ1MjAwNzI5NDE=
+      - name: pageLimit
+        in: query
+        description: Max number of items to return.
+        required: false
+        style: form
+        explode: true
+        schema:
+          maximum: 400
+          minimum: 1
+          type: integer
+          default: 100
+      responses:
+        "200":
+          description: Collection of states and provinces used in the system
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatesProvincesPage'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /lists/v1/domains/{domainId}/timezone-lookup:
+    get:
+      tags:
+      - timezone-lookup
+      summary: Get time zone lookup settings
+      description: Returns the timezone lookup settings for the specified domain.
+      operationId: retrieveDomainTimezoneLookup
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The domain's timezone lookup settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DomainTimezoneLookup'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    put:
+      tags:
+      - timezone-lookup
+      summary: Update Timezone lookup settings
+      description: Updates the timezone lookup settings for a domain
+      operationId: updateDomainTimezoneLookup
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        description: "The request header that is used to make a conditional requests\
+          \ to update or delete the resource. <br />The 'If-Match' request header\
+          \ value(s) must match the conditional 'ETag' value, obtained from the GET\
+          \ response to the resource. <br/>To force an unconditional update/delete,\
+          \ do NOT set the 'If-Match' header in the request or set it to the wildcard\
+          \ value (*) without quotes. <br />NOTE: The 'If-Match' request header values\
+          \ must be wrapped in quotes, except for the special asterisk (*) wildcard\
+          \ value that can be used to match any resource. <br/>NOTE: The weak entity-tags\
+          \ are NOT allowed in the 'If-Match' request header by this API implementation,\
+          \ since they will never be matched.<br/>"
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          default: '*'
+        examples:
+          single-value:
+            description: "A single value to match against, wrapped in quotes."
+            value: "If-Match: \"gyc13a654329c89090ef5b2c3930249c76ca92d62d\""
+          multiple-values:
+            description: "Multiple values to match against, each wrapped in quotes."
+            value: "If-Match: \"17ab83\", \"54ed81\", \"7872vd\""
+          wildcard:
+            description: "The asterisk is a special value that can be used to match\
+              \ any resource. <br />NOTE: Must NOT be wrapped in quotes."
+            value: "If-Match: *"
+      requestBody:
+        description: The timezone lookup setting to update for a domain
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DomainTimezoneLookup'
+        required: true
+      responses:
+        "200":
+          description: The domain's updated timezone lookup settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DomainTimezoneLookup'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+  /lists/v1/domains/{domainId}/region-lookup:
+    get:
+      tags:
+      - region-lookup
+      summary: Get region lookup method
+      description: Returns the region lookup method for the specified domain.
+      operationId: retrieveDomainRegionLookup
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The domain's region lookup method
+          headers:
+            schema:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DomainRegionLookup'
+        "400":
+          description: Indicates error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    put:
+      tags:
+      - region-lookup
+      summary: Update the region lookup method
+      description: Update the region lookup method for a domain
+      operationId: updateDomainRegionLookup
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        description: "The request header that is used to make a conditional requests\
+          \ to update or delete the resource. <br />The 'If-Match' request header\
+          \ value(s) must match the conditional 'ETag' value, obtained from the GET\
+          \ response to the resource. <br/>To force an unconditional update/delete,\
+          \ do NOT set the 'If-Match' header in the request or set it to the wildcard\
+          \ value (*) without quotes. <br />NOTE: The 'If-Match' request header values\
+          \ must be wrapped in quotes, except for the special asterisk (*) wildcard\
+          \ value that can be used to match any resource. <br/>NOTE: The weak entity-tags\
+          \ are NOT allowed in the 'If-Match' request header by this API implementation,\
+          \ since they will never be matched.<br/>"
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          default: '*'
+        examples:
+          single-value:
+            description: "A single value to match against, wrapped in quotes."
+            value: "If-Match: \"gyc13a654329c89090ef5b2c3930249c76ca92d62d\""
+          multiple-values:
+            description: "Multiple values to match against, each wrapped in quotes."
+            value: "If-Match: \"17ab83\", \"54ed81\", \"7872vd\""
+          wildcard:
+            description: "The asterisk is a special value that can be used to match\
+              \ any resource. <br />NOTE: Must NOT be wrapped in quotes."
+            value: "If-Match: *"
+      requestBody:
+        description: The region lookup method to update for a domain.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DomainRegionLookup'
+        required: true
+      responses:
+        "200":
+          description: The domain's updated region lookup method
+          headers:
+            schema:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DomainRegionLookup'
+        "400":
+          description: Indicates error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+components:
+  schemas:
+    CountryCode:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Name of the Country
+        code:
+          type: string
+          description: Code for this country
+      description: Country name and its code
+      readOnly: true
+    CountryCodesPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountryCode'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    StatesProvincesPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StateProvince'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    DomainTimezoneLookup:
+      required:
+      - settings
+      type: object
+      properties:
+        domain:
+          $ref: '#/components/schemas/DomainRef'
+        settings:
+          pattern: ^(PHONE_NUMBER|POSTCODE_THEN_PHONE_NUMBER|REGION_THEN_PHONE_NUMBER)$
+          type: string
+          description: |
+            A domain's timezone lookup setting value.
+            Acceptable values are: [PHONE_NUMBER], [POSTCODE_THEN_PHONE_NUMBER], [REGION_THEN_PHONE_NUMBER].
+          nullable: false
+          example: PHONE_NUMBER
+    DomainRegionLookup:
+      required:
+      - settings
+      type: object
+      properties:
+        domain:
+          $ref: '#/components/schemas/DomainRef'
+        settings:
+          pattern: ^(REGION|REGION_THEN_PHONE_NUMBER|REGION_THEN_POSTCODE)$
+          type: string
+          description: "Region lookup method for a domain. \nAcceptable values are:\
+            \ [REGION], [REGION_THEN_PHONE_NUMBER], [REGION_THEN_POSTCODE].\n"
+          example: REGION
+      description: A domain's region lookup method.
+    DomainRef:
+      type: object
+      properties:
+        domainId:
+          maxLength: 36
+          minLength: 1
+          pattern: "^[0-9A-Za-z_-]{1,36}$"
+          type: string
+          description: Unique domain ID.
+        uri:
+          $ref: '#/components/schemas/ResourceURI'
+      description: ID and URI of domain
+      readOnly: true
+    ResourceURI:
+      type: string
+      description: Unique resource URI.
+      format: uri
+    StateProvince:
+      required:
+      - countryCode
+      - name
+      type: object
+      properties:
+        id:
+          maxLength: 10
+          minLength: 1
+          type: string
+          description: The country-state-province code as per ISO 3166-2.
+        name:
+          maxLength: 250
+          minLength: 1
+          type: string
+          description: The name of the state or province.
+        shortName:
+          maxLength: 10
+          minLength: 1
+          type: string
+          description: A short name for the state or province. Ex. CA
+          readOnly: true
+        countryCode:
+          maxLength: 10
+          minLength: 1
+          type: string
+          description: The code of the country this state or province belongs.
+    Paging:
+      type: object
+      properties:
+        next:
+          type: string
+          description: "URI of the next page; if value is not included in response,\
+            \ this is the last page."
+        pageLimit:
+          type: integer
+          description: Page limit that was effectively used for this page.
+    HttpError:
+      required:
+      - traceId
+      type: object
+      properties:
+        traceId:
+          type: string
+          description: A tracing identifier to allow the message as received by a
+            client to be correlated with the error messages on the server.
+        details:
+          type: array
+          description: Additional details that indicates the cause of the error.
+          example: []
+          items:
+            $ref: '#/components/schemas/HttpErrorDetail'
+    HttpErrorDetail:
+      required:
+      - code
+      - message
+      type: object
+      properties:
+        code:
+          type: string
+          description: Error code associated to the error detail.
+        message:
+          type: string
+          description: Error message associated to the error detail.
+        path:
+          type: string
+          description: "Path to the path parameter, query parameter, request object\
+            \ or attribute that caused this error detail."
+        invalidValue:
+          type: string
+          description: The value of the item that caused the error.
+  responses:
+    BadRequest:
+      description: Indicates error in the client request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    Unauthorized:
+      description: Authentication error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    NotFound:
+      description: The specified resource was not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    Forbidden:
+      description: The request could not be authorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    TooManyRequests:
+      description: The server has received too many requests
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    ServerError:
+      description: An unexpected error has occurred and processing cannot continue
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    ServiceUnavailable:
+      description: "Service unavailable, retry the request only after `RetryAfter`\
+        \ if present"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+  parameters:
+    DomainId:
+      name: domainId
+      in: path
+      description: Id of the domain
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+    PageCursor:
+      name: pageCursor
+      in: query
+      description: An arbitrary string that allows server to continue processing of
+        the query for the next page. API consumer does not need to understand this
+        value only that it must be returned to the server to retrieve the next page.<br/>See
+        <i>Paging.nextCursorPage</i>.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        example: MTAxNTExOTQ1MjAwNzI5NDE=
+    PageLimit:
+      name: pageLimit
+      in: query
+      description: Max number of items to return.
+      required: false
+      style: form
+      explode: true
+      schema:
+        maximum: 400
+        minimum: 1
+        type: integer
+        default: 100
+    Sort:
+      name: sort
+      in: query
+      description: Name of the property to sort the results by. <br />Multiple property
+        names cannot be used as the sort attribute due to their storage representation
+        in the database.<br /><br /><b>For example:</b> sort=country
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    Filter:
+      name: filter
+      in: query
+      description: It takes a REST Query Language (RSQL) string. It can filter based
+        on the property of the schema.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    If-Match:
+      name: If-Match
+      in: header
+      description: "The request header that is used to make a conditional requests\
+        \ to update or delete the resource. <br />The 'If-Match' request header value(s)\
+        \ must match the conditional 'ETag' value, obtained from the GET response\
+        \ to the resource. <br/>To force an unconditional update/delete, do NOT set\
+        \ the 'If-Match' header in the request or set it to the wildcard value (*)\
+        \ without quotes. <br />NOTE: The 'If-Match' request header values must be\
+        \ wrapped in quotes, except for the special asterisk (*) wildcard value that\
+        \ can be used to match any resource. <br/>NOTE: The weak entity-tags are NOT\
+        \ allowed in the 'If-Match' request header by this API implementation, since\
+        \ they will never be matched.<br/>"
+      required: false
+      style: simple
+      explode: false
+      schema:
+        type: string
+        default: '*'
+      examples:
+        single-value:
+          description: "A single value to match against, wrapped in quotes."
+          value: "If-Match: \"gyc13a654329c89090ef5b2c3930249c76ca92d62d\""
+        multiple-values:
+          description: "Multiple values to match against, each wrapped in quotes."
+          value: "If-Match: \"17ab83\", \"54ed81\", \"7872vd\""
+        wildcard:
+          description: "The asterisk is a special value that can be used to match\
+            \ any resource. <br />NOTE: Must NOT be wrapped in quotes."
+          value: "If-Match: *"
+  headers:
+    ETag:
+      description: The ETag (or entity tag) HTTP response header is an identifier
+        for a specific version of a resource.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string

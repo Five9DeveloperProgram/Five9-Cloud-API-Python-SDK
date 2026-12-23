@@ -1,0 +1,1714 @@
+openapi: 3.0.3
+info:
+  title: Upload Contacts API
+  description: "The Upload Contacts API allows you to manage contact records across\
+    \ a domain. You can add, update, and delete \ncontacts directly or through remote\
+    \ files, and schedule recurring contact operations.\n"
+  contact:
+    name: Five9 Support
+    url: https://community.five9.com/
+  license:
+    name: Five9
+  version: 1.38.1
+  x-five9-release-stage: beta
+servers:
+- url: https://api.prod.us.five9.net
+  description: API endpoint for US production domains
+- url: https://api.alpha.us.five9.net
+  description: API base endpoint for US alpha domains
+- url: https://api.prod.ca.five9.net
+  description: API base endpoint for CA production domains
+- url: https://api.prod.eu.five9.net
+  description: API base endpoint for EU production domains
+- url: https://api.prod.in.five9.net
+  description: API base endpoint for India production domains
+- url: https://api.prod.uk.five9.net
+  description: API base endpoint for UK production domains
+tags:
+- name: contacts-operations
+  description: "Use these endpoints to add, update, or remove contact records"
+- name: contacts-schedules
+  description: Use these endpoints to return the schedules associated to contacts
+paths:
+  /lists/v1/domains/{domainId}/contacts:fast-upload-inline:
+    post:
+      tags:
+      - contacts-operations
+      - fast-operations
+      - upload-operations
+      summary: Rapidly add/update records in JSON format in the contact database
+      description: "Send contact records in a JSON array. For best performance, we\
+        \ recommend adding up to 200 records. You can add new records or update existing\
+        \ ones based on your \nconfiguration. Use the returned operation ID to check\
+        \ the update status with \nGET /data-operations/{dataOperationId}.\n"
+      operationId: uploadToContactsFast
+      parameters:
+      - name: domainId
+        in: path
+        description: The identifier of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadToContactsFastRequest'
+      responses:
+        "202":
+          description: Returns operation identifier
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationIdentifier'
+        "400":
+          description: Indicates error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    x-five9-release-stage: beta
+  /lists/v1/domains/{domainId}/contacts:upload-remote:
+    post:
+      tags:
+      - contacts-operations
+      - remote-operations
+      - upload-operations
+      summary: Upload or update contacts using a remote CSV file
+      description: "Provide a remote CSV file. The system processes the file to add\
+        \ or update contact records. \nThis method does not return an operation ID.\
+        \ You can optionally set an email or callback to receive results.\n"
+      operationId: uploadToContactsUsingRemote
+      parameters:
+      - name: domainId
+        in: path
+        description: The identifier of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadToContactsUsingRemoteRequest'
+      responses:
+        "202":
+          description: Returns operation identifier
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationIdentifier'
+        "400":
+          description: Indicates error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    x-five9-release-stage: beta
+  /lists/v1/domains/{domainId}/contacts:delete-remote:
+    post:
+      tags:
+      - contacts-operations
+      - remote-operations
+      - delete-operations
+      summary: Delete contact records using a remote file
+      description: "Use a remote CSV file (e.g., via FTP) to delete contact records.\
+        \ This method does not return an operation ID. \nYou can set an email or callback\
+        \ to receive the operation result.\n"
+      operationId: deleteFromContactsUsingRemote
+      parameters:
+      - name: domainId
+        in: path
+        description: The identifier of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteFromContactsUsingRemoteRequest'
+      responses:
+        "202":
+          description: Returns operation identifier
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationIdentifier'
+        "400":
+          description: Indicates error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    x-five9-release-stage: beta
+  /lists/v1/domains/{domainId}/contacts/operations/{operationId}:
+    get:
+      tags:
+      - contacts-operations
+      - operation-results
+      summary: Get the status of a contact operation
+      description: "Retrieve the status and result of a contact operation by its ID.\
+        \ If the operation has finished, the response \nincludes its outcome.\n"
+      operationId: getContactsOperationResult
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: operationId
+        in: path
+        description: The identifier of the operation
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Returns operation result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationResult'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    x-five9-release-stage: beta
+  /lists/v1/domains/{domainId}/contacts/schedules:
+    get:
+      tags:
+      - contacts-schedules
+      summary: List contact upload schedules
+      description: Retrieve the list of contact upload schedules associated with the
+        specified domain
+      operationId: listContactsSchedules
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: pageCursor
+        in: query
+        description: An arbitrary string that allows server to continue processing
+          of the query for the next page. API consumer does not need to understand
+          this value only that it must be returned to the server to retrieve the next
+          page.<br/>See <i>Paging.nextCursorPage</i>.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: MTAxNTExOTQ1MjAwNzI5NDE=
+      - name: pageLimit
+        in: query
+        description: Max number of items to return.
+        required: false
+        style: form
+        explode: true
+        schema:
+          maximum: 400
+          minimum: 1
+          type: integer
+          default: 100
+      - name: sort
+        in: query
+        description: Name of the property to sort the results by. <br />Multiple property
+          names cannot be used as the sort attribute due to their storage representation
+          in the database.<br /><br /><b>For example:</b> sort=country
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: filter
+        in: query
+        description: It takes a REST Query Language (RSQL) string. It can filter based
+          on the property of the schema.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Collection of existing contacts schedules.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactsSchedulesPage'
+        "400":
+          description: Indicates error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    post:
+      tags:
+      - contacts-schedules
+      summary: Create a contact upload schedule
+      description: Create a new contact schedule to automate remote uploads or deletions
+      operationId: createContactsSchedule
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        description: Request body
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactsSchedule'
+        required: true
+      responses:
+        "201":
+          description: Successfully created the contacts schedule.
+          headers:
+            schema:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactsSchedule'
+        "400":
+          description: Indicates error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    x-five9-release-stage: beta
+  /lists/v1/domains/{domainId}/contacts/schedules:cancel:
+    post:
+      tags:
+      - contacts-schedules
+      summary: Cancel all contact schedules
+      description: Cancel all contact upload schedules for the specified domain
+      operationId: cancelContactsSchedules
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Successfully cancelled the contacts schedules.
+          content: {}
+        "400":
+          description: Indicates error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    x-five9-release-stage: beta
+  /lists/v1/domains/{domainId}/contacts/schedules/{scheduleId}:
+    get:
+      tags:
+      - contacts-schedules
+      summary: Get a contact schedule by ID
+      description: Returns the contacts schedule for the given ID.
+      operationId: retrieveContactsSchedule
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: scheduleId
+        in: path
+        description: The identifier of the schedule
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: A contacts schedule.
+          headers:
+            schema:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactsSchedule'
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    put:
+      tags:
+      - contacts-schedules
+      summary: Update a contact schedule by ID
+      description: Update the contact schedule settings for the given ID.
+      operationId: updateContactsSchedule
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: scheduleId
+        in: path
+        description: The identifier of the schedule
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        description: "The request header that is used to make a conditional requests\
+          \ to update or delete the resource. <br />The 'If-Match' request header\
+          \ value(s) must match the conditional 'ETag' value, obtained from the GET\
+          \ response to the resource. <br/>To force an unconditional update/delete,\
+          \ do NOT set the 'If-Match' header in the request or set it to the wildcard\
+          \ value (*) without quotes. <br />NOTE: The 'If-Match' request header values\
+          \ must be wrapped in quotes, except for the special asterisk (*) wildcard\
+          \ value that can be used to match any resource. <br/>NOTE: The weak entity-tags\
+          \ are NOT allowed in the 'If-Match' request header by this API implementation,\
+          \ since they will never be matched.<br/>"
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          default: '*'
+        examples:
+          single-value:
+            description: "A single value to match against, wrapped in quotes."
+            value: "If-Match: \"gyc13a654329c89090ef5b2c3930249c76ca92d62d\""
+          multiple-values:
+            description: "Multiple values to match against, each wrapped in quotes."
+            value: "If-Match: \"17ab83\", \"54ed81\", \"7872vd\""
+          wildcard:
+            description: "The asterisk is a special value that can be used to match\
+              \ any resource. <br />NOTE: Must NOT be wrapped in quotes."
+            value: "If-Match: *"
+      requestBody:
+        description: request
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactsSchedule'
+        required: true
+      responses:
+        "200":
+          description: Updated the contacts schedule.
+          headers:
+            schema:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactsSchedule'
+        "400":
+          description: Indicates error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    delete:
+      tags:
+      - contacts-schedules
+      summary: Delete a contact schedule by ID
+      description: Deletes the contacts schedule for the given ID.
+      operationId: deleteContactsSchedule
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: scheduleId
+        in: path
+        description: The identifier of the schedule
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: If-Match
+        in: header
+        description: "The request header that is used to make a conditional requests\
+          \ to update or delete the resource. <br />The 'If-Match' request header\
+          \ value(s) must match the conditional 'ETag' value, obtained from the GET\
+          \ response to the resource. <br/>To force an unconditional update/delete,\
+          \ do NOT set the 'If-Match' header in the request or set it to the wildcard\
+          \ value (*) without quotes. <br />NOTE: The 'If-Match' request header values\
+          \ must be wrapped in quotes, except for the special asterisk (*) wildcard\
+          \ value that can be used to match any resource. <br/>NOTE: The weak entity-tags\
+          \ are NOT allowed in the 'If-Match' request header by this API implementation,\
+          \ since they will never be matched.<br/>"
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+          default: '*'
+        examples:
+          single-value:
+            description: "A single value to match against, wrapped in quotes."
+            value: "If-Match: \"gyc13a654329c89090ef5b2c3930249c76ca92d62d\""
+          multiple-values:
+            description: "Multiple values to match against, each wrapped in quotes."
+            value: "If-Match: \"17ab83\", \"54ed81\", \"7872vd\""
+          wildcard:
+            description: "The asterisk is a special value that can be used to match\
+              \ any resource. <br />NOTE: Must NOT be wrapped in quotes."
+            value: "If-Match: *"
+      responses:
+        "204":
+          description: Contacts schedule deleted successfully.
+          content: {}
+        "400":
+          description: Indicates error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    x-five9-release-stage: beta
+  /lists/v1/domains/{domainId}/contacts/schedules/{scheduleId}:enable:
+    post:
+      tags:
+      - contacts-schedules
+      summary: Enable a contact schedule by ID
+      description: Enables the contacts schedule for the given ID.
+      operationId: enableContactsSchedule
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: scheduleId
+        in: path
+        description: The identifier of the schedule
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Successfully enabled the contacts schedule.
+          content: {}
+        "400":
+          description: Indicates error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    x-five9-release-stage: beta
+  /lists/v1/domains/{domainId}/contacts/schedules/{scheduleId}:disable:
+    post:
+      tags:
+      - contacts-schedules
+      summary: Disable a contact schedule by ID
+      description: Disables the contacts schedule for the given ID.
+      operationId: disableContactsSchedule
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: scheduleId
+        in: path
+        description: The identifier of the schedule
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Successfully disabled the contacts schedule.
+          content: {}
+        "400":
+          description: Indicates error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    x-five9-release-stage: beta
+  /lists/v1/domains/{domainId}/contacts/schedules/{scheduleId}:cancel:
+    post:
+      tags:
+      - contacts-schedules
+      summary: Cancel a contact schedule by ID
+      description: Cancels the contacts schedule for the given ID.
+      operationId: cancelContactsSchedule
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: scheduleId
+        in: path
+        description: The identifier of the schedule
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Successfully cancelled the contacts schedule.
+          content: {}
+        "400":
+          description: Indicates error in the client request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: The request could not be authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: The server has received too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: An unexpected error has occurred and processing cannot continue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+    x-five9-release-stage: beta
+components:
+  schemas:
+    UploadToContactsFastRequest:
+      required:
+      - commonSettings
+      - contactsUpdateSettings
+      - data
+      type: object
+      properties:
+        commonSettings:
+          $ref: '#/components/schemas/CommonOperationSettings'
+        contactsUpdateSettings:
+          $ref: '#/components/schemas/ContactsUpdateSettings'
+        data:
+          $ref: '#/components/schemas/FastOperationData'
+      description: ""
+    UploadToContactsUsingRemoteRequest:
+      required:
+      - commonSettings
+      - contactsUpdateSettings
+      - remoteSourceSettings
+      type: object
+      properties:
+        commonSettings:
+          $ref: '#/components/schemas/CommonOperationSettings'
+        csvInputSettings:
+          $ref: '#/components/schemas/CsvInputSettings'
+        contactsUpdateSettings:
+          $ref: '#/components/schemas/ContactsUpdateSettings'
+        remoteSourceSettings:
+          $ref: '#/components/schemas/RemoteSourceSettings'
+      description: ""
+    DeleteFromContactsUsingRemoteRequest:
+      required:
+      - commonSettings
+      - contactsDeleteSettings
+      - remoteSourceSettings
+      type: object
+      properties:
+        commonSettings:
+          $ref: '#/components/schemas/CommonOperationSettings'
+        csvInputSettings:
+          $ref: '#/components/schemas/CsvInputSettings'
+        contactsDeleteSettings:
+          $ref: '#/components/schemas/ContactsDeleteSettings'
+        remoteSourceSettings:
+          $ref: '#/components/schemas/RemoteSourceSettings'
+      description: ""
+    ContactsSchedulesPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContactsSchedule'
+        paging:
+          $ref: '#/components/schemas/Paging'
+    ContactsSchedule:
+      required:
+      - commonSettings
+      - remoteSourceSettings
+      - scheduleSettings
+      type: object
+      properties:
+        name:
+          maxLength: 250
+          minLength: 1
+          type: string
+          description: The name of this object.
+        scheduleId:
+          type: string
+          description: "<b>[Output Only]</b> The unique identifier for this schedule."
+          readOnly: true
+        uploadState:
+          pattern: ^(SCHEDULED|RUNNING|OVERDUE)$
+          type: string
+          description: "<b>[Output Only]</b> The state of the scheduled upload.<br\
+            \ />Possible values are:<br /><ul><li><b>SCHEDULED</b> - The scheduled\
+            \ upload is scheduled to run.</li><li><b>RUNNING</b> - The scheduled upload\
+            \ is running.</li><li><b>OVERDUE</b> - The scheduled upload is overdue.</li></ul><br\
+            \ />Acceptable values are: [SCHEDULED], [RUNNING], [OVERDUE]."
+          readOnly: true
+          example: RUNNING
+        enabled:
+          type: boolean
+          description: "<b>[Output Only]</b> The activation status of the scheduled\
+            \ upload.<ol> <li>True - The schedule is enabled.</li> <li>False - The\
+            \ schedule is disabled.</li> </ol>."
+          readOnly: true
+        actionType:
+          pattern: ^(UPDATE|REMOVE)$
+          type: string
+          description: The action to perform on the contacts. Possible actions are
+            UPDATE or REMOVE. This property is not provided by the user and its value   depends
+            on which one of updateAction or removeAction properties have a value.
+          readOnly: true
+          default: UPDATE
+        csvInputSettings:
+          $ref: '#/components/schemas/CsvInputSettings'
+        scheduleSettings:
+          $ref: '#/components/schemas/ScheduleSettings'
+        commonSettings:
+          $ref: '#/components/schemas/CommonOperationSettingsSchedule'
+        contactsUpdateSettings:
+          $ref: '#/components/schemas/ContactsUpdateSettings'
+        contactsDeleteSettings:
+          $ref: '#/components/schemas/ContactsDeleteSettings'
+        remoteSourceSettings:
+          $ref: '#/components/schemas/RemoteSourceSettings'
+        uri:
+          type: string
+          description: "<b>[Output Only]</b> The URI reference to this entity."
+          format: uri
+          readOnly: true
+      description: The schedule for managing contact records using remote file upload.
+    ResourceURI:
+      type: string
+      description: Unique resource URI.
+      format: uri
+    Paging:
+      type: object
+      properties:
+        next:
+          type: string
+          description: "URI of the next page; if value is not included in response,\
+            \ this is the last page."
+        pageLimit:
+          type: integer
+          description: Page limit that was effectively used for this page.
+    EntityReference:
+      required:
+      - id
+      type: object
+      properties:
+        id:
+          minLength: 1
+          type: string
+          description: The unique identifier for this entity.
+          nullable: false
+        uri:
+          type: string
+          description: "<b>[Output Only]</b> The URI reference to this entity."
+          format: uri
+          readOnly: true
+      description: The reference to an entity.
+    OperationIdentifier:
+      type: object
+      properties:
+        operationId:
+          type: string
+          description: Identifier for requested data operation.
+          example: 456789ab-cdef-fedc-ba98-765432100123
+        uri:
+          $ref: '#/components/schemas/ResourceURI'
+      description: |
+        Identifier and URI of the requested data operation.
+        Can be used to check operation status and result.
+      readOnly: true
+    OperationResult:
+      type: object
+      properties:
+        operationId:
+          type: string
+          description: ""
+          example: 456789ab-cdef-fedc-ba98-765432100123
+        operationType:
+          type: string
+          description: "One of: '' (empty string), CONTACTS, LIST, DISPOSITIONS, FAST_CONTACTS,\
+            \ FAST_LIST, FAST_DISPOSITIONS, LIST_BY_CONTACT_ID"
+          example: LIST
+        ready:
+          type: boolean
+          description: ""
+          example: true
+      description: ""
+      discriminator:
+        propertyName: operationType
+        mapping:
+          ? ""
+          : '#/components/schemas/OperationResult'
+          LIST: '#/components/schemas/ListOperationResult'
+          CONTACTS: '#/components/schemas/ContactsOperationResult'
+          DISPOSITIONS: '#/components/schemas/DispositionsOperationResult'
+          FAST_LIST: '#/components/schemas/FastListOperationResult'
+          FAST_CONTACTS: '#/components/schemas/FastContactsOperationResult'
+          FAST_DISPOSITIONS: '#/components/schemas/FastDispositionsOperationResult'
+          LIST_BY_CONTACT_ID: '#/components/schemas/ListByContactIdOperationResult'
+    CommonOperationSettings:
+      required:
+      - fieldMappings
+      type: object
+      properties:
+        fieldMappings:
+          type: array
+          description: |
+            Mapping of the column number to the field name in the contact database
+          example: []
+          items:
+            $ref: '#/components/schemas/FieldMappingEntry'
+        reportEmails:
+          maxItems: 1000
+          type: array
+          description: The list of email addresses to notify about the operation execution.
+          example:
+          - report1@example.com
+          - report2@gmail.com
+          items:
+            type: string
+        countryCallingCodeId:
+          type: string
+          description: The id of a telephone country code. Country codes follow ITU-T
+            standards E.123 and E.164. To unset and not have any value use an empty
+            JSON object in a PUT request.
+        dataFormatErrorAction:
+          pattern: ^(REPORT_AS_ERROR|TREAT_AS_BLANK)$
+          type: string
+          description: "The action to perform when a data type format error is encountered.<ol>\
+            \ <li> <b>REPORT_AS_ERROR</b> - Report the error and do not add the contact\
+            \ record to the list. </li><li> <b>TREAT_AS_BLANK</b> - Treat the error\
+            \ as a blank value and add the contact record to the list. </li> </ol>\
+            \ <br />Acceptable values are: [REPORT_AS_ERROR], [TREAT_AS_BLANK]."
+          example: REPORT_AS_ERROR
+        callbackSettings:
+          $ref: '#/components/schemas/CallbackSettings'
+        timezone:
+          type: string
+      description: General settings used in almost all operations
+    CommonOperationSettingsSchedule:
+      type: object
+      properties:
+        reportEmails:
+          maxItems: 1000
+          type: array
+          description: The list of email addresses to notify about the operation execution.
+          example:
+          - report1@example.com
+          - report2@gmail.com
+          items:
+            type: string
+        countryCallingCodeId:
+          minLength: 1
+          type: string
+          description: The id of a telephone country code. Country codes follow ITU-T
+            standards E.123 and E.164. To unset and not have any value use an empty
+            JSON object in a PUT request.
+        dataFormatErrorAction:
+          pattern: ^(REPORT_AS_ERROR|TREAT_AS_BLANK)$
+          type: string
+          description: "The action to perform when a data type format error is encountered.<ol>\
+            \ <li> <b>REPORT_AS_ERROR</b> - Report the error and do not add the contact\
+            \ record to the list. </li><li> <b>TREAT_AS_BLANK</b> - Treat the error\
+            \ as a blank value and add the contact record to the list. </li> </ol>\
+            \ <br />Acceptable values are: [REPORT_AS_ERROR], [TREAT_AS_BLANK]."
+          example: REPORT_AS_ERROR
+        callbackSettings:
+          $ref: '#/components/schemas/CallbackSettings'
+        fieldMappings:
+          maxItems: 1000
+          minItems: 0
+          type: array
+          description: "The list of associations of the column number to the field\
+            \ name in the contact database. <br />[-] At least one association with\
+            \ the key field must be provided. <br />[-] The maximum number of key\
+            \ fields is [12]."
+          items:
+            $ref: '#/components/schemas/FieldMappingEntry'
+      description: General settings used in almost all operations
+    FastOperationData:
+      maxItems: 2000
+      minItems: 1
+      type: array
+      properties:
+        length:
+          type: integer
+      description: |
+        Bi-dimensional array to upload.
+        Each row corresponds to separate record.
+        Each column corresponds to the fieldMappings element specified in commonOperationSettings.
+        Depending on the skipHeaderLine setting, the first record may not be read.
+      items:
+        $ref: '#/components/schemas/FastOperationDataTuple'
+    FastOperationDataTuple:
+      type: array
+      properties:
+        length:
+          type: integer
+      items:
+        type: string
+    ContactsUpdateSettings:
+      required:
+      - contactsAddMode
+      - contactsUpdateMode
+      type: object
+      properties:
+        contactsAddMode:
+          type: string
+          description: |
+            Specifies whether a contact record is added to the contact database when new records in input data are detected. \
+            One of: \
+              ADD_NEW: Contact records are created in the contact database. \
+              DONT_ADD: No records are created in the contact database.
+          example: ADD_NEW
+        contactsUpdateMode:
+          type: string
+          description: |
+            Specifies how existing contact records should be updated. \
+            One of: \
+              UPDATE_ALL: Update all matched records. Can't be used in "fast" operations. \
+              UPDATE_SOLE_MATCHES: Update only if one matched record is found. \
+              UPDATE_FIRST: Update the first matched record. \
+              DONT_UPDATE: Do not update any record.
+          example: UPDATE_SOLE_MATCHES
+      description: Settings to update Contacts database.
+    ContactsDeleteSettings:
+      required:
+      - contactsDeleteMode
+      type: object
+      properties:
+        contactsDeleteMode:
+          type: string
+          description: |
+            Specifies how existing contact records should be deleted. \
+            One of: \
+            DELETE_ALL: Delete all records. Can't be used in "fast" operations. \
+            DELETE_SOLE_MATCHES: Delete only single matches. \
+            DELETE_EXCEPT_FIRST: Delete all records except the first matching record.
+          example: DELETE_SOLE_MATCHES
+      description: Settings to delete records from the contact database
+    CallbackSettings:
+      required:
+      - url
+      type: object
+      properties:
+        url:
+          type: string
+          description: |
+            URL to send callback message to
+          example: https://example.com/receiveOperationReport/
+        format:
+          type: string
+          description: |
+            Format of the callback message. One of: XML, JSON
+          example: JSON
+          default: JSON
+        authProfile:
+          $ref: '#/components/schemas/EntityReference'
+      description: Settings to configure callback request that is sent on operation
+        completion
+    FieldMappingEntry:
+      required:
+      - columnNumber
+      - fieldName
+      type: object
+      properties:
+        columnNumber:
+          minimum: 1
+          type: integer
+          description: Source data column number
+          example: 1
+        fieldName:
+          minLength: 1
+          type: string
+          description: Contact field name
+          example: first_name
+        key:
+          type: boolean
+          description: |
+            Whether this field is a key field used to associate source data line
+            with existing contact record
+          example: true
+          default: false
+      description: Association between contact field name and source data column number
+    RemoteSourceSettings:
+      required:
+      - authProfile
+      - protocol
+      - url
+      type: object
+      properties:
+        protocol:
+          pattern: ^(FTP|SFTP)$
+          type: string
+          description: |
+            Remote protocol. One of: FTP, SFTP # GCS
+          example: FTP
+        url:
+          type: string
+          description: Remote resource URL
+          example: ftp://server.name:8021/path/to/input-file.csv
+        authProfile:
+          $ref: '#/components/schemas/EntityReference'
+        ftpCredentials:
+          $ref: '#/components/schemas/FTPCredentials'
+        sftpCredentials:
+          $ref: '#/components/schemas/SFTPCredentials'
+      description: Remote source settings
+    FTPCredentials:
+      type: object
+      properties:
+        userName:
+          type: string
+          description: The username to establish a FTP connection
+        password:
+          type: string
+          description: The password to establish a FTP connection
+        hasPassword:
+          type: boolean
+          description: Specifies if the password is present or not.
+      description: The credentials to establish a FTP connection
+      readOnly: true
+      deprecated: true
+    SFTPCredentials:
+      type: object
+      properties:
+        userName:
+          type: string
+          description: The username to establish a SFTP connection
+        password:
+          type: string
+          description: The password to establish a SFTP connection
+        hasPassword:
+          type: boolean
+          description: Specifies if the password is present or not.
+        userKey:
+          type: string
+          description: The userKey to establish a SFTP connection
+        hasUserKey:
+          type: boolean
+          description: Specifies if the userKey is present or not.
+      description: The credentials to establish a SFTP connection
+      readOnly: true
+      deprecated: true
+    CsvInputSettings:
+      type: object
+      properties:
+        separator:
+          minLength: 1
+          type: string
+          description: CSV separator.
+          example: ","
+          default: ","
+        skipHeaderLine:
+          type: boolean
+          description: "If true, the first line is skipped from the data source."
+          default: false
+      description: CSV input settings.
+    HttpError:
+      required:
+      - traceId
+      type: object
+      properties:
+        traceId:
+          type: string
+          description: A tracing identifier to allow the message as received by a
+            client to be correlated with the error messages on the server.
+        details:
+          type: array
+          description: Additional details that indicates the cause of the error.
+          example: []
+          items:
+            $ref: '#/components/schemas/HttpErrorDetail'
+    HttpErrorDetail:
+      required:
+      - code
+      - message
+      type: object
+      properties:
+        code:
+          type: string
+          description: Error code associated to the error detail.
+        message:
+          type: string
+          description: Error message associated to the error detail.
+        path:
+          type: string
+          description: "Path to the path parameter, query parameter, request object\
+            \ or attribute that caused this error detail."
+        invalidValue:
+          type: string
+          description: The value of the item that caused the error.
+    ScheduleSettings:
+      required:
+      - daysOfWeek
+      - uploadWindowEnd
+      - uploadWindowStart
+      type: object
+      properties:
+        daysOfWeek:
+          pattern: ^(SUNDAY|MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY)$
+          minItems: 1
+          uniqueItems: true
+          type: array
+          description: The days of the week the scheduled upload is active.
+          example:
+          - MONDAY
+          - TUESDAY
+          - WEDNESDAY
+          - THURSDAY
+          - FRIDAY
+          items:
+            type: string
+            description: "Acceptable values are: [SUNDAY], [MONDAY], [TUESDAY], [WEDNESDAY],\
+              \ [THURSDAY], [FRIDAY], [SATURDAY]."
+        uploadWindowStart:
+          type: string
+          description: "The scheduled upload start date-time represented as an ISO-8601\
+            \ string. For example: yyyy-MM-ddTHH:mm:ss.mmmZ."
+          format: date-time
+        uploadWindowEnd:
+          type: string
+          description: "The scheduled upload end date-time represented as an ISO-8601\
+            \ string. For example: yyyy-MM-ddTHH:mm:ss.mmmZ."
+          format: date-time
+  responses:
+    BadRequest:
+      description: Indicates error in the client request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    Unauthorized:
+      description: Authentication error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    NotFound:
+      description: The specified resource was not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    Forbidden:
+      description: The request could not be authorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    TooManyRequests:
+      description: The server has received too many requests
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    ServerError:
+      description: An unexpected error has occurred and processing cannot continue
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    ServiceUnavailable:
+      description: "Service unavailable, retry the request only after `RetryAfter`\
+        \ if present"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    OperationIdentifierResponse:
+      description: Returns operation identifier
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/OperationIdentifier'
+    OperationResultResponse:
+      description: Returns operation result
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/OperationResult'
+  parameters:
+    DomainId:
+      name: domainId
+      in: path
+      description: Id of the domain
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+    PageCursor:
+      name: pageCursor
+      in: query
+      description: An arbitrary string that allows server to continue processing of
+        the query for the next page. API consumer does not need to understand this
+        value only that it must be returned to the server to retrieve the next page.<br/>See
+        <i>Paging.nextCursorPage</i>.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        example: MTAxNTExOTQ1MjAwNzI5NDE=
+    PageLimit:
+      name: pageLimit
+      in: query
+      description: Max number of items to return.
+      required: false
+      style: form
+      explode: true
+      schema:
+        maximum: 400
+        minimum: 1
+        type: integer
+        default: 100
+    Sort:
+      name: sort
+      in: query
+      description: Name of the property to sort the results by. <br />Multiple property
+        names cannot be used as the sort attribute due to their storage representation
+        in the database.<br /><br /><b>For example:</b> sort=country
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    Filter:
+      name: filter
+      in: query
+      description: It takes a REST Query Language (RSQL) string. It can filter based
+        on the property of the schema.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    If-Match:
+      name: If-Match
+      in: header
+      description: "The request header that is used to make a conditional requests\
+        \ to update or delete the resource. <br />The 'If-Match' request header value(s)\
+        \ must match the conditional 'ETag' value, obtained from the GET response\
+        \ to the resource. <br/>To force an unconditional update/delete, do NOT set\
+        \ the 'If-Match' header in the request or set it to the wildcard value (*)\
+        \ without quotes. <br />NOTE: The 'If-Match' request header values must be\
+        \ wrapped in quotes, except for the special asterisk (*) wildcard value that\
+        \ can be used to match any resource. <br/>NOTE: The weak entity-tags are NOT\
+        \ allowed in the 'If-Match' request header by this API implementation, since\
+        \ they will never be matched.<br/>"
+      required: false
+      style: simple
+      explode: false
+      schema:
+        type: string
+        default: '*'
+      examples:
+        single-value:
+          description: "A single value to match against, wrapped in quotes."
+          value: "If-Match: \"gyc13a654329c89090ef5b2c3930249c76ca92d62d\""
+        multiple-values:
+          description: "Multiple values to match against, each wrapped in quotes."
+          value: "If-Match: \"17ab83\", \"54ed81\", \"7872vd\""
+        wildcard:
+          description: "The asterisk is a special value that can be used to match\
+            \ any resource. <br />NOTE: Must NOT be wrapped in quotes."
+          value: "If-Match: *"
+    ScheduleId:
+      name: scheduleId
+      in: path
+      description: The identifier of the schedule
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+    OperationId:
+      name: operationId
+      in: path
+      description: The identifier of the operation
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+  headers:
+    ETag:
+      description: The ETag (or entity tag) HTTP response header is an identifier
+        for a specific version of a resource.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string

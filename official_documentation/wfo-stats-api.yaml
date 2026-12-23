@@ -1,0 +1,682 @@
+openapi: 3.0.3
+info:
+  title: WFO Statistics API
+  description: "Use the WFO Statistics API to access detailed performance metrics\
+    \ and historical data to analyze and enhance your workforce optimization (WFO)\
+    \ strategies. With this API, you can access metrics such as average handling time,\
+    \ service level percentage, and interaction volume to make informed decisions.\n\
+    You can filter data by media type (VOICE, CHAT, or EMAIL) and narrow your results\
+    \ to specific time intervals by using the parameters intervalStartTime, intervalEndTime,\
+    \ and interval (available options: 15, 30, or 60 minutes). \n\nResource collections\
+    \ include:\n- ACD Statistics: Retrieve Automatic Call Distribution (ACD) statistics\
+    \ for specific skills within a set time interval.\n- Campaign Statistics: Retrieve\
+    \ statistics for specific campaigns over a defined time interval.\n  \n"
+  contact:
+    name: Five9 Support
+    url: https://community.five9.com/
+  license:
+    name: Five9
+  version: 2.0.8
+servers:
+- url: https://api.prod.us.five9.net
+  description: API endpoint for US production domains
+- url: https://api.alpha.us.five9.net
+  description: API base endpoint for US alpha domains
+- url: https://api.prod.ca.five9.net
+  description: API base endpoint for CA production domains
+- url: https://api.prod.eu.five9.net
+  description: API base endpoint for EU production domains
+- url: https://api.prod.in.five9.net
+  description: API base endpoint for India production domains
+- url: https://api.prod.uk.five9.net
+  description: API base endpoint for UK production domains
+tags:
+- name: wfo-statistics
+  description: Endpoints for accessing workforce optimization statistics.
+paths:
+  /statistics/wfo-stats/v1/domains/{domainId}/acd-statistics/skills/{skillId}:
+    get:
+      tags:
+      - wfo-statistics
+      summary: Get ACD statistics for the skill specified within your chosen time
+        interval.
+      description: |
+        Use this endpoint to retrieve Automatic Call Distribution (ACD) statistics for your selected skill. Filter the results by specifying a media type (VOICE, CHAT, or EMAIL) and define your time interval using the intervalStartTime, intervalEndTime, and interval parameters.
+      operationId: getAcdStats
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: skillId
+        in: path
+        description: Skill Id.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: intervalStartTime
+        in: query
+        description: Interval Start Timestamp
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: intervalEndTime
+        in: query
+        description: Interval End Timestamp
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: interval
+        in: query
+        description: Time intervals can be 15/30/60 minutes
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: mediaTypes
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          description: Comma separated media types for media type specific metrics
+          example: "VOICE,CHAT,EMAIL"
+      - name: pageLimit
+        in: query
+        description: The page limit. Maximum of 100 and may return less than requested
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+        example: 50
+      - name: pageCursor
+        in: query
+        description: The page cursor to retrieve the particular page of results.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: eyJxdWVyeURpZ2VzdCI6MCwicGFnZU9mZnNldCI6MSwiZGJDdXJzb3IiOiIifQ
+      responses:
+        "200":
+          description: Retrieved ACD statistics successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcdStatsResponse'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+      deprecated: false
+  /statistics/wfo-stats/v1/domains/{domainId}/campaign-statistics/campaigns/{campaignId}:
+    get:
+      tags:
+      - wfo-statistics
+      summary: Get campaign statistics for the campaign specified in the given interval
+      description: |
+        Use this endpoint to retrieve performance metrics for your inbound or outbound campaigns. Filter your results by media type (VOICE, CHAT, or EMAIL) and specify the time interval using intervalStartTime, intervalEndTime, and interval parameters. This endpoint returns important metrics such as average handle time, average speed of answer, and counts of abandoned interactions to help you evaluate and optimize your campaign performance.
+      operationId: getCampaignStats
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+          example: "123456"
+      - name: campaignId
+        in: path
+        description: Campaign Id.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          minLength: 1
+          type: string
+      - name: campaignType
+        in: query
+        description: Campaign Type.
+        required: true
+        style: form
+        explode: true
+        schema:
+          minLength: 1
+          type: string
+          example: "INBOUND,OUTBOUND"
+      - name: intervalStartTime
+        in: query
+        description: Interval Start Timestamp
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: intervalEndTime
+        in: query
+        description: Interval End Timestamp
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: interval
+        in: query
+        description: Time intervals can be 15/30/60 minutes
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: mediaTypes
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          description: Comma separated media types for media type specific metrics
+          example: "VOICE,CHAT,EMAIL"
+      - name: pageLimit
+        in: query
+        description: The page limit. Maximum of 100 and may return less than requested
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+          format: int32
+        example: 50
+      - name: pageCursor
+        in: query
+        description: The page cursor to retrieve the particular page of results.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+          example: eyJxdWVyeURpZ2VzdCI6MCwicGFnZU9mZnNldCI6MSwiZGJDdXJzb3IiOiIifQ
+      responses:
+        "200":
+          description: Retrieved statistics successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignStatsResponse'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraceableHttpError'
+      deprecated: false
+components:
+  schemas:
+    PageDetails:
+      type: object
+      properties:
+        next:
+          type: string
+          description: URL of next page
+        limit:
+          minimum: 1
+          type: integer
+          description: Max result size
+      description: Page details object
+    AcdStatsResponse:
+      type: object
+      properties:
+        domainId:
+          type: string
+        skillId:
+          type: string
+        interval:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AcdStatsInterval'
+        paging:
+          $ref: '#/components/schemas/PageDetails'
+      description: Response containing aggregated statistics by Skill for a specified
+        time interval.
+    AcdStatsInterval:
+      type: object
+      properties:
+        intervalStartTime:
+          type: string
+          format: date-time
+        intervalEndTime:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AcdStats'
+      description: ACD statistics provided for the specified interval.
+    AcdStats:
+      type: object
+      properties:
+        skillId:
+          type: string
+          description: Skill Id.
+        mediaType:
+          type: string
+          description: VOICE/CHAT/EMAIL
+        averageHandleTime:
+          type: integer
+          description: Average time it takes to handle interactions completed (Volume
+            Handled) in the interval.
+        averageSpeedOfAnswer:
+          type: integer
+          description: Average wait time experienced by all interactions answered
+            for the queue during the interval.
+        interactionsInProgress:
+          type: boolean
+          description: Specifies if there were any active interactions in the interval
+            as boolean.
+        interactionsInServiceLevel:
+          type: integer
+          description: Count of interactions connected to an agent that met the service
+            level (speed of answer less than or eq to threshold).
+        interactionsOutOfServiceLevel:
+          type: integer
+          description: Count of interactions connected to an agent that did not met
+            the service level (speed of answer is greater than threshold).
+        serviceLevelPercentage:
+          type: number
+          description: "Percentage of interactions in service Level. Calculated as\
+            \ follows: Total number of Interactions in Service Level divided by (Interactions\
+            \ Answered inSLA + Interactions Answered outSLA + Abandoned Interactions)."
+          format: double
+        totalInteractionsAbandoned:
+          type: integer
+          description: Count of interactions abandoned in the queue.
+        totalInteractionsArrived:
+          type: integer
+          description: Count of interactions offered to a queue in the given interval.
+        totalInteractionsHandled:
+          type: integer
+          description: Count of interactions currently handled in the given interval.
+      description: ACD statistics provided for the specified interval aggregated by
+        skillId.
+    CampaignStatsResponse:
+      type: object
+      properties:
+        domainId:
+          type: string
+        campaignId:
+          type: string
+        interval:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CampaignStatsInterval'
+        paging:
+          $ref: '#/components/schemas/PageDetails'
+      description: Response containing aggregated statistics by Campaign for a specified
+        time interval.
+    CampaignStatsInterval:
+      type: object
+      properties:
+        intervalStartTime:
+          type: string
+          format: date-time
+        intervalEndTime:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/InboundCampaignStats'
+            - $ref: '#/components/schemas/OutboundCampaignStats'
+      description: Campaign Stats provided for the specified interval.
+    InboundCampaignStats:
+      type: object
+      properties:
+        CampaignId:
+          type: string
+          description: Campaign Id.
+        mediaType:
+          type: string
+          description: VOICE/CHAT/EMAIL
+        averageHandleTime:
+          type: integer
+          description: Average time it takes to handle interactions completed (Volume
+            Handled) in the interval.
+        averageSpeedOfAnswer:
+          type: integer
+          description: Average wait time experienced by all interactions answered
+            for the queue during the interval.
+        interactionsInProgress:
+          type: boolean
+          description: Specifies if there were any active interactions in the interval
+            as boolean.
+        interactionsInServiceLevel:
+          type: integer
+          description: Count of interactions connected to an agent that met the service
+            level (speed of answer less than or eq to threshold).
+        interactionsOutOfServiceLevel:
+          type: integer
+          description: Count of interactions connected to an agent that did not met
+            the service level (speed of answer is greater than threshold).
+        serviceLevelPercentage:
+          type: number
+          description: "Percentage of interactions in service Level. Calculated as\
+            \ follows: Total number of Interactions in Service Level divided by (Interactions\
+            \ Answered inSLA + Interactions Answered outSLA + Abandoned Interactions)."
+          format: double
+        totalInteractionsAbandoned:
+          type: integer
+          description: Count of interactions abandoned in the queue.
+        totalInteractionsArrived:
+          type: integer
+          description: Count of interactions offered to a queue in the given interval.
+        totalInteractionsHandled:
+          type: integer
+          description: Count of interactions currently handled in the given interval.
+      description: Campaign Stats provided for the specified interval aggregated by
+        skillId.
+    OutboundCampaignStats:
+      type: object
+      properties:
+        CampaignId:
+          type: string
+          description: Campaign Id.
+        mediaType:
+          type: string
+          description: VOICE/CHAT/EMAIL
+        averageHandleTime:
+          type: integer
+          description: Average time it takes to handle interactions completed (Volume
+            Handled) in the interval.
+        averageHandleTimeRPC:
+          type: integer
+          description: Average time it takes to handle interactions completed (Volume
+            Handled) in the interval when right party connected.
+        totalInteractionsAbandoned:
+          type: integer
+          description: Count of interactions abandoned in given interval.
+        totalInteractionsDialed:
+          type: integer
+          description: Count of interactions dialed in given interval.
+        totalInteractionsConnected:
+          type: integer
+          description: Count of interactions connected in given interval.
+        totalInteractionRPC:
+          type: integer
+          description: Count of interactions dialed given interval when right party
+            connected.
+      description: Campaign Stats provided for the specified interval aggregated by
+        skillId.
+    TraceableHttpError:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+        details:
+          type: array
+          items:
+            $ref: '#/components/schemas/HttpErrorDetail'
+        message:
+          type: string
+        traceId:
+          type: string
+    HttpErrorDetail:
+      type: object
+      properties:
+        code:
+          type: string
+        localizedMessage:
+          type: string
+        message:
+          type: string
+  responses:
+    BadRequest:
+      description: Indicates error in the request caused by client.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TraceableHttpError'
+    Forbidden:
+      description: Access is denied.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TraceableHttpError'
+    InternalServerError:
+      description: Indicates error on server side.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TraceableHttpError'
+    NotFound:
+      description: The specified resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TraceableHttpError'
+    Unauthorized:
+      description: Authentication error.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TraceableHttpError'
+    TooManyRequests:
+      description: "Too many requests, retry the request only after `RetryAfter` if\
+        \ present"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TraceableHttpError'
+    ServiceUnavailable:
+      description: "Service unavailable, retry the request only after `RetryAfter`\
+        \ if present"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TraceableHttpError'
+  parameters:
+    domainId:
+      name: domainId
+      in: path
+      description: Unique ID of the domain.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        minLength: 1
+        type: string
+        example: "123456"
+    skillId:
+      name: skillId
+      in: path
+      description: Skill Id.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        minLength: 1
+        type: string
+    campaignId:
+      name: campaignId
+      in: path
+      description: Campaign Id.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        minLength: 1
+        type: string
+    campaignType:
+      name: campaignType
+      in: query
+      description: Campaign Type.
+      required: true
+      style: form
+      explode: true
+      schema:
+        minLength: 1
+        type: string
+        example: "INBOUND,OUTBOUND"
+    interval:
+      name: interval
+      in: query
+      description: Time intervals can be 15/30/60 minutes
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    intervalStartTime:
+      name: intervalStartTime
+      in: query
+      description: Interval Start Timestamp
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    intervalEndTime:
+      name: intervalEndTime
+      in: query
+      description: Interval End Timestamp
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    pageLimit:
+      name: pageLimit
+      in: query
+      description: The page limit. Maximum of 100 and may return less than requested
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: integer
+        format: int32
+      example: 50
+    pageCursor:
+      name: pageCursor
+      in: query
+      description: The page cursor to retrieve the particular page of results.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        example: eyJxdWVyeURpZ2VzdCI6MCwicGFnZU9mZnNldCI6MSwiZGJDdXJzb3IiOiIifQ
+    mediaTypes:
+      name: mediaTypes
+      in: query
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+        description: Comma separated media types for media type specific metrics
+        example: "VOICE,CHAT,EMAIL"
+  headers: {}

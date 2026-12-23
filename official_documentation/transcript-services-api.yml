@@ -1,0 +1,615 @@
+openapi: 3.0.3
+info:
+  title: Transcript Services API
+  description: |
+    **NOTE**: This API is currently available as part of our Beta program. Please contact your Five9 representative for more information.
+
+    Use the **Transcript Services API** to create, retrieve, and manage transcripts for digital interactions, including chat, SMS, email, and reporting transcripts.
+    Generate transcripts asynchronously for interactions, receive event-driven notifications via the **TranscriptReadied** event, retrieve transcripts securely through URIs,
+    and manage the entire lifecycle, including creation, retrieval, and download.
+
+    Resource Collections include:
+    * Transcripts: Endpoints for creating, retrieving, and downloading transcripts.
+
+    **Transcript Retrieval Flow**
+
+    **Create Transcript**: Send a POST request to the Create Interaction Transcript endpoint. The server processes the request asynchronously and returns 202 Accepted.
+    A **TranscriptReadied** event is emitted when the transcript is complete.
+    **_NOTE_**: Some transcript formats (such as REPORTING_TRANSCRIPT_V1 or CONTACT_TRANSCRIPT_V1) require the interaction to be dispositioned to closed before the
+    transcript generation can complete.
+
+    **Check Status**: Use a GET request to the Retrieve Interaction Transcript endpoint to check the transcriptStatus (either COMPLETED or PROCESSING). You need to wait for a
+    COMPLETED before fetching the file.
+
+    **Once the transcript has COMPLETED, you can retrieve it using one of two options: Retrieve File URI (option A) or Download Transcripts via redirect (Option B).**
+    * **Retrieve File URI (Option A)**: When the transcript is completed, send a GET request to the Retrieve Interaction Transcript File URIs endpoint to obtain the
+    transcript’s location and its metadata (e.g., expiration details). To download the transcript file, issue a plain GET request to the transcript’s location,
+    without specifying any credentials or cookies.
+    * **Download Transcript via redirect (Option B)**: Send a GET request to the Download Interaction Transcript endpoint with the `domainId` and `transcriptId`. If the file
+    is available, the server will automatically redirect to the transcript file location. If the file is not yet available, an error response is returned.
+
+    **TranscriptReadied** event is defined as follows:
+    ```
+    /**
+     Emitted when the transcript is ready.
+    */
+    record TranscriptReadied {
+
+      /**
+       * REQUIRED: Transcript id
+       */
+      string transcriptId;
+
+      /**
+       * REQUIRED: Transcript format
+       * <p>
+       * Currently the <code>ZIP</code>, <code>HTML</code> and <code>EML</code> transcript formats are supported.
+       * </p>
+       */
+      string format;
+
+      /**
+       * REQUIRED: The transcript template
+       * <p>
+       * The transcript can be rendered using one of the supported templates. The template defines details of the chat or email interaction that would be included in the transcript,
+       * either as formatting/visual styling used for transcript.
+       * </p>
+       */
+      string template;
+
+      /**
+       * The transcript locale
+       * <p>
+       * IETF BCP 47 language tag representing transcript locale.
+       * </p>
+       */
+      string? locale = null;
+
+      /**
+       * Transcript timezone
+       * <p>
+       * Either an abbreviation such as "PST", a full name such as "America/Los_Angeles", or a custom ID such as "GMT-8:00" representing the transcript timezone.
+       * </p>
+       */
+      string? timezone = null;
+
+      /**
+       * Transcript name
+       * <p>
+       * The Transcript name, as specified by transcript requester.
+       * </p>
+       */
+      string? name = null;
+    }
+    ```
+  contact:
+    name: Five9 Digital Engagement Team
+  version: 3.0.1
+  x-five9-release-stage: beta
+servers:
+- url: https://api.prod.us.five9.net
+  description: Production server (uses live data)
+security:
+- bearerAuth: []
+tags:
+- name: interaction-transcripts
+  description: "Endpoints for managing transcripts; including creation, retrieval,\
+    \ and downloads."
+paths:
+  /transcripts/v1/domains/{domainId}/interactions/{interactionId}/transcripts:
+    post:
+      tags:
+      - interaction-transcripts
+      summary: Create a new interaction transcript.
+      description: |
+        Create transcript of interaction. Transcript is created asynchronously and `TranscriptReadied` Interaction event
+        is emitted when transcript creation completes.
+
+        **_NOTE_**: transcript creation operation is idempotent, meaning that multiple valid transcript creation requests specifying the same request body will result
+        in a single transcript created.
+
+        Supported transcript templates:
+        | Template                            | Interaction types       | Formats                     |Generated only for closed interactions   | Description
+        | ----------------------------------- | ----------------------- | --------------------------- | --------------------------------------- | ---------------------------------------------------------
+        | REPORTING_TRANSCRIPT_V1             | CHAT, EMAIL             | ZIP, HTML                   | &check;                                 | Legacy interaction report transcript
+        | CONTACT_TRANSCRIPT_V1               | CHAT                    | HTML                        | &check;                                 | Sent to contact after interaction is completed
+        | EMAIL_EXPORT_V1                     | EMAIL                   | EML                         | &cross;                                 | Saved email message
+
+        Supported trancript template capabilities:
+        | Template                                              | Internationalization    | Localization                |
+        | ----------------------------------------------------- | ----------------------- | --------------------------- |
+        | REPORTING_TRANSCRIPT_V1                               | &check;                 | &check;                     |
+        | CONTACT_TRANSCRIPT_V1                                 | &check;                 | &check;                     |
+        | EMAIL_EXPORT_V1                                       | &cross;                 | &cross;                     |
+      operationId: createInteractionTranscript
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: interactionId
+        in: path
+        description: Id of the interaction
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: f1cbaaad-5ac5-41bf-9d02-0465036d96de
+      requestBody:
+        description: Interaction transcript
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InteractionTranscript'
+        required: true
+      responses:
+        "202":
+          description: Transcript is being generated
+          headers:
+            Location:
+              description: Location of the trancript resource
+              required: true
+              style: simple
+              explode: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InteractionTranscript'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    x-five9-release-stage: beta
+  /transcripts/v1/domains/{domainId}/interactions/{interactionId}/transcripts/{transcriptId}:
+    get:
+      tags:
+      - interaction-transcripts
+      summary: Retrieve an interaction transcript.
+      description: |
+        Retrieve interaction transcript.
+      operationId: retrieveInteractionTranscript
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: interactionId
+        in: path
+        description: Id of the interaction
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: f1cbaaad-5ac5-41bf-9d02-0465036d96de
+      - name: transcriptId
+        in: path
+        description: Id of the transcript
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 3b32e538-d0d5-4be4-8e2b-5395f0d17da5
+      responses:
+        "200":
+          description: Interaction transcript
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InteractionTranscript'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    x-five9-release-stage: beta
+  /transcripts/v1/domains/{domainId}/interactions/{interactionId}/transcripts/{transcriptId}/uris:
+    get:
+      tags:
+      - interaction-transcripts
+      summary: Get transcript file URIs.
+      description: |
+        Retrieve interaction transcript file URIs.
+      operationId: retrieveInteractionTranscriptUris
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: interactionId
+        in: path
+        description: Id of the interaction
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: f1cbaaad-5ac5-41bf-9d02-0465036d96de
+      - name: transcriptId
+        in: path
+        description: Id of the transcript
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 3b32e538-d0d5-4be4-8e2b-5395f0d17da5
+      responses:
+        "200":
+          description: Interaction transcript URIs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InteractionTranscriptUris'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    x-five9-release-stage: beta
+  /transcripts/v1/domains/{domainId}/interactions/{interactionId}/transcripts/{transcriptId}/download:
+    get:
+      tags:
+      - interaction-transcripts
+      summary: Download interaction transcript.
+      description: |
+        Download interaction transcript.
+      operationId: downloadInteractionTranscript
+      parameters:
+      - name: domainId
+        in: path
+        description: Id of the domain
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: "87000000001079"
+      - name: interactionId
+        in: path
+        description: Id of the interaction
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: f1cbaaad-5ac5-41bf-9d02-0465036d96de
+      - name: transcriptId
+        in: path
+        description: Id of the transcript
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+        example: 3b32e538-d0d5-4be4-8e2b-5395f0d17da5
+      responses:
+        "302":
+          description: Redirect to transcript file location
+          headers:
+            Location:
+              description: Location of the trancript file
+              required: true
+              style: simple
+              explode: false
+              schema:
+                type: string
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+    x-five9-release-stage: beta
+components:
+  schemas:
+    InteractionTranscript:
+      required:
+      - transcriptFormat
+      - transcriptTemplate
+      type: object
+      properties:
+        transcriptId:
+          type: string
+          description: Transcript identifier
+          readOnly: true
+          example: aa0bdc91-a177-46be-97cb-424a49083bb6
+        transcriptStatus:
+          type: string
+          description: |
+            Transcript generation status:
+            - `PROCESSING` - transcript is being created
+            - `COMPLETED` - transcript is available for download
+            - `FAILED` - there has been an error generating transcript
+            - `CANCELLED` - transcript generation has been cancelled
+          readOnly: true
+          example: COMPLETED
+        transcriptErrorMessage:
+          type: string
+          description: "Transcript generation error message, if any"
+          readOnly: true
+        transcriptFormat:
+          maxLength: 8
+          minLength: 1
+          type: string
+          description: |
+            Transcript format:
+            - `ZIP` - Zip format transcript, contains index.html file and attachment files
+            - `HTML` - HTML format transcript
+            - `EML` - EML format transcript
+          example: ZIP
+        transcriptTemplate:
+          maxLength: 64
+          minLength: 1
+          type: string
+          description: |
+            Transcript template
+          example: REPORTING_TRANSCRIPT_V1
+        transcriptLocale:
+          maxLength: 64
+          minLength: 1
+          type: string
+          description: Transcript locale
+          example: en-US
+        transcriptTimezone:
+          maxLength: 64
+          minLength: 1
+          type: string
+          description: Transcript timezone
+          example: America/Los_Angeles
+        transcriptName:
+          maxLength: 256
+          minLength: 1
+          type: string
+          description: Name of the transcript
+          example: Ekplantera - 3b32e538-d0d5-4be4-8e2b-5395f0d17da5 - 2023-10-03T00:31:09.144Z
+        transcriptContact:
+          $ref: '#/components/schemas/InteractionTranscriptContact'
+    InteractionTranscriptContact:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Contact name
+          example: John Doe
+        email:
+          type: string
+          description: Contact email
+          format: email
+          example: John.Doe@live.com
+      description: Interaction contact to use for transcript
+    InteractionTranscriptUris:
+      required:
+      - expires
+      - uri
+      type: object
+      properties:
+        uri:
+          type: string
+          description: Short-lived signed URL that can be used to retrieve transcript
+            content.
+          format: url
+          example: https://storage.googleapis.com/upload-samples/cat.jpeg?x-goog-signature=<...>&x-goog-algorithm=GOOG4-RSA-SHA256&x-goog-credential=<...>&x-goog-date=20220615T230024Z&x-goog-expires=300&x-goog-signedheaders=host
+        expires:
+          type: string
+          description: Transcript signed URL expiration time.
+          format: date-time
+    HTTPError:
+      required:
+      - traceId
+      type: object
+      properties:
+        traceId:
+          type: string
+          description: A tracing identifier to allow the message as received by a
+            client to be correlated with the error messages on the server.
+        details:
+          type: array
+          description: Additional details that indicates the cause of the error.
+          items:
+            $ref: '#/components/schemas/HTTPErrorDetail'
+    HTTPErrorDetail:
+      required:
+      - code
+      - message
+      type: object
+      properties:
+        code:
+          type: string
+          description: Error code associated to the error detail.
+        message:
+          type: string
+          description: Error message associated to the error detail.
+        path:
+          type: string
+          description: "Path to the path paremeter, query parameter, request object\
+            \ or attribute that caused this error detail."
+        invalidValue:
+          type: string
+          description: The value of the item that caused the error.
+  responses:
+    UnauthorizedErrorResponse:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    ForbiddenErrorResponse:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    TooManyRequestsErrorResponse:
+      description: Too Many Requests
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    InternalServerErrorResponse:
+      description: Internal Server Error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    ServiceUnavailableErrorResponse:
+      description: Service Unavailable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+  parameters:
+    domainIdParam:
+      name: domainId
+      in: path
+      description: Id of the domain
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+      example: "87000000001079"
+    interactionIdParam:
+      name: interactionId
+      in: path
+      description: Id of the interaction
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+      example: f1cbaaad-5ac5-41bf-9d02-0465036d96de
+    transcriptIdParam:
+      name: transcriptId
+      in: path
+      description: Id of the transcript
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+      example: 3b32e538-d0d5-4be4-8e2b-5395f0d17da5
+  securitySchemes:
+    bearerAuth:
+      type: apiKey
+      name: Authorization
+      in: header

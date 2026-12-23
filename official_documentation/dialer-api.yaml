@@ -1,0 +1,2509 @@
+openapi: 3.0.3
+info:
+  title: Dialer API
+  description: |
+    The Dialer API allows you to manage and configure outbound campaigns (outbound and autodial).
+    Use this API to access dialing rules configurations, associate call lists with
+    campaigns, and manage dialing priorities and ratios for outbound campaigns. It
+    provides advanced capabilities to manage outbound dialing campaigns, including
+    resource collections for dialing configurations, call lists, and campaign prioritization.
+  contact:
+    name: Five9 Support
+    url: https://community.five9.com/
+  license:
+    name: Five9
+  version: 1.0.10
+servers:
+- url: https://api.prod.us.five9.net
+  description: API endpoint for US production domains
+- url: https://api.alpha.us.five9.net
+  description: API base endpoint for US alpha domains
+- url: https://api.prod.ca.five9.net
+  description: API base endpoint for CA production domains
+- url: https://api.prod.eu.five9.net
+  description: API base endpoint for EU production domains
+- url: https://api.prod.in.five9.net
+  description: API base endpoint for India production domains
+- url: https://api.prod.uk.five9.net
+  description: API base endpoint for UK production domains
+security:
+- oAuth2ClientCredentials: []
+tags:
+- name: campaigns-call-list
+  description: Endpoints for managing and associating campaigns call lists.
+- name: dialing-settings
+  description: Endpoints for setting dialing parameters of outbound campaigns.
+- name: campaigns-prioritization
+  description: Endpoints for managing campaigns prioritization parameters.
+- name: dialing-config
+  description: Endpoints for configuring campaign profiles.
+- name: utilization-settings
+  description: Endpoints for managing utilization settings.
+- name: campaign-general-dialing-setting
+  description: Endpoints for managing campaign general dialing settings.
+paths:
+  /dialer/v1/domains/{domainId}/campaigns/{campaignId}/configuration:
+    get:
+      tags:
+      - campaign-general-dialing-setting
+      summary: Get campaign dialing rules
+      description: Retrieves dialing rules settings for a campaign.
+      operationId: retrieveCampaignGeneralDialingSettings
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      - name: campaignId
+        in: path
+        description: Unique ID of the campaign
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      responses:
+        "200":
+          description: Successfully retrieved.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignGeneralDialingSettings'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      security:
+      - oAuth2ClientCredentials:
+        - campaigns:read
+      - oAuth2ClientCredentials:
+        - campaigns:write
+      x-five9-release-stage: ga
+    put:
+      tags:
+      - campaign-general-dialing-setting
+      summary: Update campaign dialing rules
+      description: Modifies dialing rules settings configured for a campaign.
+      operationId: updateCampaignGeneralDialingSettings
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      - name: campaignId
+        in: path
+        description: Unique ID of the campaign
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      - name: If-Match
+        in: header
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampaignGeneralDialingSettings'
+        required: true
+      responses:
+        "200":
+          description: Successfully updated.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignGeneralDialingSettings'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "412":
+          description: Precondition failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      security:
+      - oAuth2ClientCredentials:
+        - campaigns:write
+      x-five9-release-stage: ga
+  /dialer/v1/domains/{domainId}/campaigns/{campaignId}/lists:
+    get:
+      tags:
+      - campaigns-call-list
+      summary: List campaign call lists
+      description: Retrieves the call lists for a campaign.
+      operationId: listCampaignsCallLists
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      - name: campaignId
+        in: path
+        description: Unique ID of the campaign
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      - name: pageLimit
+        in: query
+        description: "Maximum number of records, returning by request."
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: integer
+      - name: pageCursor
+        in: query
+        description: Cursor for query result fetch.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+      - name: callListId
+        in: query
+        description: |
+          List of Call Lists' ids to filter the results by.
+          No more than 50 ids are allowed in the list.
+          Only found Call Lists will be returned, so result may have less items than number of given ids.
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: string
+        example: "callListId=40000000000001,40000000000300,40000000000301"
+      responses:
+        "200":
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignCallListsList'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      security:
+      - oAuth2ClientCredentials:
+        - campaigns:read
+      - oAuth2ClientCredentials:
+        - campaigns:write
+    x-five9-release-stage: ga
+  /dialer/v1/domains/{domainId}/campaigns/{campaignId}/lists/{callListId}:
+    get:
+      tags:
+      - campaigns-call-list
+      summary: Get call list details
+      description: Fetches details of a call list associated with a campaign.
+      operationId: retrieveCampaignsCallList
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      - name: campaignId
+        in: path
+        description: Unique ID of the campaign
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      - name: callListId
+        in: path
+        description: Unique ID of the Call List
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      responses:
+        "200":
+          description: Successfully retrieved.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignCallList'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      security:
+      - oAuth2ClientCredentials:
+        - campaigns:read
+      - oAuth2ClientCredentials:
+        - campaigns:write
+    put:
+      tags:
+      - campaigns-call-list
+      summary: Update call list details
+      description: Updates call list properties associated with a campaign.
+      operationId: updateCampaignsCallList
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      - name: campaignId
+        in: path
+        description: Unique ID of the campaign
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      - name: callListId
+        in: path
+        description: Unique ID of the Call List
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      - name: If-Match
+        in: header
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampaignCallListRequest'
+        required: true
+      responses:
+        "200":
+          description: Successfully updated.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignCallList'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "412":
+          description: Precondition failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      security:
+      - oAuth2ClientCredentials:
+        - campaigns:write
+    post:
+      tags:
+      - campaigns-call-list
+      summary: Add a Call List to a Campaign
+      description: Add a Call List to a Campaign
+      operationId: addCallListToCampaign
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      - name: campaignId
+        in: path
+        description: Unique ID of the campaign
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      - name: callListId
+        in: path
+        description: Unique ID of the Call List
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddCampaignCallListRequest'
+        required: true
+      responses:
+        "201":
+          description: Successfully added
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignCallList'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      security:
+      - oAuth2ClientCredentials:
+        - campaigns:write
+    delete:
+      tags:
+      - campaigns-call-list
+      summary: Delete a Call List from a Campaign
+      description: Delete a Call List from a Campaign
+      operationId: deleteCampaignsCallList
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      - name: campaignId
+        in: path
+        description: Unique ID of the campaign
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      - name: callListId
+        in: path
+        description: Unique ID of the Call List
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      - name: If-Match
+        in: header
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Successfully deleted.
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "412":
+          description: Precondition failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      security:
+      - oAuth2ClientCredentials:
+        - campaigns:write
+    x-five9-release-stage: ga
+  /dialer/v1/domains/{domainId}/campaigns/{campaignId}/dialing-settings:
+    get:
+      tags:
+      - dialing-settings
+      summary: Get campaign dialing settings
+      description: Retrieves dialing mode configurations for a campaign.
+      operationId: retrieveDialingSettings
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      - name: campaignId
+        in: path
+        description: Unique ID of the campaign
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      responses:
+        "200":
+          description: Dialing settings for campaign
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DialingSettings'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      security:
+      - oAuth2ClientCredentials:
+        - campaigns:read
+      - oAuth2ClientCredentials:
+        - campaigns:write
+    put:
+      tags:
+      - dialing-settings
+      summary: Update campaign dialing settings
+      description: Updates the dialing mode and related parameters for a campaign.
+      operationId: updateDialingSettings
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      - name: campaignId
+        in: path
+        description: Unique ID of the campaign
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      - name: If-Match
+        in: header
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DialingSettings'
+        required: true
+      responses:
+        "200":
+          description: Successfully updated.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DialingSettings'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "412":
+          description: Precondition failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      security:
+      - oAuth2ClientCredentials:
+        - campaigns:write
+    x-five9-release-stage: ga
+  /dialer/v1/domains/{domainId}/utilization-settings:
+    get:
+      tags:
+      - utilization-settings
+      summary: Get domain utilization settings
+      description: Retrieves outbound dialing utilization for the domain.
+      operationId: retrieveUtilizationSettings
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      responses:
+        "200":
+          description: Domain outbound settings
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UtilizationSettings'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      security:
+      - oAuth2ClientCredentials:
+        - campaigns:read
+      - oAuth2ClientCredentials:
+        - campaigns:write
+    put:
+      tags:
+      - utilization-settings
+      summary: Update domain utilization settings
+      description: Modifies outbound dialing resource settings at domain level.
+      operationId: updateUtilizationSettings
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      - name: If-Match
+        in: header
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UtilizationSettings'
+        required: true
+      responses:
+        "200":
+          description: Domain outbound settings
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UtilizationSettings'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "412":
+          description: Precondition failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      security:
+      - oAuth2ClientCredentials:
+        - campaigns:write
+    x-five9-release-stage: ga
+  /dialer/v1/domains/{domainId}/campaign-profiles/{campaignProfileId}/dialing-config:
+    get:
+      tags:
+      - dialing-config
+      summary: |
+        Get campaign profile dialing config
+      description: |
+        Retrieves dialing settings for a campaign profile.
+      operationId: retrieveCampaignProfileDialingConfig
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      - name: campaignProfileId
+        in: path
+        description: Unique ID of the campaign's profile.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      responses:
+        "200":
+          description: Successful operation.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignProfileDialingConfig'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      security:
+      - oAuth2ClientCredentials:
+        - campaigns:read
+      - oAuth2ClientCredentials:
+        - campaigns:write
+    put:
+      tags:
+      - dialing-config
+      summary: Update campaign profile dialing config
+      description: Updates the dialing settings for a campaign profile.
+      operationId: updateCampaignProfileDialingConfig
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      - name: campaignProfileId
+        in: path
+        description: Unique ID of the campaign's profile.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      - name: If-Match
+        in: header
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampaignProfileDialingConfig'
+        required: true
+      responses:
+        "200":
+          description: Successful operation.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignProfileDialingConfig'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "412":
+          description: Precondition failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      security:
+      - oAuth2ClientCredentials:
+        - campaigns:write
+    x-five9-release-stage: ga
+  /dialer/v1/domains/{domainId}/campaigns-prioritization:
+    description: The priority and dialing ratio features for Outbound Campaigns.
+    get:
+      tags:
+      - campaigns-prioritization
+      summary: Get campaign prioritization
+      description: Retrieves prioritization and dialing ratio settings.
+      operationId: retrieveOutboundCampaignPrioritizationEnablement
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      responses:
+        "200":
+          description: Successful operation.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutboundCampaignPrioritizationEnablement'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      security:
+      - oAuth2ClientCredentials:
+        - campaigns:read
+        - domain-config:read
+      - oAuth2ClientCredentials:
+        - campaigns:read
+        - domain-config:write
+    put:
+      tags:
+      - campaigns-prioritization
+      summary: Update campaign prioritization
+      description: Adjusts prioritization and dialing ratio settings.
+      operationId: updateOutboundCampaignPrioritizationEnablement
+      parameters:
+      - name: domainId
+        in: path
+        description: Unique ID of the domain.
+        required: true
+        style: simple
+        explode: false
+        schema:
+          $ref: '#/components/schemas/EntityId'
+      - name: If-Match
+        in: header
+        required: false
+        style: simple
+        explode: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OutboundCampaignPrioritizationEnablement'
+        required: true
+      responses:
+        "200":
+          description: Successful operation.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutboundCampaignPrioritizationEnablement'
+        "400":
+          description: Indicates error in the request caused by client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "404":
+          description: The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "412":
+          description: Precondition failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "500":
+          description: Indicates error on server side.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "429":
+          description: "Too many requests, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+        "503":
+          description: "Service unavailable, retry the request only after `RetryAfter`\
+            \ if present"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpError'
+      security:
+      - oAuth2ClientCredentials:
+        - campaigns:read
+        - domain-config:write
+    x-five9-release-stage: ga
+components:
+  schemas:
+    HttpError:
+      required:
+      - traceId
+      type: object
+      properties:
+        traceId:
+          type: string
+          description: |
+            A tracing identifier to allow the message as received by a client to
+            be correlated with the error messages on the server.
+        details:
+          type: array
+          description: Additional details that indicates the cause of the error.
+          items:
+            $ref: '#/components/schemas/HttpErrorDetail'
+      description: An error definition.
+    HttpErrorDetail:
+      required:
+      - code
+      - message
+      type: object
+      properties:
+        code:
+          type: string
+          description: Error code associated to the error detail.
+        message:
+          type: string
+          description: Error message associated to the error detail.
+        path:
+          type: string
+          description: |
+            Path to the path parameter, query parameter, request object or
+            attribute that caused this error detail.
+        invalidValue:
+          type: string
+          description: The value of the item that caused the error.
+      description: An additional error detail that indicates the cause of the error.
+    Uri:
+      type: string
+      description: The URI to this resource
+      readOnly: true
+      example: /dialer/v1/domain/870000000001392/utilization-settings
+    Timer:
+      type: string
+      description: string is formatted as RFC-3339
+      example: PT12S
+    EntityId:
+      maxLength: 36
+      minLength: 1
+      type: string
+      description: The identifier of a resource
+      example: 40a161d8-45b3-45be-b9f3-9f1c167f43ef
+    CallListOrder:
+      minimum: 1
+      type: integer
+      description: The order of a Call List among all Call Lists in a Campaign. Must
+        be in the range from 1 to 1 + number of Call Lists already assigned to Campaign.
+    DialingPriority:
+      maximum: 99
+      minimum: 1
+      type: integer
+      description: The dialing priority of a Call List in a Campaign
+    DialingRatio:
+      maximum: 99
+      minimum: 1
+      type: integer
+      description: The dialing ratio of a Call List in a Campaign
+    CallListReference:
+      required:
+      - callListId
+      type: object
+      properties:
+        domainId:
+          $ref: '#/components/schemas/EntityId'
+        callListId:
+          $ref: '#/components/schemas/EntityId'
+        uri:
+          $ref: '#/components/schemas/Uri'
+      description: A reference to a Call List
+    DomainReference:
+      required:
+      - domainId
+      type: object
+      properties:
+        domainId:
+          $ref: '#/components/schemas/EntityId'
+        uri:
+          $ref: '#/components/schemas/Uri'
+      description: A reference to a domain
+      readOnly: true
+    OutOfNumbersReference:
+      required:
+      - enable
+      type: object
+      properties:
+        enable:
+          type: boolean
+        alertSuppressionTime:
+          $ref: '#/components/schemas/Timer'
+      description: A reference to a out of numbers
+      readOnly: true
+    CampaignReference:
+      required:
+      - campaignId
+      type: object
+      properties:
+        domainId:
+          $ref: '#/components/schemas/EntityId'
+        campaignId:
+          $ref: '#/components/schemas/EntityId'
+        uri:
+          $ref: '#/components/schemas/Uri'
+      description: "A reference to a campaign. For callbacks, the default Acqueon\
+        \ Campaign ID that will be used to create contacts"
+    CampaignProfileReference:
+      required:
+      - campaignProfileId
+      - domainId
+      type: object
+      properties:
+        domainId:
+          $ref: '#/components/schemas/EntityId'
+        campaignProfileId:
+          $ref: '#/components/schemas/EntityId'
+        uri:
+          $ref: '#/components/schemas/Uri'
+      description: A reference to a campaign profile
+      readOnly: true
+    PromptReference:
+      required:
+      - promptId
+      type: object
+      properties:
+        domainId:
+          $ref: '#/components/schemas/EntityId'
+        promptId:
+          $ref: '#/components/schemas/EntityId'
+        uri:
+          type: string
+          description: The URI to the prompt resource
+      description: A reference to a prompt.
+      example:
+        domainId: "870000000001392"
+        promptId: "-9"
+        uri: /prompts/v1/domains/870000000001392/prompts/-9
+    ScriptReference:
+      required:
+      - scriptId
+      type: object
+      properties:
+        domainId:
+          $ref: '#/components/schemas/EntityId'
+        scriptId:
+          $ref: '#/components/schemas/EntityId'
+        uri:
+          type: string
+          description: The URI to the Script resource
+      description: A reference to a Script.
+      example:
+        domainId: "870000000001392"
+        scriptId: "600000000000002"
+        uri: /campaigns/v1/domains/870000000001392/scripts/600000000000002
+    Paging:
+      type: object
+      properties:
+        next:
+          type: string
+          description: "URI to the next page of list. If current page is last, field\
+            \ will be empty."
+          example: /dialer/v1/domains/870000000001392/campaigns/600000000000012/lists?pageLimit=10
+        pageLimit:
+          type: integer
+          description: Amount of records on the page.
+          example: 10
+          default: 100
+      description: Paging details about returned list of entities.
+    CampaignGeneralDialingSettings:
+      required:
+      - outOfNumbers
+      type: object
+      properties:
+        maxQueueTime:
+          $ref: '#/components/schemas/Timer'
+        useTelemarketingMaxQueueTime1sec:
+          type: boolean
+        outOfNumbers:
+          $ref: '#/components/schemas/OutOfNumbersReference'
+        enableTrainingMode:
+          type: boolean
+          description: "If true, the training mode for the campaign is enabled."
+        enableListDialingRatios:
+          type: boolean
+          description: "If true, per-list dialing ratios are enabled for the campaign."
+        domain:
+          $ref: '#/components/schemas/DomainReference'
+        campaign:
+          $ref: '#/components/schemas/CampaignReference'
+        uri:
+          $ref: '#/components/schemas/Uri'
+      description: General Dialing rules configuration for a campaign.
+      example:
+        maxQueueTime: PT12S
+        useTelemarketingMaxQueueTime1sec: true
+        enableTrainingMode: true
+        outOfNumbers:
+          enable: true
+          alertSuppressionTime: PT12S
+        enableListDialingRatios: false
+        domain:
+          domainId: "870000000001392"
+          uri: /domains/v1/domains/870000000001392
+        campaign:
+          domainId: "870000000001392"
+          campaignId: "600000000000021"
+          uri: /campaigns/v1/domains/870000000001392/campaigns/600000000000021
+        uri: /dialer/v1/domains/870000000001392/campaigns/600000000000021/configuration
+    CampaignCallList:
+      required:
+      - dialingPriority
+      - dialingRatio
+      - order
+      type: object
+      properties:
+        order:
+          $ref: '#/components/schemas/CallListOrder'
+        dialingPriority:
+          $ref: '#/components/schemas/DialingPriority'
+        dialingRatio:
+          $ref: '#/components/schemas/DialingRatio'
+        callList:
+          $ref: '#/components/schemas/CallListReference'
+        campaign:
+          $ref: '#/components/schemas/CampaignReference'
+        domain:
+          $ref: '#/components/schemas/DomainReference'
+        uri:
+          $ref: '#/components/schemas/Uri'
+      description: The Call List to Campaign association.
+      example:
+        order: 4
+        dialingPriority: 2
+        dialingRatio: 9
+        callList:
+          domainId: "870000000001392"
+          callListId: "700000000000013"
+          uri: /lists/v1/domains/870000000001392/lists/700000000000013
+        domain:
+          domainId: "870000000001392"
+          uri: /domains/v1/domains/870000000001392
+        campaign:
+          domainId: "870000000001392"
+          campaignId: "600000000000021"
+          uri: /campaigns/v1/domains/870000000001392/campaigns/600000000000021
+        uri: /dialer/v1/domains/870000000001392/campaigns/600000000000021/lists/700000000000013
+    AddCampaignCallListRequest:
+      required:
+      - dialingPriority
+      type: object
+      properties:
+        dialingPriority:
+          $ref: '#/components/schemas/DialingPriority'
+        dialingRatio:
+          $ref: '#/components/schemas/DialingRatio'
+      description: The Call List to Campaign association.
+      example:
+        dialingPriority: 2
+        dialingRatio: 9
+    CampaignCallListRequest:
+      required:
+      - dialingPriority
+      - order
+      type: object
+      properties:
+        order:
+          $ref: '#/components/schemas/CallListOrder'
+        dialingPriority:
+          $ref: '#/components/schemas/DialingPriority'
+        dialingRatio:
+          $ref: '#/components/schemas/DialingRatio'
+      description: The Call List to Campaign association.
+      example:
+        order: 1
+        dialingPriority: 2
+        dialingRatio: 9
+    CampaignCallListsList:
+      required:
+      - items
+      - paging
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CampaignCallList'
+        paging:
+          $ref: '#/components/schemas/Paging'
+      description: A list of Call List to Campaign associations.
+    UtilizationSettings:
+      required:
+      - autoCallsLineUtilizationPercentage
+      type: object
+      properties:
+        totalNumberOfOutboundLines:
+          type: integer
+          description: The total number of outbound lines configured for this domain.
+          readOnly: true
+        canChangeAutoCallsLineUtilization:
+          type: boolean
+          description: "If true, autoCallsLineUtilizationPercentage property value\
+            \ can be changed."
+          readOnly: true
+        autoCallsLineUtilizationPercentage:
+          maximum: 100
+          minimum: 25
+          type: integer
+          description: "The percentage of the totalNumberOfOutboundLines that can\
+            \ be used by outbound campaigns in predictive, power,\nor progressive\
+            \ dialing modes, and by autodial campaigns. Preview dialing campaigns,\
+            \ third-party transfers, \nand manual calls associated with campaigns\
+            \ may use the remaining share of the totalNumberOfOutboundLines\n"
+        calculatedNumberOfAutoCallLines:
+          type: integer
+          description: "The effective number of reserved lines for automated calls.This\
+            \ value is calculated from the \ntotalNumberOfOutboundLines and autoCallsLineUtilizationPercentage\
+            \ properties and is rounded \nto the nearest whole number.\n"
+          readOnly: true
+        domain:
+          $ref: '#/components/schemas/DomainReference'
+        uri:
+          $ref: '#/components/schemas/Uri'
+      description: |
+        The line utilization for autodial campaigns and outbound campaigns in predictive, power, or progressive dialing modes.
+      example:
+        totalNumberOfOutboundLines: 4
+        canChangeAutoCallsLineUtilization: true
+        autoCallsLineUtilizationPercentage: 90
+        calculatedNumberOfAutoCallLines: 4
+        domain:
+          domainId: "870000000001392"
+          uri: /domains/v1/domains/870000000001392
+        uri: /dialer/v1/domains/870000000001392/utilization-settings
+    CampaignProfileDialingConfig:
+      required:
+      - callPriority
+      - dialTimeout
+      - maxCharges
+      - numberOfDialAttempts
+      type: object
+      properties:
+        callPriority:
+          maximum: 100
+          minimum: 1
+          type: integer
+          description: |
+            The call priority on a scale of 1 to 100. Inbound calls with
+            a higher priority (100) are answered first, regardless of their time
+            in a queue. If a campaign uses a profile with a higher priority, calls
+            belonging to that campaign are answered first. For calls from a campaign
+            to be answered before calls from other campaigns, increase the priority
+            by one.
+        dialTimeout:
+          type: string
+          description: |
+            The how long the dialer rings a number in seconds. Telemarketing
+            regulations in the U.S. require that calls ring for a minimum of 15
+            seconds. If you are running telemarketing campaigns, do not reduce this
+            setting to less than 15 seconds.
+            Value must be in range [10...3600] formatted as RFC-3339.
+        numberOfDialAttempts:
+          maximum: 127
+          minimum: 0
+          type: integer
+          description: |
+            The number of dial attempts for phone numbers in a list record,
+            including redials due to disposition settings. The campaign profile
+            option overrides disposition counters, rather than working with them,
+            in cases where the Profile option is set lower than a disposition option.
+        maxCharges:
+          type: integer
+          description: |
+            The dollar amount for Maximum Long Distance Charges.
+            The campaign stops automatically when this amount of long distance charges is reached.
+            A setting of zero means no limit.
+        domain:
+          $ref: '#/components/schemas/DomainReference'
+        campaignProfile:
+          $ref: '#/components/schemas/CampaignProfileReference'
+        uri:
+          $ref: '#/components/schemas/Uri'
+      description: Dialing configuration of campaign profile
+      example:
+        callPriority: 60
+        dialTimeout: P12S
+        numberOfDialAttempts: 5
+        maxCharges: 100
+    OutboundCampaignPrioritizationBase:
+      required:
+      - enableDialingRatio
+      - enablePriority
+      type: object
+      properties:
+        enablePriority:
+          type: boolean
+          description: "If true, the prioritization by the campaign priority is enabled."
+        enableDialingRatio:
+          type: boolean
+          description: "If true, the prioritization by the campaign dialing ratio\
+            \ is enabled."
+      description: |
+        You can manage the priority and dialing ratio of outbound campaigns
+        based on the business value of each campaign. For example, you might want
+        to spend more time and resources on Campaign A than Campaign B if Campaign
+        A is currently yielding better results. Outbound campaigns may be assigned
+        a dialing priority, dialing ratio, or both.
+      example:
+        enablePriority: true
+        enableDialingRatio: false
+    OutboundCampaignPrioritizationEnablement:
+      required:
+      - enableDialingRatio
+      - enablePriority
+      properties:
+        domain:
+          $ref: '#/components/schemas/DomainReference'
+        uri:
+          $ref: '#/components/schemas/Uri'
+      example:
+        enablePriority: true
+        enableDialingRatio: false
+        domain:
+          domainId: "870000000001392"
+          uri: /domains/v1/domains/870000000001392
+        uri: /dialer/v1/domains/870000000001392/campaigns-prioritization
+      allOf:
+      - type: object
+      - $ref: '#/components/schemas/OutboundCampaignPrioritizationBase'
+    DialingSettings:
+      required:
+      - dialingMode
+      type: object
+      properties:
+        dialingMode:
+          $ref: '#/components/schemas/CampaignDialingMode'
+        predictive:
+          $ref: '#/components/schemas/PredictiveDialingSettings'
+        power:
+          $ref: '#/components/schemas/PowerDialingSettings'
+        progressive:
+          $ref: '#/components/schemas/ProgressiveDialingSettings'
+        preview:
+          $ref: '#/components/schemas/PreviewDialingSettings'
+        auto:
+          $ref: '#/components/schemas/AutoDialingSettings'
+        domain:
+          $ref: '#/components/schemas/DomainReference'
+        campaign:
+          $ref: '#/components/schemas/CampaignReference'
+        uri:
+          $ref: '#/components/schemas/Uri'
+      description: |
+        Campaign Dialing Settings.
+        Only one Campaign Dialing Mode can be selected in the settings.
+    DialingSettingsBase:
+      required:
+      - callAnalysis
+      - listDialingMode
+      - minDurationBeforeRedialing
+      - queueExpirationAction
+      type: object
+      properties:
+        listDialingMode:
+          $ref: '#/components/schemas/ListDialingMode'
+        dialingPriority:
+          $ref: '#/components/schemas/DialingPriority'
+        dialingRatio:
+          $ref: '#/components/schemas/DialingRatio'
+        minDurationBeforeRedialing:
+          $ref: '#/components/schemas/Timer'
+        maxAbandonCallPercentage:
+          maximum: 10
+          minimum: 0
+          type: number
+          description: Max Abandon Call Percentage from 0% to 10%
+          format: float
+        callAnalysis:
+          $ref: '#/components/schemas/CallAnalysis'
+        callScreeningAction:
+          $ref: '#/components/schemas/CallScreeningAction'
+        queueExpirationAction:
+          $ref: '#/components/schemas/QueueExpirationAction'
+      example:
+        listDialingMode: verticalDialing
+        minDurationBeforeRedialing: PT12S
+        callAnalysis:
+          mode: noAnalysis
+          actionOnNoInputTimeout: noAction
+        queueExpirationAction:
+          actionType: abandonCall
+    PredictiveDialingSettings:
+      description: Predictive Dialing Mode settings for campaigns.
+      allOf:
+      - type: object
+      - $ref: '#/components/schemas/DialingSettingsBase'
+    ProgressiveDialingSettings:
+      description: |
+        Progressive Dialing Mode settings for campaigns.
+        User Progressive when blending with inbound campaigns for less than 15 agents.
+      allOf:
+      - type: object
+      - $ref: '#/components/schemas/DialingSettingsBase'
+    PowerDialingSettings:
+      required:
+      - callToAgentRatio
+      properties:
+        callToAgentRatio:
+          maximum: 10
+          minimum: 0
+          type: number
+          description: "Call to Agent ratio from 0 to 10.\nIt defines the number of\
+            \ phone numbers to dial for an agent when the agent is ready for a new\
+            \ call.\nTo keep agents as occupied as possible, the progressive and predictive\
+            \ modes automatically adjust\nthe dialing pace without exceeding the configured\
+            \ maximum lifetime abandoned call percentage \nfor the campaign. If your\
+            \ list has a lot of numbers that are not answered or you are dialing at\
+            \ \na time of day when people are not at home, you may want to set a higher\
+            \ Calls to Agent Ratio. \nIf Calls to Agent Ratio is set too high it increases\
+            \ your dropped call rate (abandoned call percentage).\n"
+          format: float
+      description: Power Dialing Mode settings for campaigns.
+      example:
+        listDialingData:
+          mode: verticalDialing
+        listDialingMode: verticalDialing
+        minDurationBeforeRedialing: PT12S
+        callAnalysis:
+          mode: noAnalysis
+          actionOnNoInputTimeout: noAction
+        queueExpirationAction:
+          actionType: abandonCall
+        callToAgentRatio: 1
+      allOf:
+      - type: object
+      - $ref: '#/components/schemas/DialingSettingsBase'
+    PreviewDialingSettings:
+      required:
+      - extendedStrategy
+      - minDurationBeforeRedialing
+      - previewOptions
+      type: object
+      properties:
+        extendedStrategy:
+          type: boolean
+        dialingPriority:
+          $ref: '#/components/schemas/DialingPriority'
+        dialingRatio:
+          $ref: '#/components/schemas/DialingRatio'
+        minDurationBeforeRedialing:
+          $ref: '#/components/schemas/Timer'
+        previewOptions:
+          $ref: '#/components/schemas/PreviewOptions'
+        interruptOptions:
+          $ref: '#/components/schemas/PreviewCampaignInterruptOption'
+      description: Preview Dialing Mode settings for campaigns.
+      example:
+        extendedStrategy: false
+        minDurationBeforeRedialing: PT12S
+        previewOptions:
+          optionType: dialImmediately
+    AutoDialingSettings:
+      required:
+      - listDialingMode
+      - minDurationBeforeRedialing
+      - voiceDetectionLevel
+      type: object
+      properties:
+        listDialingMode:
+          $ref: '#/components/schemas/ListDialingMode'
+        minDurationBeforeRedialing:
+          $ref: '#/components/schemas/Timer'
+        voiceDetectionLevel:
+          maximum: 100
+          minimum: 20
+          type: integer
+          description: Voice detection level of machine speed analysis from 20 to
+            100
+          format: int32
+      description: Dialing Mode settings exclusive for autodial campaigns.
+      example:
+        listDialingMode: listPenetration
+        minDurationBeforeRedialing: PT12S
+        voiceDetectionLevel: 20
+    CallAnalysis:
+      required:
+      - actionOnNoInputTimeout
+      - mode
+      type: object
+      properties:
+        mode:
+          $ref: '#/components/schemas/CallAnalysisMode'
+        answeringMachineData:
+          $ref: '#/components/schemas/CallAnalysisAnsweringMachineData'
+        actionOnNoInputTimeout:
+          type: string
+          description: |
+            Action to apply when no input timeout occurs.
+            Possible options are:
+            * `dropCall`
+            * `noAction`
+      description: Call Analysis Details
+      example:
+        mode: faxOnly
+        actionOnNoInputTimeout: noAction
+    CallAnalysisAnsweringMachineData:
+      required:
+      - answerMachineAction
+      - voiceDetectionLevel
+      type: object
+      properties:
+        voiceDetectionLevel:
+          maximum: 100
+          minimum: 20
+          type: integer
+          description: Voice detection level of machine speed analysis from 20 to
+            100
+          format: int32
+        answerMachineAction:
+          $ref: '#/components/schemas/AnswerMachineAction'
+      description: Call Analysis details of Fax and Answering machine.
+      example:
+        voiceDetectionLevel: 50
+        answerMachineAction:
+          actionType: dropCall
+    CallScreeningAction:
+      required:
+      - actionType
+      type: object
+      properties:
+        actionType:
+          $ref: '#/components/schemas/CallScreeningActionType'
+        playPrompt:
+          $ref: '#/components/schemas/PromptSamAction'
+        startScript:
+          $ref: '#/components/schemas/ScriptSamAction'
+        connectToAgent:
+          $ref: '#/components/schemas/ConnectToAgentSamAction'
+      description: Action on Call Screening detection
+      example:
+        actionType: dropCall
+    AnswerMachineAction:
+      required:
+      - actionType
+      type: object
+      properties:
+        actionType:
+          $ref: '#/components/schemas/AnswerMachineActionType'
+        playPrompt:
+          $ref: '#/components/schemas/PromptAmdAction'
+        startScript:
+          $ref: '#/components/schemas/ScriptReference'
+      description: Action on Answering Machine detection
+      example:
+        actionType: dropCall
+    PromptSamAction:
+      required:
+      - prompt
+      type: object
+      properties:
+        prompt:
+          description: The reference to the prompt to play.
+          readOnly: false
+          allOf:
+          - $ref: '#/components/schemas/PromptReference'
+        delaySec:
+          maximum: 3600
+          minimum: 0
+          type: integer
+          description: The delay in seconds before playing the prompt.
+          format: int32
+          default: 0
+      description: The configuration for playing a recorded prompt message during
+        call screening. Allows playing a prompt with an optional delay when a call
+        is answered.
+      example:
+        prompt:
+          domainId: "870000000001392"
+          promptId: "-9"
+          uri: /prompts/v1/domains/870000000001392/prompts/-9
+    ScriptSamAction:
+      required:
+      - ivrScript
+      type: object
+      properties:
+        ivrScript:
+          description: The reference to the IVR script to execute.
+          readOnly: false
+          allOf:
+          - $ref: '#/components/schemas/ScriptReference'
+      description: The configuration for playing an IVR (Interactive Voice Response)
+        script during call screening. Allows execution of an IVR script when a call
+        is answered.
+    ConnectToAgentSamAction:
+      type: object
+      properties:
+        inheritGeneralActions:
+          type: boolean
+          description: "If true, inherits queue timeout settings from the campaign's\
+            \ general actions configuration. When true, [onQueueTimeout, queueTimeoutPrompt,\
+            \ queueTimeoutIvrScript] fields are ignored. When false, the queue timeout\
+            \ settings defined here are used instead."
+          default: true
+        onQueueTimeout:
+          type: string
+          description: "The action to take when the maximum queue time expires while\
+            \ waiting for an agent during call screening. Determines how the system\
+            \ handles calls that have been waiting too long in the queue.<br>One of\
+            \ the additional envelope properties may be included on this object to\
+            \ provide information specific to the [onQueueTimeout] property: <table\
+            \ border=\"1\"><tr><th>onQueueTimeout</th><th>Envelope Properties</th></tr>\
+            \  <tr><td>playPrompt</td><td>queueTimeoutPrompt&ast;&ast;</td></tr> \
+            \ <tr><td>startScript</td><td>queueTimeoutIvrScript&ast;&ast;</td></tr></table><br>Acceptable\
+            \ values are: dropCall,playPrompt,startScript."
+          default: dropCall
+        queueTimeoutPrompt:
+          description: The reference to the prompt to play when the queue timeout
+            expires. Required when queueExpirationAction is playPrompt.<br>Required
+            for both create and update.
+          readOnly: false
+          allOf:
+          - $ref: '#/components/schemas/EntityId'
+        queueTimeoutIvrScript:
+          description: The reference to the IVR script to execute when the queue timeout
+            expires. Required when queueExpirationAction is startScript.<br>Required
+            for both create and update.
+          readOnly: false
+          allOf:
+          - $ref: '#/components/schemas/EntityId'
+        advancedConfig:
+          description: The Advanced configuration for playing an optional prompt with
+            an optional delay before connecting the caller to an agent.
+          readOnly: false
+          allOf:
+          - $ref: '#/components/schemas/CallScreeningConnectWithAgentAdvancedAction'
+      description: Configuration for connecting a caller to an agent during call screening.
+        Defines queue timeout behavior and optional pre-connection settings.
+    CallScreeningConnectWithAgentAdvancedAction:
+      type: object
+      properties:
+        preConnectPrompt:
+          description: The reference to an optional prompt to play to the caller before
+            connecting to an agent. Can be used to provide instructions or information
+            while the connection is being established.
+          readOnly: false
+          allOf:
+          - $ref: '#/components/schemas/EntityId'
+        preConnectDelaySec:
+          maximum: 3600
+          minimum: 0
+          type: integer
+          description: The delay in seconds before playing the pre-connect prompt
+            or establishing the agent connection. Applied whether or not a preConnectPrompt
+            is specified.
+          format: int32
+          default: 0
+        preConnectPromptInterruptible:
+          type: boolean
+          description: "If true, the caller can interrupt the pre-connect prompt by\
+            \ pressing any key. If false or not specified, the prompt plays in its\
+            \ entirety before connecting to the agent."
+          default: false
+      description: The advanced configuration for the connect-to-agent action. Allows
+        playing an optional prompt with an optional delay before connecting the caller
+        to an agent.
+    PromptAmdAction:
+      required:
+      - maxGreetingTime
+      - prompt
+      type: object
+      properties:
+        prompt:
+          $ref: '#/components/schemas/PromptReference'
+        maxGreetingTime:
+          $ref: '#/components/schemas/Timer'
+      description: Play Prompt parameters of Actions on Answering Machine detection
+      example:
+        prompt:
+          domainId: "870000000001392"
+          promptId: "-9"
+          uri: /prompts/v1/domains/870000000001392/prompts/-9
+        maxGreetingTime: PT30S
+    PreviewOptions:
+      required:
+      - optionType
+      type: object
+      properties:
+        optionType:
+          $ref: '#/components/schemas/PreviewOptionsType'
+        limited:
+          $ref: '#/components/schemas/LimitedPreviewOption'
+      description: Options of Preview dialing mode
+      example:
+        optionType: dialImmediately
+    LimitedPreviewOption:
+      required:
+      - actionType
+      - maxPreviewTime
+      type: object
+      properties:
+        actionType:
+          $ref: '#/components/schemas/PreviewTimeoutActionType'
+        maxPreviewTime:
+          $ref: '#/components/schemas/Timer'
+      description: Options in Preview dialing mode
+      example:
+        actionType: dial
+        maxPreviewTime: PT30S
+    QueueExpirationAction:
+      required:
+      - actionType
+      type: object
+      properties:
+        actionType:
+          $ref: '#/components/schemas/QueueExpirationActionType'
+        playPrompt:
+          $ref: '#/components/schemas/PromptReference'
+        startScript:
+          $ref: '#/components/schemas/ScriptReference'
+      description: Action on Max Queue Time expiration
+      example:
+        actionType: abandonCall
+    CampaignDialingMode:
+      type: string
+      description: |
+        Campaign Dialing Modes
+        Acceptable values are:
+        * 'predictive'
+        * 'progressive'
+        * 'preview'
+        * 'power'
+        * 'auto' (exclusive for Autodial Campaigns)
+    ListDialingMode:
+      type: string
+      description: |
+        List Dialing Modes
+        Acceptable values are:
+        * 'listPenetration'
+        * 'verticalDialing'
+        * 'extendedStrategy'.
+    PreviewCampaignInterruptOption:
+      required:
+      - calls
+      - skillVoicemails
+      type: object
+      properties:
+        calls:
+          type: boolean
+          description: |
+            If true, allows interrupts from calls for the campaign.
+        skillVoicemails:
+          type: boolean
+          description: |
+            If true, allows interrupts from Skill Voicemails for the campaign.
+      description: "The preview campaign interruption options. Preview campaigns can\
+        \ allow contact preview sessions to be \ninterrupted with an incoming call\
+        \ or a skill voicemail that is more important to the business. \nAgents interrupted\
+        \ with either a call or a voicemail are returned to the preview session after\
+        \ \na disposition is set. If set to null, the campaign will inherit interruption\
+        \ options from domain \nelse overrides those settings in the campaign by selecting\
+        \ calls, skillVoicemails, or both.\n"
+    CallAnalysisMode:
+      type: string
+      description: |
+        Call Analysis Modes
+        Acceptable values are:
+        * 'noAnalysis'
+        * 'faxOnly'
+        * 'faxAndAnsweringMachine'
+    PreviewOptionsType:
+      type: string
+      description: |
+        Preview Options Types
+        Acceptable values are:
+        * 'unlimited'
+        * 'limited'
+        * 'dialImmediately'
+    CallScreeningActionType:
+      type: string
+      description: "Action Types on Call Screening Detection: \ndropCall - Abandon\
+        \ Call: By default, the dialer hangs up without leaving a message.\nplayPrompt\
+        \ - Play Prompt: To leave a recorded message, select this option, a prompt,\
+        \ and a maximum greeting time (seconds).\nstartScript - Play IVR Script (Advanced):\
+        \ To connect the call to an IVR script, select this option and a script. \n\
+        connectToAgent - Bridge to an agent: To connect the call to an agent.\n"
+      default: dropCall
+    AnswerMachineActionType:
+      type: string
+      description: "Action Types on Answer Machine Detection: \nAbandon Call: By default,\
+        \ the dialer hangs up without leaving a message.\nPlay Prompt: To leave a\
+        \ recorded message, select this option, a prompt, and a maximum greeting time\
+        \ (seconds).\nPlay IVR Script (Advanced): To connect the call to an IVR script,\
+        \ select this option and a script. \nAcceptable values are:\n* 'dropCall'\n\
+        * 'playPrompt'\n* 'startScript'\n"
+      default: dropCall
+    QueueExpirationActionType:
+      type: string
+      description: |
+        Action Types on Max Queue Time Expiration.
+        Acceptable values are:
+        * 'abandonCall'
+        * 'playPrompt'
+        * 'startScript'
+      default: playPrompt
+    PreviewTimeoutActionType:
+      type: string
+      description: |
+        Action Types on Preview Time Expiration
+        Acceptable values are:
+        * 'dial'
+        * 'switchToAgent'
+  responses:
+    BadRequest:
+      description: Indicates error in the request caused by client.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    Forbidden:
+      description: Access is denied.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    InternalServerError:
+      description: Indicates error on server side.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    NotFound:
+      description: The specified resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    PreconditionFailed:
+      description: Precondition failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    Unauthorized:
+      description: Authentication error.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    TooManyRequests:
+      description: "Too many requests, retry the request only after `RetryAfter` if\
+        \ present"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+    ServiceUnavailable:
+      description: "Service unavailable, retry the request only after `RetryAfter`\
+        \ if present"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HttpError'
+  parameters:
+    ifMatch:
+      name: If-Match
+      in: header
+      required: false
+      style: simple
+      explode: false
+      schema:
+        type: string
+    pageLimit:
+      name: pageLimit
+      in: query
+      description: "Maximum number of records, returning by request."
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: integer
+    pageCursor:
+      name: pageCursor
+      in: query
+      description: Cursor for query result fetch.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    domainId:
+      name: domainId
+      in: path
+      description: Unique ID of the domain.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        $ref: '#/components/schemas/EntityId'
+    campaignId:
+      name: campaignId
+      in: path
+      description: Unique ID of the campaign
+      required: true
+      style: simple
+      explode: false
+      schema:
+        $ref: '#/components/schemas/EntityId'
+    campaignProfileId:
+      name: campaignProfileId
+      in: path
+      description: Unique ID of the campaign's profile.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        $ref: '#/components/schemas/EntityId'
+    callListId:
+      name: callListId
+      in: path
+      description: Unique ID of the Call List
+      required: true
+      style: simple
+      explode: false
+      schema:
+        $ref: '#/components/schemas/EntityId'
+    callListsByIdFilter:
+      name: callListId
+      in: query
+      description: |
+        List of Call Lists' ids to filter the results by.
+        No more than 50 ids are allowed in the list.
+        Only found Call Lists will be returned, so result may have less items than number of given ids.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+      example: "callListId=40000000000001,40000000000300,40000000000301"
+  headers:
+    ETag:
+      required: false
+      style: simple
+      explode: false
+      schema:
+        type: string
+  securitySchemes:
+    oAuth2ClientCredentials:
+      type: oauth2
+      description: |
+        Five9 uses the OAuth 2.0 client credentials flow for server-to-server authentication.
+        Your application must present a valid access token on all API calls. To learn how to
+        authenticate, see [Five9 Getting Started for APIs](https://documentation.five9.com/bundle/api-docs/page/api-docs/getting-started/_ch-getting-started.htm).
+
+        Each operation lists the scopes that grant access to it. Separate entries are
+        alternatives (logical OR): the access token needs at least one entry. When an entry
+        lists several scopes, the access token needs all of them.
+      flows:
+        clientCredentials:
+          tokenUrl: /oauth2/v1/token
+          scopes:
+            campaigns:read: "Grants permission to view campaign settings, campaign\
+              \ call lists, dialing settings, utilization settings and campaign profile\
+              \ dialing configuration."
+            campaigns:write: "Grants permission to create or modify campaign settings,\
+              \ campaign call lists, dialing settings, utilization settings and campaign\
+              \ profile dialing configuration."
+            domain-config:read: Grants permission to view campaign prioritization
+              settings.
+            domain-config:write: Grants permission to create or modify campaign prioritization
+              settings.
